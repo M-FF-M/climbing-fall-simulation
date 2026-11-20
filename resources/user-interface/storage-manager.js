@@ -8,22 +8,7 @@ class SimulationStorageManager {
    * @type {{date: string, configuration: ClimbingFallSetup, result: {time: number, bodies: ObjectSnapshot[]}[]}[]}
    */
   static get autoSavedResults() {
-    const autoSavedRes = localStorage.getItem('auto-saved-results');
-    if (autoSavedRes === null) return [];
-    try {
-      const res = JSON.parse(autoSavedRes);
-      for (const singleRes of res) {
-        try {
-          for (const snapshot of singleRes.result) {
-            for (let i = 0; i < snapshot.bodies.length; i++)
-              snapshot.bodies[i] = deserializeObjectSnapshot(snapshot.bodies[i]);
-          }
-        } catch (e) {  }
-      }
-      return res;
-    } catch (e) {
-      return [];
-    }
+    return this.readResults('auto-saved-results');
   }
 
   /**
@@ -31,22 +16,43 @@ class SimulationStorageManager {
    * @type {{name: string, date: string, configuration: ClimbingFallSetup, result: {time: number, bodies: ObjectSnapshot[]}[]}[]}
    */
   static get savedResults() {
-    const savedRes = localStorage.getItem('saved-results');
-    if (savedRes === null) return [];
+    return this.readResults('saved-results');
+  }
+
+  /** Read a browser storage list, restoring drawing colors in each saved result. */
+  static readResults(key) {
+    const serialized = localStorage.getItem(key);
+    if (serialized === null) return [];
     try {
-      const res = JSON.parse(savedRes);
-      for (const singleRes of res) {
+      const results = JSON.parse(serialized);
+      for (const saved of results) {
         try {
-          for (const snapshot of singleRes.result) {
-            for (let i = 0; i < snapshot.bodies.length; i++)
-              snapshot.bodies[i] = deserializeObjectSnapshot(snapshot.bodies[i]);
-          }
-        } catch (e) {  }
+          restoreResultColors(saved.result);
+        } catch {
+          // A damaged entry should not prevent other saves from appearing.
+        }
       }
-      return res;
-    } catch (e) {
+      return results;
+    } catch {
       return [];
     }
+  }
+
+  /** Write one storage list, reporting quota errors to the caller. */
+  static writeResults(key, results) {
+    try {
+      localStorage.setItem(key, JSON.stringify(results));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Remove a list entry by the index shown in the setup screen. */
+  static deleteResult(key, results, index) {
+    if (index >= results.length) return;
+    results.splice(index, 1);
+    this.writeResults(key, results);
   }
 
   /**
@@ -62,21 +68,12 @@ class SimulationStorageManager {
       configuration,
       result
     };
-    const autoSaveString = JSON.stringify(autoSaveObject);
-    if (autoSaveString.length <= 1.5 * 1024 * 1024) { // string length at most 1.5MB (assuming every character occupies only a single byte)
-      const currentAutoSavedResults = this.autoSavedResults;
-      if (currentAutoSavedResults.length == 3)
-        currentAutoSavedResults.pop();
-      currentAutoSavedResults.unshift(autoSaveObject);
-      try {
-        localStorage.setItem('auto-saved-results', JSON.stringify(currentAutoSavedResults));
-        return true;
-      } catch (e) {
-        return false;
-      }
-    } else {
-      return false;
-    }
+    // The existing limit is measured in serialized characters.
+    if (JSON.stringify(autoSaveObject).length > 1.5 * 1024 * 1024) return false;
+    const results = this.autoSavedResults;
+    if (results.length === 3) results.pop();
+    results.unshift(autoSaveObject);
+    return this.writeResults('auto-saved-results', results);
   }
 
   /**
@@ -84,13 +81,7 @@ class SimulationStorageManager {
    * @param {number} idx the index of the automatically saved result to delete (index in autoSavedResults)
    */
   static deleteAutoSavedResult(idx) {
-    const currentAutoSavedResults = this.autoSavedResults;
-    if (idx < currentAutoSavedResults.length) {
-      currentAutoSavedResults.splice(idx, 1);
-      try {
-        localStorage.setItem('auto-saved-results', JSON.stringify(currentAutoSavedResults));
-      } catch (e) {  }
-    }
+    this.deleteResult('auto-saved-results', this.autoSavedResults, idx);
   }
 
   /**
@@ -98,13 +89,7 @@ class SimulationStorageManager {
    * @param {number} idx the index of the saved result to delete (index in savedResults)
    */
   static deleteSavedResult(idx) {
-    const currentSavedResults = this.savedResults;
-    if (idx < currentSavedResults.length) {
-      currentSavedResults.splice(idx, 1);
-      try {
-        localStorage.setItem('saved-results', JSON.stringify(currentSavedResults));
-      } catch (e) {  }
-    }
+    this.deleteResult('saved-results', this.savedResults, idx);
   }
 
   /**
@@ -121,14 +106,9 @@ class SimulationStorageManager {
       configuration,
       result
     };
-    const currentSavedResults = this.savedResults;
-    currentSavedResults.unshift(saveObject);
-    try {
-      localStorage.setItem('saved-results', JSON.stringify(currentSavedResults));
-      return true;
-    } catch (e) {
-      return false;
-    }
+    const results = this.savedResults;
+    results.unshift(saveObject);
+    return this.writeResults('saved-results', results);
   }
 
   /**
@@ -162,9 +142,21 @@ class SimulationStorageManager {
 }
 
 /**
- * Deserialize and object snapshot
+ * Restore drawing colors in a result from disk or browser storage.
+ * Older saves can contain a body snapshot as a JSON string.
+ * @param {{time: number, bodies: (ObjectSnapshot|string)[]}[]} frames
+ */
+function restoreResultColors(frames) {
+  for (const frame of frames) {
+    for (let index = 0; index < frame.bodies.length; index++)
+      frame.bodies[index] = deserializeObjectSnapshot(frame.bodies[index]);
+  }
+}
+
+/**
+ * Deserialize an object snapshot
  * @param {ObjectSnapshot|string} objSnapshot the serialized (using JSON.stringify) object snapshot, or the partly deserialized (using JSON.parse(JSON.stringify)) object snapshot.
- *                                            Important note: this method is required because object snapshots contain Color objects, which are not correctly deserialized by default.
+ *                                            This method is required because object snapshots contain Color objects, which are not correctly deserialized by default.
  * @param {boolean} [mayNeedParsing=true] whether the parameter objSnapshot still might need to be deserialized using JSON.parse (if set to false, this is assumed to have been done already)
  * @return {ObjectSnapshot} the fully deserialized object snapshot. Attention: this method may also modify the object passed as the objSnapshot parameter!
  */

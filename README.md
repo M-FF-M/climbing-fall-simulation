@@ -4,6 +4,10 @@ This repository contains a webpage which can be used to simulate a climbing fall
 
 The webpage is still work in progress. You can check out the current version at [https://m-ff-m.github.io/climbing-fall-simulation/](https://m-ff-m.github.io/climbing-fall-simulation/).
 
+The [drop-test analysis](measurements/drop_fit/README.md) compares three rope models against four measured falls and includes force–elongation plots, fitted parameters and reproduction instructions.
+
+The [proposed architecture](ARCHITECTURE.md) describes a shared browser and local UI, native and WebAssembly builds of a new physics core, and continued access to the JavaScript simulator.
+
 ## License
 
 Copyright © 2026 Fabian Michel

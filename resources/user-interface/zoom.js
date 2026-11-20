@@ -293,62 +293,47 @@ class ZoomableCanvas {
       // The rounded CSS and canvas pixel sizes might not hit the device pixel ratio exactly.
       // This can again lead to blurred lines which are not pixel-aligned.
       // Therefore, we try to find canvas dimensions close by which allow matching the device pixel ratio exactly, within a specified tolerance from the original dimensions.
-      const TOLERANCE = Math.floor(this.sizeTolerance * this.pxToCanPx);
-      const findBestSize = (desiredS, desiredCssS, type) => {
-        let done = false;
-        for (let i = 0; i <= TOLERANCE; i++) {
-          for (let j = -1; j <= 1; j += 2) {
-            const actS = desiredS + i * j;
-            if (Math.abs(actS / desiredCssS - this.pxToCanPx) < 1e-6) {
-              if (type == 'width') {
-                this.canvas.width = actS;
-                this.canvas.style.width = `${desiredCssS}px`;
-                this.overlayContainer.style.width = `${desiredCssS}px`;
-              } else {
-                this.canvas.height = actS;
-                this.canvas.style.height = `${desiredCssS}px`;
-                this.overlayContainer.style.height = `${desiredCssS}px`;
-              }
-              done = true;
-              break;
-            } else {
-              const actCssS = actS / this.pxToCanPx;
-              if (Math.abs(Math.round(actCssS) - actCssS) < 1e-3) {
-                if (type == 'width') {
-                  this.canvas.width = actS;
-                  this.canvas.style.width = `${Math.round(actCssS)}px`;
-                  this.overlayContainer.style.width = `${Math.round(actCssS)}px`;
-                } else {
-                  this.canvas.height = actS;
-                  this.canvas.style.height = `${Math.round(actCssS)}px`;
-                  this.overlayContainer.style.height = `${Math.round(actCssS)}px`;
-                }
-                done = true;
-                break;
-              }
-            }
-          }
-          if (done) break;
-        }
-        if (!done) {
-          if (type == 'width') {
-            this.canvas.width = desiredS;
-            this.canvas.style.width = `${desiredS / this.pxToCanPx}px`;
-            this.overlayContainer.style.width = `${desiredS / this.pxToCanPx}px`;
-          } else {
-            this.canvas.height = desiredS;
-            this.canvas.style.height = `${desiredS / this.pxToCanPx}px`;
-            this.overlayContainer.style.height = `${desiredS / this.pxToCanPx}px`;
-          }
-        }
-      };
-      findBestSize(Math.round(width * this.pxToCanPx), Math.round(width), 'width');
-      findBestSize(Math.round(height * this.pxToCanPx), Math.round(height), 'height');
+      this.resizeAxis('width', width);
+      this.resizeAxis('height', height);
       this.width = this.canvas.width;
       this.height = this.canvas.height;
 
       this.changeCallback();
     }
+  }
+
+  /**
+   * Choose an axis size with an integral CSS size when possible.
+   * Try the requested CSS size first for each nearby canvas size, then
+   * check whether that canvas size maps to another whole CSS pixel.
+   * @param {'width'|'height'} axis
+   * @param {number} size requested size in CSS pixels
+   */
+  resizeAxis(axis, size) {
+    const ratio = this.pxToCanPx;
+    const desiredCanvas = Math.round(size * ratio);
+    const desiredCSS = Math.round(size);
+    const tolerance = Math.floor(this.sizeTolerance * ratio);
+    const applySize = (canvasSize, cssSize) => {
+      this.canvas[axis] = canvasSize;
+      this.canvas.style[axis] = `${cssSize}px`;
+      this.overlayContainer.style[axis] = `${cssSize}px`;
+    };
+    for (let offset = 0; offset <= tolerance; offset++) {
+      for (const direction of [-1, 1]) {
+        const canvasSize = desiredCanvas + offset * direction;
+        if (Math.abs(canvasSize / desiredCSS - ratio) < 1e-6) {
+          applySize(canvasSize, desiredCSS);
+          return;
+        }
+        const cssSize = canvasSize / ratio;
+        if (Math.abs(Math.round(cssSize) - cssSize) < 1e-3) {
+          applySize(canvasSize, Math.round(cssSize));
+          return;
+        }
+      }
+    }
+    applySize(desiredCanvas, desiredCanvas / ratio);
   }
 
   /**

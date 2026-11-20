@@ -4,85 +4,13 @@
  * @param {FallSimulationLayout} layoutManager the layout manager
  */
 function initializeMenu(layoutManager) {
-  document.getElementById('change-views').addEventListener('click', () => {
-
-    layoutManager.simulationMenu.style.display = 'none';
-    const confirmSelection = document.createElement('button');
-    confirmSelection.textContent = 'Confirm view selection';
-    layoutManager.rightSubpanels[0].replaceChildren(confirmSelection);
-
-    for (let i = 0; i < layoutManager.graphCanvases.length; i++) {
-      const select = document.createElement('select');
-      for (const graphView of Object.keys(GRAPH_PROPERTIES)) {
-        const legend = GRAPH_PROPERTIES[graphView]['legend'].replace(/:$/, '');
-        const option = document.createElement('option');
-        option.textContent = legend;
-        option.value = graphView;
-        if (layoutManager.graphCanvases[i].graphType === graphView)
-          option.selected = true;
-        select.appendChild(option);
-      }
-      select.addEventListener('change', ((idx, select, layoutManager) => {
-        return () => {
-          if (select.value !== layoutManager.graphCanvases[idx].graphType) {
-            layoutManager.graphCanvases[idx].destroy();
-            layoutManager.graphCanvases[idx] = new GraphCanvas(
-              layoutManager.rightSubpanels[idx + 1],
-              layoutManager.snapshots,
-              select.value
-            );
-            layoutManager.graphCanvases[idx].currentTime = layoutManager.lastFrameSimTime;
-            layoutManager.graphCanvases[idx].draw();
-            layoutManager.graphCanvases[idx].can.showOverlay(select);
-          }
-        };
-      })(i, select, layoutManager));
-      layoutManager.graphCanvases[i].can.showOverlay(select);
-    }
-
-    for (let i = 0; i < layoutManager.graphicsManagers.length; i++) {
-      const select = document.createElement('select');
-      for (const [legend, val] of [['side view', 'true'], ['frontal view', 'false']]) {
-        const option = document.createElement('option');
-        option.textContent = legend;
-        option.value = val;
-        if (layoutManager.graphicsManagers[i].xyProjectionMode === (val === 'true'))
-          option.selected = true;
-        select.appendChild(option);
-      }
-      select.addEventListener('change', ((idx, select, layoutManager) => {
-        return () => {
-          if ((select.value === 'true') !== layoutManager.graphicsManagers[idx].xyProjectionMode) {
-            layoutManager.graphicsManagers[idx].destroy();
-            layoutManager.graphicsManagers[idx] = new WorldGraphics(
-              layoutManager.bodyPanels[idx],
-              (select.value === 'true'),
-              layoutManager.physicsWorld
-            );
-            layoutManager.drawSnapshotAtIndex(layoutManager.lastFrameDrawn);
-            layoutManager.graphicsManagers[idx].can.showOverlay(select);
-          }
-        };
-      })(i, select, layoutManager));
-      layoutManager.graphicsManagers[i].can.showOverlay(select);
-    }
-
-    confirmSelection.addEventListener('click', () => {
-      for (let i = 0; i < layoutManager.graphCanvases.length; i++) {
-        layoutManager.graphCanvases[i].can.hideOverlay();
-      }
-      for (let i = 0; i < layoutManager.graphicsManagers.length; i++) {
-        layoutManager.graphicsManagers[i].can.hideOverlay();
-      }
-      layoutManager.rightSubpanels[0].replaceChildren(layoutManager.playbackControls);
-    });
-  });
+  document.getElementById('change-views').addEventListener('click', () => showViewSelectors(layoutManager));
 
   if (layoutManager.simResAutoSaved)
     document.getElementById('saved-automatically').textContent = 'This simulation has been saved automatically. However, note that only three automatically saved simulation results are stored at any time.';
   else {
     if (layoutManager.simResUserSaved === null || typeof layoutManager.simResUserSaved === 'undefined')
-      document.getElementById('saved-automatically').textContent = 'This simulation has not been saved automatically (either due to the large amount of generated data, or because you loaded if from disk). You can save it manually.';
+      document.getElementById('saved-automatically').textContent = 'This simulation has not been saved automatically (either due to the large amount of generated data, or because you loaded it from disk). You can save it manually.';
     else
       document.getElementById('saved-automatically').textContent = 'This simulation has not been saved automatically, but it has already been saved manually.';
   }
@@ -108,4 +36,87 @@ function initializeMenu(layoutManager) {
   });
 
   document.getElementById('menu-version').textContent = `v${GLOBALS.version} from ${GLOBALS.versionDate}`;
+}
+/** Create a Material Symbols button with a tooltip and optional click handler. */
+function createIconButton(icon, title, onClick) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.classList.add('material-symbols-outlined', 'icon-button');
+  button.textContent = icon;
+  button.title = title;
+  if (onClick) button.addEventListener('click', onClick);
+  return button;
+}
+
+/** Fill one column of the statistics table using the same measurements and units. */
+function updateResultStatistics(snapshot, running = false) {
+  const suffix = running ? '-running' : '';
+  const write = (id, value) => {
+    document.getElementById(id + suffix).textContent = value;
+  };
+  const force = value => numToUnitStr(value, 'N', 2);
+  for (const {name, runningMaxima: peaks} of snapshot.bodies) {
+    if (!peaks) continue;
+    if (name === 'rope') {
+      write('peak-impact-climber', force(peaks.climberStretching));
+      write('peak-impact-belayer', force(peaks.belayerStretching));
+      write('peak-rope-elongation', numToStr(peaks.relativeElongation * 100) + ' %');
+      continue;
+    }
+    if (name !== 'climber' && name !== 'belayer' && name !== 'quickdraw') continue;
+    const role = name === 'quickdraw' ? 'draw' : name;
+    write('peak-force-' + role, force(peaks.force));
+    if (role !== 'draw') write('peak-speed-' + role, numToUnitStr(peaks.speed * 3600, 'm/h', 2));
+    if (!running && Object.prototype.hasOwnProperty.call(peaks, 'forceAvgWindow')) {
+      document.getElementById(`peak-force-${role}-hint`).textContent =
+        ` (averaged over ${numToUnitStr(peaks.forceAvgWindow, 's', 1)})`;
+    }
+  }
+}
+
+
+/** Overlay a selector on each panel until the user confirms the view selection. */
+function showViewSelectors(layout) {
+  layout.simulationMenu.style.display = 'none';
+  const confirmSelection = document.createElement('button');
+  confirmSelection.textContent = 'Confirm view selection';
+  layout.rightSubpanels[0].replaceChildren(confirmSelection);
+
+  layout.graphCanvases.forEach((graph, index) => {
+    const select = document.createElement('select');
+    for (const [value, {legend}] of Object.entries(GRAPH_PROPERTIES))
+      select.add(new Option(legend.replace(/:$/, ''), value, false, graph.graphType === value));
+    select.addEventListener('change', () => {
+      if (select.value === layout.graphCanvases[index].graphType) return;
+      layout.graphCanvases[index].destroy();
+      const replacement = new GraphCanvas(layout.rightSubpanels[index + 1], layout.snapshots, select.value);
+      layout.graphCanvases[index] = replacement;
+      replacement.currentTime = layout.lastFrameSimTime;
+      replacement.draw();
+      replacement.can.showOverlay(select);
+    });
+    graph.can.showOverlay(select);
+  });
+
+  layout.graphicsManagers.forEach((graphics, index) => {
+    const select = document.createElement('select');
+    select.add(new Option('side view', 'true', false, graphics.xyProjectionMode));
+    select.add(new Option('frontal view', 'false', false, !graphics.xyProjectionMode));
+    select.addEventListener('change', () => {
+      const sideView = select.value === 'true';
+      if (sideView === layout.graphicsManagers[index].xyProjectionMode) return;
+      layout.graphicsManagers[index].destroy();
+      const replacement = new WorldGraphics(layout.bodyPanels[index], sideView, layout.barriers);
+      layout.graphicsManagers[index] = replacement;
+      layout.drawSnapshotAtIndex(layout.lastFrameDrawn);
+      replacement.can.showOverlay(select);
+    });
+    graphics.can.showOverlay(select);
+  });
+
+  confirmSelection.addEventListener('click', () => {
+    for (const view of [...layout.graphCanvases, ...layout.graphicsManagers])
+      view.can.hideOverlay();
+    layout.rightSubpanels[0].replaceChildren(layout.playbackControls);
+  });
 }

@@ -200,22 +200,37 @@ function deleteSetupMaskStepSettings(stepNumber, settingsObject) {
  * @param {ClimbingFallSetup} defaultObject the desired default values
  */
 function changeSetupDefaults(defaultObject) {
-  for (const prop of Object.keys(defaultObject)) {
-    if (document.getElementById(prop) !== null) {
-      if (typeof defaultObject[prop] === 'boolean') {
-        document.getElementById(prop).checked = defaultObject[prop];
-        document.getElementById(prop).defaultChecked = defaultObject[prop];
-      } else if (document.getElementById(prop).tagName === 'SELECT') {
-        document.getElementById(prop).value = defaultObject[prop];
-        for (const option of document.getElementById(prop).options) {
-          option.defaultSelected = (option.value === defaultObject[prop]);
-        }
-      } else {
-        document.getElementById(prop).value = defaultObject[prop];
-        document.getElementById(prop).defaultValue = defaultObject[prop];
-      }
+  for (const [id, value] of Object.entries(defaultObject)) {
+    const input = document.getElementById(id);
+    if (!input) continue;
+    // Update both the visible value and the value used by form reset.
+    if (typeof value === 'boolean') {
+      input.checked = value;
+      input.defaultChecked = value;
+    } else if (input.tagName === 'SELECT') {
+      input.value = value;
+      for (const option of input.options)
+        option.defaultSelected = option.value === value;
+    } else {
+      input.value = value;
+      input.defaultValue = value;
     }
   }
+}
+
+/** Initial quickdraw values, used by both the preview and the generated form rows. */
+function quickdrawDefaults(index, settings, overrides) {
+  const number = index + 1;
+  const count = settings['draw-number'];
+  const value = (field, fallback) => {
+    const id = `draw-${index}-${field}`;
+    return Object.prototype.hasOwnProperty.call(overrides, id) ? overrides[id] : fallback;
+  };
+  return {
+    height: value('height', Math.round(100 * number * settings['last-draw-height'] / count) / 100),
+    sideways: value('sideways', Math.round(100 * number * settings['climber-sideways'] / (count + 1)) / 100),
+    wallDistance: value('wall-distance', 0.1)
+  };
 }
 
 /**
@@ -231,12 +246,13 @@ function fillWithRemainingSteps(stepNumber, settingsObject, defaultObject = {}) 
     verifySetupMaskStep(i, retObj);
     if ((SETUP_MASK_STEPS.order[i] === 'draw-setup') && (retObj['draw-number'] > 0) && (!retObj.hasOwnProperty('draw-0-height'))) {
       for (let k = 0; k < retObj['draw-number']; k++) {
-        retObj[`draw-${k}-height`] = defaultObject.hasOwnProperty(`draw-${k}-height`) ? defaultObject[`draw-${k}-height`] : Math.round(100 * (k+1) * retObj['last-draw-height'] / retObj['draw-number']) / 100;
-        retObj[`draw-${k}-sideways`] = defaultObject.hasOwnProperty(`draw-${k}-sideways`) ? defaultObject[`draw-${k}-sideways`] : Math.round(100 * (k+1) * retObj['climber-sideways'] / (retObj['draw-number'] + 1)) / 100;
+        const {height, sideways} = quickdrawDefaults(k, retObj, defaultObject);
+        retObj[`draw-${k}-height`] = height;
+        retObj[`draw-${k}-sideways`] = sideways;
       }
     } else if ((SETUP_MASK_STEPS.order[i] === 'distance-setup') && (retObj['draw-number'] > 0) && (!retObj.hasOwnProperty('draw-0-wall-distance'))) {
       for (let k = 0; k < retObj['draw-number']; k++) {
-        retObj[`draw-${k}-wall-distance`] = defaultObject.hasOwnProperty(`draw-${k}-wall-distance`) ? defaultObject[`draw-${k}-wall-distance`] : 0.1;
+        retObj[`draw-${k}-wall-distance`] = quickdrawDefaults(k, retObj, defaultObject).wallDistance;
       }
     }
   }

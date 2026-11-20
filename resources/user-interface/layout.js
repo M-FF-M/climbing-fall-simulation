@@ -14,23 +14,7 @@ class FallSimulationLayout {
     this.flexContainer.setAttribute('id', 'flex-container');
     /** @type {number} 0 = default setting, 1 = show less elements (because of a small display), 2 = show even less elements */
     this.saveSpace = 0;
-    if (window.innerWidth / window.innerHeight < 0.8) {
-      this.flexContainer.classList.add('split-horizontal');
-      if (window.innerHeight <= 1000) {
-        document.body.classList.add('save-space');
-        this.saveSpace = 1;
-        if (window.innerHeight <= 750)
-          this.saveSpace = 2;
-      }
-    } else {
-      this.flexContainer.classList.add('split-vertical');
-      if (window.innerHeight <= 600) {
-        document.body.classList.add('save-space');
-        this.saveSpace = 1;
-        if (window.innerHeight <= 400)
-          this.saveSpace = 2;
-      }
-    }
+    this.updateViewportMode();
     /** @type {HTMLDivElement} left (or top) panel */
     this.leftPanel = document.createElement('div');
     this.leftPanel.classList.add('panel');
@@ -120,35 +104,7 @@ class FallSimulationLayout {
     this.draggableResizer.addEventListener('lostpointercapture', evt => stopDrag(evt));
     window.addEventListener('blur', evt => stopDrag(evt));
     window.addEventListener('resize', () => {
-      if (window.innerWidth / window.innerHeight < 0.8) {
-        if (this.flexContainer.classList.contains('split-vertical')) {
-          this.flexContainer.classList.remove('split-vertical');
-          this.flexContainer.classList.add('split-horizontal');
-        }
-        if (window.innerHeight <= 1000) {
-          document.body.classList.add('save-space');
-          this.saveSpace = 1;
-          if (window.innerHeight <= 750)
-            this.saveSpace = 2;
-        } else {
-          document.body.classList.remove('save-space');
-          this.saveSpace = 0;
-        }
-      } else {
-        if (this.flexContainer.classList.contains('split-horizontal')) {
-          this.flexContainer.classList.remove('split-horizontal');
-          this.flexContainer.classList.add('split-vertical');
-        }
-        if (window.innerHeight <= 600) {
-          document.body.classList.add('save-space');
-          this.saveSpace = 1;
-          if (window.innerHeight <= 400)
-            this.saveSpace = 2;
-        } else {
-          document.body.classList.remove('save-space');
-          this.saveSpace = 0;
-        }
-      }
+      this.updateViewportMode();
       this.updatePanelsAfterResize();
     });
 
@@ -158,7 +114,7 @@ class FallSimulationLayout {
     this.lastFrameGlobTime = 0;
     /** @type {number} simulation time of the last frame which was drawn */
     this.lastFrameSimTime = 0;
-    /** @type {number} whether the animation of the simulation result is currently paused */
+    /** @type {boolean} whether the animation of the simulation result is currently paused */
     this.isPaused = false;
     /** @type {WorldGraphics[]} the main simulation drawing utilities (potential from multiple perspectives) */
     this.graphicsManagers = [];
@@ -186,10 +142,21 @@ class FallSimulationLayout {
     this.stopCalculationBtn = null;
     /** @type {boolean} whether the layout has already been switched to the simulation result layout */
     this.inSimResLayout = false;
-    /** @type {PhysicsWorld} the physics world containing all relevant objects */
-    this.physicsWorld = new PhysicsWorld();
-    /** @type {ClimbingFallWorld} an object containing all relevant setup information for the climbing fall */
-    this.climbingFallWorld = null;
+    /** Scene geometry shared by the preview and playback panels. */
+    this.barriers = [];
+    /** @type {FallSimulationView|null} */
+    this.fallSimulation = null;
+  }
+
+  /** Choose the panel direction and density using the current viewport. */
+  updateViewportMode() {
+    const stacked = window.innerWidth / window.innerHeight < 0.8;
+    this.flexContainer.classList.toggle('split-horizontal', stacked);
+    this.flexContainer.classList.toggle('split-vertical', !stacked);
+    const compactHeight = stacked ? 1000 : 600;
+    const minimalHeight = stacked ? 750 : 400;
+    this.saveSpace = window.innerHeight <= minimalHeight ? 2 : window.innerHeight <= compactHeight ? 1 : 0;
+    document.body.classList.toggle('save-space', this.saveSpace > 0);
   }
 
   /**
@@ -266,7 +233,7 @@ class FallSimulationLayout {
       }
       const drawSnapshot = (this.graphicsManagers.length < this.bodyPanels.length);
       for (let i = this.graphicsManagers.length; i < this.bodyPanels.length; i++) {
-        this.graphicsManagers.push(new WorldGraphics(this.bodyPanels[i], (i % 2 == 0), this.physicsWorld));
+        this.graphicsManagers.push(new WorldGraphics(this.bodyPanels[i], (i % 2 == 0), this.barriers));
       }
       if (drawSnapshot)
         this.drawSnapshotAtIndex(this.lastFrameDrawn);
@@ -283,450 +250,45 @@ class FallSimulationLayout {
     this.headPanel.textContent = 'Climbing fall simulation – Setup';
     this.rightSubpanels[0].textContent = 'Setup preview';
     for (let i = 1; i < this.rightSubpanels.length; i++) {
-      this.previewManagers.push(new WorldGraphics(this.rightSubpanels[i], (i % 2 != 0), this.physicsWorld));
+      this.previewManagers.push(new WorldGraphics(this.rightSubpanels[i], (i % 2 != 0), this.barriers));
     }
     this.bodyPanels[0].replaceChildren(this.setupMask);
     this.bodyPanels[0].style.overflow = 'auto';
     this.bodyPanels[0].style.justifyContent = 'start';
     this.bodyPanels[0].style.alignItems = 'start';
-    /** @type {object} an object with the current default setup settings */
-    this.setupMaskDefaultSettings = { ...defaultSettings };
-    delete this.setupMaskDefaultSettings['version'];
-    delete this.setupMaskDefaultSettings['versionDate'];
-    changeSetupDefaults(this.setupMaskDefaultSettings);
+    new SimulationSetupWorkflow(this, defaultSettings);
+  }
 
-    document.getElementById('version-info').textContent = `(v${GLOBALS.version} from ${GLOBALS.versionDate})`;
-
-    /** @type {HTMLDivElement[]} all the .setup-step elements in the setup workflow */
-    this.stepElements = this.setupMask.getElementsByClassName('setup-step');
-    /** @type {HTMLFormElement[]} all the form elements for every step in the setup workflow, same order as in the stepElements property */
-    this.stepForms = [];
-    /** @type {string[]} all the ids of the form elements for every step in the setup workflow, same order as in the stepForms property */
-    this.stepFormTypes = [];
-    /** @type {number} the current step in the setup workflow */
-    this.currentSetupStep = 0;
-    /** @type {ClimbingFallSetup} an object with the current setup settings */
-    this.setupMaskSettings = {
-      version: GLOBALS.version,
-      versionDate: GLOBALS.versionDate
-    };
-
-    const getDeleteButton = () => { // create a delete button
-      const button = document.createElement('button');
-      button.setAttribute('type', 'button');
-      button.classList.add('material-symbols-outlined');
-      button.classList.add('icon-button');
-      button.textContent = 'delete_forever';
-      button.setAttribute('title', 'Delete forever (cannot be undone)');
-      return button;
-    };
-
-    const updatePhysicsStepSizeHint = () => { // update hint for step size of physics engine
-      if (document.getElementById('physics-step-size-info') !== null) {
-        if (this.climbingFallWorld !== null) {
-          const ropeSegments = this.climbingFallWorld.ropeSegmentNum;
-          const ropeMass = this.climbingFallWorld.rope.mass;
-          const segmentLength = this.climbingFallWorld.rope.defaultSegmentLength;
-          const minSegmentLength = this.climbingFallWorld.rope.minSegmentLength;
-          const percentage = numToStr(100 * minSegmentLength / segmentLength) + ' %';
-          const segmentMass = ropeMass / ropeSegments;
-          const stepSize = this.climbingFallWorld.maxStep;
-          const segAccPerStep = stepSize * 5000 / segmentMass; // assume max. force of 5 kN
-          const segMovementPerStep = stepSize * 50 / 3.6; // assume max. speed of 50 km/h
-          const infoString = `If you assume that the attained speeds of the objects in the simulation do not exceed 50 km/h, then one rope segment may move by at most ${
-            numToUnitStr(segMovementPerStep, 'm', 1)} during one simulation step of length ${
-            numToUnitStr(stepSize, 's', 1)}. If this value exceeds ${percentage} of the rope segment length, that is, ${
-            numToUnitStr(minSegmentLength, 'm', 1)}, instabilities in the simulation may occur. If the attained forces do not exceed 5 kN, then one rope segment's speed may increase by at most ${
-            numToUnitStr(segAccPerStep, 'm', 1)}/s during one simulation step. This value should also be of a reasonable size.`;
-          document.getElementById('physics-step-size-info').textContent = infoString;
-        }
-      }
-    };
-
-    const drawPreview = (idx) => { // draw setup preview (and update physics step size hint)
-      return (evt) => {
-        if (idx !== this.currentSetupStep) return;
-        if (evt.target && (evt.target.getAttribute('id') === 'draw-number' || evt.target.getAttribute('id') === 'last-draw-height' || evt.target.getAttribute('id') === 'climber-sideways')) {
-          const drawSetupStep = this.stepFormTypes.indexOf('draw-setup');
-          if (drawSetupStep != -1 && drawSetupStep > this.currentSetupStep) {
-            const table = this.stepForms[drawSetupStep].getElementsByClassName('step-form-table')[0];
-            table.replaceChildren(table.getElementsByTagName('tr')[0], table.getElementsByTagName('tr')[1],
-              table.getElementsByTagName('tr')[2], table.getElementsByTagName('tr')[3], table.getElementsByTagName('tr')[4]);
-          }
-        }
-        const currentSettings = this.setupMaskSettings;
-        const allSettings = fillWithRemainingSteps(this.currentSetupStep, currentSettings, this.setupMaskDefaultSettings);
-        this.setupMaskSettings = allSettings;
-        this.prepareAndStartSimulation(false);
-        this.setupMaskSettings = currentSettings;
-        const bodyArr = this.physicsWorld.captureSnapshot();
-        for (const pm of this.previewManagers)
-          pm.drawSnapshot(bodyArr, 0);
-        if (this.stepFormTypes[this.currentSetupStep] === 'physics-setup') {
-          updatePhysicsStepSizeHint();
-        }
-      };
-    };
-
-    const formSubmitEvtListener = (idx) => { // go to next setup step
-      return (evt) => {
-        evt.preventDefault();
-        if (idx !== this.currentSetupStep) return;
-        if (this.currentSetupStep === this.stepElements.length - 1) {
-          verifySetupMaskStep(this.currentSetupStep, this.setupMaskSettings);
-          this.prepareAndStartSimulation();
-        } else {
-          verifySetupMaskStep(this.currentSetupStep, this.setupMaskSettings);
-          this.stepElements[this.currentSetupStep].getElementsByClassName('step-header')[0].style.color = '#4d884e';
-          this.stepElements[this.currentSetupStep].getElementsByClassName('step-done')[0].style.opacity = '1';
-          this.stepElements[this.currentSetupStep].getElementsByClassName('step-body')[0].style.display = 'none';
-          this.currentSetupStep++;
-
-          if (this.stepFormTypes[this.currentSetupStep] === 'draw-setup') { // draw setup step
-            const numDraws = this.setupMaskSettings['draw-number'];
-            const table = this.stepForms[this.currentSetupStep].getElementsByClassName('step-form-table')[0];
-            table.replaceChildren(table.getElementsByTagName('tr')[0], table.getElementsByTagName('tr')[1],
-              table.getElementsByTagName('tr')[2], table.getElementsByTagName('tr')[3], table.getElementsByTagName('tr')[4]);
-            table.style.marginBottom = '1em';
-
-            if (numDraws == 0) {
-              const tr = document.createElement('tr');
-              const td = document.createElement('td');
-              td.setAttribute('colspan', '2');
-              td.classList.add('fullwidth-text');
-              td.textContent = 'There is nothing to do here, as you specified that no draws have been clipped.';
-              tr.appendChild(td);
-              table.appendChild(tr);
-
-            } else {
-              for (let i = 0; i < numDraws; i++) {
-                const tr = document.createElement('tr');
-                const leftTd = document.createElement('td');
-                const label = document.createElement('label');
-                label.setAttribute('for', `draw-${i}-height`);
-                label.textContent = `Height of draw ${(i+1)}:`;
-                leftTd.appendChild(label);
-                const rightTd = document.createElement('td');
-                const input = document.createElement('input');
-                input.setAttribute('id', `draw-${i}-height`);
-                input.setAttribute('type', 'number');
-                input.setAttribute('min', '-2');
-                input.setAttribute('max', '50');
-                input.setAttribute('step', '0.01');
-                if (i == numDraws - 1) input.setAttribute('disabled', 'disabled');
-                input.value = this.setupMaskDefaultSettings.hasOwnProperty(`draw-${i}-height`)
-                  ? this.setupMaskDefaultSettings[`draw-${i}-height`]
-                  : Math.round(100 * (i+1) * this.setupMaskSettings['last-draw-height'] / numDraws) / 100;
-                input.defaultValue = this.setupMaskDefaultSettings.hasOwnProperty(`draw-${i}-height`)
-                  ? this.setupMaskDefaultSettings[`draw-${i}-height`]
-                  : Math.round(100 * (i+1) * this.setupMaskSettings['last-draw-height'] / numDraws) / 100;
-                const units = document.createElement('span');
-                units.textContent = ' meters';
-                rightTd.appendChild(input);
-                rightTd.appendChild(units);
-                tr.appendChild(leftTd);
-                tr.appendChild(rightTd);
-                table.appendChild(tr);
-                
-                const tr2 = document.createElement('tr');
-                const leftTd2 = document.createElement('td');
-                const label2 = document.createElement('label');
-                label2.setAttribute('for', `draw-${i}-sideways`);
-                label2.textContent = `Sideways shift of draw ${(i+1)}:`;
-                leftTd2.appendChild(label2);
-                const rightTd2 = document.createElement('td');
-                const input2 = document.createElement('input');
-                input2.setAttribute('id', `draw-${i}-sideways`);
-                input2.setAttribute('type', 'number');
-                input2.setAttribute('min', '-25');
-                input2.setAttribute('max', '25');
-                input2.setAttribute('step', '0.01');
-                input2.value = this.setupMaskDefaultSettings.hasOwnProperty(`draw-${i}-sideways`)
-                  ? this.setupMaskDefaultSettings[`draw-${i}-sideways`]
-                  : Math.round(100 * (i+1) * this.setupMaskSettings['climber-sideways'] / (numDraws + 1)) / 100;
-                input2.defaultValue = this.setupMaskDefaultSettings.hasOwnProperty(`draw-${i}-sideways`)
-                  ? this.setupMaskDefaultSettings[`draw-${i}-sideways`]
-                  : Math.round(100 * (i+1) * this.setupMaskSettings['climber-sideways'] / (numDraws + 1)) / 100;
-                const units2 = document.createElement('span');
-                units2.textContent = ' meters';
-                rightTd2.appendChild(input2);
-                rightTd2.appendChild(units2);
-                tr2.appendChild(leftTd2);
-                tr2.appendChild(rightTd2);
-                table.appendChild(tr2);
-              }
-            }
-
-          } else if (this.stepFormTypes[this.currentSetupStep] === 'physics-setup') {
-            (drawPreview(this.currentSetupStep))({}); // to update physics step size hint
-
-          } else if (this.stepFormTypes[this.currentSetupStep] === 'distance-setup') { // distance setup step
-            const numDraws = this.setupMaskSettings['draw-number'];
-            const table = this.stepForms[this.currentSetupStep].getElementsByClassName('step-form-table')[0];
-            table.replaceChildren(table.getElementsByTagName('tr')[0], table.getElementsByTagName('tr')[1],
-              table.getElementsByTagName('tr')[2], table.getElementsByTagName('tr')[3], table.getElementsByTagName('tr')[4]);
-            table.style.marginBottom = '1em';
-
-            if (numDraws == 0) {
-              const tr = document.createElement('tr');
-              const td = document.createElement('td');
-              td.setAttribute('colspan', '2');
-              td.classList.add('fullwidth-text');
-              td.textContent = 'There is nothing to do here, as you specified that no draws have been clipped.';
-              tr.appendChild(td);
-              table.appendChild(tr);
-
-            } else {
-              for (let i = 0; i < numDraws; i++) {
-                const tr = document.createElement('tr');
-                const leftTd = document.createElement('td');
-                const label = document.createElement('label');
-                label.setAttribute('for', `draw-${i}-wall-distance`);
-                label.textContent = `Wall distance of draw ${(i+1)}:`;
-                leftTd.appendChild(label);
-                const rightTd = document.createElement('td');
-                const input = document.createElement('input');
-                input.setAttribute('id', `draw-${i}-wall-distance`);
-                input.setAttribute('type', 'number');
-                input.setAttribute('min', '0.01');
-                input.setAttribute('max', '10');
-                input.setAttribute('step', '0.01');
-                input.value = this.setupMaskDefaultSettings.hasOwnProperty(`draw-${i}-wall-distance`)
-                  ? this.setupMaskDefaultSettings[`draw-${i}-wall-distance`] : 0.1;
-                input.defaultValue = this.setupMaskDefaultSettings.hasOwnProperty(`draw-${i}-wall-distance`)
-                  ? this.setupMaskDefaultSettings[`draw-${i}-wall-distance`] : 0.1;
-                const units = document.createElement('span');
-                units.textContent = ' meters';
-                rightTd.appendChild(input);
-                rightTd.appendChild(units);
-                tr.appendChild(leftTd);
-                tr.appendChild(rightTd);
-                table.appendChild(tr);
-              }
-            }
-          }
-
-          this.stepElements[this.currentSetupStep].getElementsByClassName('step-body')[0].style.display = 'block';
-          this.stepElements[this.currentSetupStep].getElementsByClassName('step-header')[0].scrollIntoView();
-        }
-      };
-    };
-
-    for (let i = 0; i < this.stepElements.length; i++) {
-      const stepNumber = this.stepElements[i].getElementsByClassName('step-header-num')[0];
-      stepNumber.textContent = `${i+1}.`;
-      const form = this.stepElements[i].getElementsByTagName('form')[0];
-      form.addEventListener('submit', formSubmitEvtListener(i));
-
-      if (form.getElementsByClassName('back-button').length > 0) { // go to previous setup step
-        for (const btn of form.getElementsByClassName('back-button')) {
-          btn.addEventListener('click', (
-            (idx) => {
-              return (evt) => {
-                if (idx !== this.currentSetupStep) {
-                  evt.preventDefault();
-                  return;
-                }
-                if (this.currentSetupStep === 0) return;
-                deleteSetupMaskStepSettings(this.currentSetupStep, this.setupMaskSettings);
-                this.stepElements[this.currentSetupStep].getElementsByClassName('step-body')[0].style.display = 'none';
-                this.currentSetupStep--;
-                this.stepElements[this.currentSetupStep].getElementsByClassName('step-header')[0].style.color = 'black';
-                this.stepElements[this.currentSetupStep].getElementsByClassName('step-done')[0].style.opacity = '0';
-                this.stepElements[this.currentSetupStep].getElementsByClassName('step-body')[0].style.display = 'block';
-                this.stepElements[this.currentSetupStep].getElementsByClassName('step-header')[0].scrollIntoView();
-              };
-            }
-          )(i));
-        }
-      }
-
-      form.addEventListener('input', drawPreview(i));
-      form.addEventListener('reset', evt => setTimeout(() => (drawPreview(i))(evt), 0));
-      (drawPreview(0))({});
-      this.stepForms.push(form);
-      this.stepFormTypes.push(this.stepElements[i].getAttribute('id'));
-      this.stepElements[i].getElementsByClassName('step-done')[0].style.opacity = '0';
-      if (i > 0)
-        this.stepElements[i].getElementsByClassName('step-body')[0].style.display = 'none';
-
-      if (this.stepFormTypes[i] === 'saved-configs') { // setup options for loading stored results
-        document.getElementById('uiaa-norm-fall-setup').addEventListener('click', () => {
-          this.setupMaskDefaultSettings = UIAA_NORM_FALL_SETUP;
-          changeSetupDefaults(UIAA_NORM_FALL_SETUP);
-          const ropeIdx = SETUP_MASK_STEPS.order.indexOf('rope-setup');
-          while (this.currentSetupStep < ropeIdx)
-            formSubmitEvtListener(this.currentSetupStep)({ preventDefault: () => {} });
-          (drawPreview(this.currentSetupStep))({});
-        });
-        const createSavedResultsTable = (table, savedResults, automatic = false) => {
-          const firstChild = table.getElementsByTagName('tr')[0];
-          table.replaceChildren(firstChild);
-          table.style.marginBottom = '1em';
-          if (savedResults.length === 0) {
-            const tr = document.createElement('tr');
-            const td = document.createElement('td');
-            td.setAttribute('colspan', '3');
-            td.classList.add('fullwidth-text');
-            td.textContent = `No ${automatic ? 'automatically ' : ''}saved simulation results are available.`;
-            tr.appendChild(td);
-            table.appendChild(tr);
-          } else {
-            for (let k = 0; k < savedResults.length; k++) {
-              const res = savedResults[k];
-              const tr = document.createElement('tr');
-              const leftTd = document.createElement('td');
-              const rightTd = document.createElement('td');
-              const resultDescr = `${(typeof res.name === 'string') ? `${res.name}, s` : 'S'}aved on ${(new Date(res.date)).toLocaleString(undefined, {
-                year: "numeric",
-                month: "2-digit",
-                day: "2-digit",
-                hour: "2-digit",
-                minute: "2-digit"
-              })} (${numToUnitStr(JSON.stringify(res).length, 'Byte', 1)})`;
-              leftTd.textContent = resultDescr;
-              const loadButton = document.createElement('button');
-              loadButton.setAttribute('type', 'button');
-              loadButton.textContent = 'Load';
-              loadButton.addEventListener('click', ((config, res, userName) => {
-                return (evt) => {
-                  this.setupMaskSettings = config;
-                  this.setupSimulationRunningLayout();
-                  this.simulationDuration = this.setupMaskSettings['simulation-duration'];
-                  this.simResAutoSaved = false;
-                  this.simResUserSaved = null;
-                  if (userName === null || typeof userName === 'undefined')
-                    this.simResAutoSaved = true;
-                  else
-                    this.simResUserSaved = userName;
-                  this.progressInfoText.textContent = `Simulation completed, up to time ${numToStr(this.simulationDuration, 2, 11)} s`;
-                  this.prepareAndStartSimulation(false);
-                  this.setupSimulationResultLoop(res, config['frame-rate']);
-                };
-              })(res.configuration, res.result, automatic ? null : res.name))
-              rightTd.appendChild(loadButton);
-              tr.appendChild(leftTd);
-              tr.appendChild(rightTd);
-
-              const delTd = document.createElement('td');
-              const deleteButton = getDeleteButton();
-              deleteButton.addEventListener('click', ((idx, automatic, name) => {
-                return () => {
-                  if (confirm(`The simulation result\n${name}\nwill be deleted permanently.`)) {
-                    if (automatic) {
-                      SimulationStorageManager.deleteAutoSavedResult(idx);
-                      const autoSavedTable = document.getElementById('load-auto-saved-results');
-                      const autoSavedResults = SimulationStorageManager.autoSavedResults;
-                      createSavedResultsTable(autoSavedTable, autoSavedResults, true);
-                    } else {
-                      SimulationStorageManager.deleteSavedResult(idx);
-                      const savedTable = document.getElementById('load-saved-results');
-                      const savedResults = SimulationStorageManager.savedResults;
-                      createSavedResultsTable(savedTable, savedResults);
-                    }
-                  }
-                };
-              })(k, automatic, resultDescr));
-              delTd.appendChild(deleteButton);
-              tr.appendChild(delTd);
-              table.appendChild(tr);
-            }
-          }
-        };
-        const autoSavedTable = document.getElementById('load-auto-saved-results');
-        const autoSavedResults = SimulationStorageManager.autoSavedResults;
-        createSavedResultsTable(autoSavedTable, autoSavedResults, true);
-        const savedTable = document.getElementById('load-saved-results');
-        const savedResults = SimulationStorageManager.savedResults;
-        createSavedResultsTable(savedTable, savedResults);
-
-        document.getElementById('simulation-file-loader').addEventListener('change', async (e) => { // initialize file loader
-          const file = e.target.files && e.target.files[0];
-          if (!file) return; // user canceled
-          document.getElementById('simulation-file-loader-text').textContent = 'Please wait, loading…';
-          try {
-            const text = await file.text();
-            const data = JSON.parse(text);
-            for (const snapshot of data.result) {
-              for (let i = 0; i < snapshot.bodies.length; i++)
-                snapshot.bodies[i] = deserializeObjectSnapshot(snapshot.bodies[i]);
-            }
-            this.setupMaskSettings = data.configuration;
-            this.setupSimulationRunningLayout();
-            this.simulationDuration = this.setupMaskSettings['simulation-duration'];
-            this.simResAutoSaved = false;
-            this.simResUserSaved = null;
-            this.progressInfoText.textContent = `Simulation completed, up to time ${numToStr(this.simulationDuration, 2, 11)} s`;
-            this.prepareAndStartSimulation(false);
-            this.setupSimulationResultLoop(data.result, data.configuration['frame-rate']);
-          } catch (e) {
-            console.error('Failed to read/parse JSON:', e);
-            document.getElementById('simulation-file-loader-text').textContent = 'Failed to parse file.';
-          }
-        });
-
-      } else if (this.stepFormTypes[i] === 'rope-setup') { // setup mask to input rope manufacturer data
-        const manufacturerDataInput = ((idx) => {
-          return () => {
-            if (idx !== this.currentSetupStep) return;
-            const impactForce = readNumberFromInput(document.getElementById('impact-force'), 'float') * 1000;
-            const staticElongation = readNumberFromInput(document.getElementById('static-elongation'), 'float') / 100;
-            const dynamicElongation = readNumberFromInput(document.getElementById('dynamic-elongation'), 'float') / 100;
-            const staticElConst = staticElongation / (80 * GRAVITY_OF_EARTH);
-            const dynamicElConst = dynamicElongation / impactForce;
-            const estimatedElConst = Math.round(1000 * 1000 * (0.3 * staticElConst + 0.7 * dynamicElConst)) / 1000;
-            document.getElementById('elasticity-constant').value = estimatedElConst;
-            document.getElementById('elasticity-constant-hint').innerHTML = `The static elongation leads to an approximate elasticity constant of ${
-              Math.round(1000 * 1000 * staticElConst) / 1000}&times;10<sup>-3</sup> per Newton. The dynamic elongation and impact force lead to an approximate elasticity constant of ${
-              Math.round(1000 * 1000 * dynamicElConst) / 1000}&times;10<sup>-3</sup> per Newton. A weighted average of the two will be used as elasticity constant (30 % weight on static value, 70 % weight on dynamic value).`;
-          };
-        })(i);
-        document.getElementById('change-elasticity-setup').addEventListener('click', ((idx) => {
-          return () => {
-            if (idx !== this.currentSetupStep) return;
-            const table = this.stepForms[this.currentSetupStep].getElementsByClassName('step-form-table')[0];
-            if (table.classList.contains('rope-manufacturer-info'))
-              table.classList.remove('rope-manufacturer-info');
-            else
-              table.classList.add('rope-manufacturer-info');
-            const ropeManInputActive = table.classList.contains('rope-manufacturer-info');
-            if (ropeManInputActive) {
-              document.getElementById('change-elasticity-setup').textContent = 'Enter elasticity constant directly';
-              document.getElementById('elasticity-constant').setAttribute('disabled', 'disabled');
-              document.getElementById('impact-force').scrollIntoView();
-              manufacturerDataInput();
-            } else {
-              document.getElementById('change-elasticity-setup').textContent = 'Enter rope manufacturer data';
-              document.getElementById('elasticity-constant').removeAttribute('disabled');
-              document.getElementById('elasticity-constant-hint').textContent = '';
-              document.getElementById('change-elasticity-setup').scrollIntoView();
-            }
-          };
-        })(i));
-        document.getElementById('impact-force').addEventListener('input', manufacturerDataInput);
-        document.getElementById('static-elongation').addEventListener('input', manufacturerDataInput);
-        document.getElementById('dynamic-elongation').addEventListener('input', manufacturerDataInput);
-      }
-    }
+  /** Show a stored trajectory using the scene reconstructed from its saved configuration. */
+  displaySavedResult(saved, {automatic = false, userName = null} = {}) {
+    this.setupMaskSettings = saved.configuration;
+    this.setupSimulationRunningLayout();
+    this.simulationDuration = saved.configuration['simulation-duration'];
+    this.simResAutoSaved = automatic;
+    this.simResUserSaved = userName;
+    this.progressInfoText.textContent = `Simulation completed, up to time ${numToStr(this.simulationDuration, 2, 11)} s`;
+    this.prepareAndStartSimulation(false);
+    this.setupSimulationResultLoop(saved.result, saved.configuration['frame-rate']);
   }
 
   /**
-   * Prepare the simulation objects and start the simulation. Settings are read from the setupMaskSettings property.
+   * Prepare the scene, then optionally run the fall.
    * @param {boolean} [startSimulation=true] whether to start the simulation. If set to false, only the simulation objects are set up
+   * @param {ClimbingFallSetup} [settings] complete configuration, including temporary preview defaults
    */
-  prepareAndStartSimulation(startSimulation = true) {
-    this.climbingFallWorld = new ClimbingFallWorld(this.setupMaskSettings, this.physicsWorld);
+  prepareAndStartSimulation(startSimulation = true, settings = this.setupMaskSettings) {
+    const fall = new FallSimulationView(settings);
+    this.fallSimulation = fall;
+    this.barriers.splice(0, this.barriers.length, ...fall.barriers);
 
-    document.getElementById('gravity-force-climber').textContent = numToUnitStr(this.climbingFallWorld.gravityOnClimber, 'N', 2);
-    document.getElementById('gravity-force-belayer').textContent = numToUnitStr(this.climbingFallWorld.gravityOnBelayer, 'N', 2);
+    document.getElementById('gravity-force-climber').textContent = numToUnitStr(fall.summary.gravityOnClimber, 'N', 2);
+    document.getElementById('gravity-force-belayer').textContent = numToUnitStr(fall.summary.gravityOnBelayer, 'N', 2);
     
     if (startSimulation) {
-      const FPS = this.setupMaskSettings['frame-rate'];
-      const targetTime = this.setupMaskSettings['simulation-duration'];
       for (const pm of this.previewManagers)
         pm.destroy();
       this.setupSimulationRunningLayout();
-      this.climbingFallWorld.precalculatePositions((progPercent, progTime) => {
+      fall.run((progPercent, progTime) => {
         if (this.progressBar !== null)
           this.progressBar.style.width = `${progPercent}%`;
         if (this.progressBarText !== null)
@@ -742,8 +304,8 @@ class FallSimulationLayout {
         this.simResUserSaved = null;
         
         this.progressInfoText.textContent = `Simulation ${completed ? '' : '(partially) '}completed, up to time ${numToStr(this.simulationDuration, 2, 11)} s`;
-        this.setupSimulationResultLoop(snapshots, FPS);
-      }, targetTime, FPS);
+        this.setupSimulationResultLoop(snapshots, fall.frameRate);
+      });
     }
   }
 
@@ -767,8 +329,8 @@ class FallSimulationLayout {
     this.stopCalculationBtn.setAttribute('type', 'button');
     this.stopCalculationBtn.setAttribute('value', 'Stop');
     this.stopCalculationBtn.addEventListener('click', (evt) => {
-      if (this.climbingFallWorld !== null)
-        this.climbingFallWorld.interruptSimulation = true;
+      if (this.fallSimulation !== null)
+        this.fallSimulation.stopRequested = true;
     });
     this.headPanel.appendChild(this.stopCalculationBtn);
 
@@ -810,99 +372,46 @@ class FallSimulationLayout {
     else
       this.adjustPanelNumber(1, 1, true);
 
-    this.previousFrameBtn = document.createElement('button');
-    this.previousFrameBtn.setAttribute('type', 'button');
-    this.previousFrameBtn.classList.add('material-symbols-outlined');
-    this.previousFrameBtn.classList.add('icon-button');
-    this.previousFrameBtn.textContent = 'skip_previous';
-    this.previousFrameBtn.setAttribute('title', 'Jump to previous frame');
-    this.previousFrameBtn.addEventListener('click', () => {
-      this.isPaused = true;
-      this.playPauseBtn.textContent = 'play_arrow';
-      this.lastFrameDrawn = (this.lastFrameDrawn + this.snapshots.length - 1) % this.snapshots.length;
-      this.lastFrameSimTime = this.snapshots[this.lastFrameDrawn].time;
-      this.drawSnapshotAtIndex(this.lastFrameDrawn);
-    });
-    this.nextFrameBtn = document.createElement('button');
-    this.nextFrameBtn.setAttribute('type', 'button');
-    this.nextFrameBtn.classList.add('material-symbols-outlined');
-    this.nextFrameBtn.classList.add('icon-button');
-    this.nextFrameBtn.textContent = 'skip_next';
-    this.nextFrameBtn.setAttribute('title', 'Jump to next frame');
-    this.nextFrameBtn.addEventListener('click', () => {
-      this.isPaused = true;
-      this.playPauseBtn.textContent = 'play_arrow';
-      this.lastFrameDrawn = (this.lastFrameDrawn + 1) % this.snapshots.length;
-      this.lastFrameSimTime = this.snapshots[this.lastFrameDrawn].time;
-      this.drawSnapshotAtIndex(this.lastFrameDrawn);
-    });
-    this.playPauseBtn = document.createElement('button');
-    this.playPauseBtn.setAttribute('type', 'button');
-    this.playPauseBtn.classList.add('material-symbols-outlined');
-    this.playPauseBtn.classList.add('icon-button');
-    this.playPauseBtn.textContent = 'pause'; // or play_arrow
-    this.playPauseBtn.setAttribute('title', 'Play / pause');
-    this.playPauseBtn.addEventListener('click', () => {
+    this.previousFrameBtn = createIconButton('skip_previous', 'Jump to previous frame', () => this.stepPlayback(-1));
+    this.nextFrameBtn = createIconButton('skip_next', 'Jump to next frame', () => this.stepPlayback(1));
+    this.playPauseBtn = createIconButton('pause', 'Play / pause', () => {
       this.isPaused = !this.isPaused;
-      if (this.isPaused) {
-        this.playPauseBtn.textContent = 'play_arrow';
-      } else {
-        this.playPauseBtn.textContent = 'pause';
-        this.lastFrameGlobTime = (new Date()).getTime() / 1000;
+      this.playPauseBtn.textContent = this.isPaused ? 'play_arrow' : 'pause';
+      if (!this.isPaused) {
+        this.lastFrameGlobTime = Date.now() / 1000;
         window.requestAnimationFrame(() => this.playInLoop());
       }
     });
 
+    const speeds = {'1': 1, '1/2': 0.5, '1/4': 0.25, '1/8': 0.125};
     this.selectPlaybackSpeed = document.createElement('select');
-    this.selectPlaybackSpeed.setAttribute('title', 'Select playback speed');
-    const opt1 = document.createElement('option'); opt1.textContent = '1×'; opt1.setAttribute('value', '1'); opt1.setAttribute('selected', 'selected');
-    const opt2 = document.createElement('option'); opt2.textContent = '0.5×'; opt2.setAttribute('value', '1/2');
-    const opt3 = document.createElement('option'); opt3.textContent = '0.25×'; opt3.setAttribute('value', '1/4');
-    const opt4 = document.createElement('option'); opt4.textContent = '0.125×'; opt4.setAttribute('value', '1/8');
+    this.selectPlaybackSpeed.title = 'Select playback speed';
     this.selectPlaybackSpeed.classList.add('size-to-icon-button');
-    this.selectPlaybackSpeed.appendChild(opt1);
-    this.selectPlaybackSpeed.appendChild(opt2);
-    this.selectPlaybackSpeed.appendChild(opt3);
-    this.selectPlaybackSpeed.appendChild(opt4);
+    for (const [value, speed] of Object.entries(speeds))
+      this.selectPlaybackSpeed.add(new Option(`${speed}×`, value, value === '1'));
     this.selectPlaybackSpeed.addEventListener('change', () => {
-      if (this.selectPlaybackSpeed.value === '1') this.currentAnimationSpeed = 1;
-      else if (this.selectPlaybackSpeed.value === '1/2') this.currentAnimationSpeed = 0.5;
-      else if (this.selectPlaybackSpeed.value === '1/4') this.currentAnimationSpeed = 0.25;
-      else if (this.selectPlaybackSpeed.value === '1/8') this.currentAnimationSpeed = 0.125;
+      if (this.selectPlaybackSpeed.value in speeds)
+        this.currentAnimationSpeed = speeds[this.selectPlaybackSpeed.value];
     });
+
     this.playbackControls = document.createElement('span');
     this.playbackControls.classList.add('playback-controls');
-    this.playbackControls.appendChild(this.previousFrameBtn);
-    this.playbackControls.appendChild(this.playPauseBtn);
-    this.playbackControls.appendChild(this.selectPlaybackSpeed);
-    this.playbackControls.appendChild(this.nextFrameBtn);
+    this.playbackControls.append(this.previousFrameBtn, this.playPauseBtn, this.selectPlaybackSpeed, this.nextFrameBtn);
 
-    this.saveBtn = document.createElement('button');
-    this.saveBtn.setAttribute('type', 'button');
-    this.saveBtn.classList.add('material-symbols-outlined');
-    this.saveBtn.classList.add('icon-button');
-    this.saveBtn.textContent = 'file_save';
-    this.saveBtn.setAttribute('title', 'Save simulation result on disk');
-    this.saveBtn.addEventListener('click', () => {
+    this.saveBtn = createIconButton('file_save', 'Save simulation result on disk', () => {
       SimulationStorageManager.saveResultAsFile(this.setupMaskSettings, this.snapshots);
     });
-    this.settingsBtn = document.createElement('button');
-    this.settingsBtn.setAttribute('type', 'button');
-    this.settingsBtn.classList.add('material-symbols-outlined');
-    this.settingsBtn.classList.add('icon-button');
-    this.settingsBtn.textContent = 'settings';
-    this.settingsBtn.setAttribute('title', 'Settings & Menu');
-    this.settingsBtn.addEventListener('click', () => {
+    this.settingsBtn = createIconButton('settings', 'Settings & Menu', () => {
       this.simulationMenu.style.display = 'block';
     });
     document.getElementById('close-menu').addEventListener('click', () => {
       this.simulationMenu.style.display = 'none';
     });
     initializeMenu(this);
-    const space = document.createElement('span'); space.style.display = 'inline-block'; space.style.width = '0.5em';
-    this.playbackControls.appendChild(space);
-    this.playbackControls.appendChild(this.saveBtn);
-    this.playbackControls.appendChild(this.settingsBtn);
+    const space = document.createElement('span');
+    space.style.display = 'inline-block';
+    space.style.width = '0.5em';
+    this.playbackControls.append(space, this.saveBtn, this.settingsBtn);
     this.rightSubpanels[0].replaceChildren(this.playbackControls);
 
     const graphTypes = ['forces', 'energy', 'positions', 'speed', 'force-elongation-hysteresis'];
@@ -913,7 +422,7 @@ class FallSimulationLayout {
     }
     
     for (let i = 0; i < this.bodyPanels.length; i++) {
-      this.graphicsManagers.push(new WorldGraphics(this.bodyPanels[i], (i % 2 == 0), this.physicsWorld));
+      this.graphicsManagers.push(new WorldGraphics(this.bodyPanels[i], (i % 2 == 0), this.barriers));
     }
 
     this.inSimResLayout = true;
@@ -929,34 +438,22 @@ class FallSimulationLayout {
     this.snapshotFPS = FPS;
     this.setupSimulationResultLayout();
     
-    const lastSnapshot = this.snapshots[this.snapshots.length - 1];
-    for (const bodySnap of lastSnapshot.bodies) {
-      if (!bodySnap.hasOwnProperty('runningMaxima')) continue;
-      if (bodySnap.name === 'climber') {
-        document.getElementById('peak-force-climber').textContent = numToUnitStr(bodySnap.runningMaxima.force, 'N', 2);
-        document.getElementById('peak-speed-climber').textContent = numToUnitStr(bodySnap.runningMaxima.speed * 3600, 'm/h', 2);
-        if (bodySnap.runningMaxima.hasOwnProperty('forceAvgWindow'))
-          document.getElementById('peak-force-climber-hint').textContent = ` (averaged over ${numToUnitStr(bodySnap.runningMaxima.forceAvgWindow, 's', 1)})`;
-      } else if (bodySnap.name === 'belayer') {
-        document.getElementById('peak-force-belayer').textContent = numToUnitStr(bodySnap.runningMaxima.force, 'N', 2);
-        document.getElementById('peak-speed-belayer').textContent = numToUnitStr(bodySnap.runningMaxima.speed * 3600, 'm/h', 2);
-        if (bodySnap.runningMaxima.hasOwnProperty('forceAvgWindow'))
-          document.getElementById('peak-force-belayer-hint').textContent = ` (averaged over ${numToUnitStr(bodySnap.runningMaxima.forceAvgWindow, 's', 1)})`;
-      } else if (bodySnap.name === 'rope') {
-        document.getElementById('peak-impact-climber').textContent = numToUnitStr(bodySnap.runningMaxima.climberStretching, 'N', 2);
-        document.getElementById('peak-impact-belayer').textContent = numToUnitStr(bodySnap.runningMaxima.belayerStretching, 'N', 2);
-        document.getElementById('peak-rope-elongation').textContent = numToStr(bodySnap.runningMaxima.relativeElongation * 100) + ' %';
-      } else if (bodySnap.name === 'quickdraw') {
-        document.getElementById('peak-force-draw').textContent = numToUnitStr(bodySnap.runningMaxima.force, 'N', 2);
-        if (bodySnap.runningMaxima.hasOwnProperty('forceAvgWindow'))
-          document.getElementById('peak-force-draw-hint').textContent = ` (averaged over ${numToUnitStr(bodySnap.runningMaxima.forceAvgWindow, 's', 1)})`;
-      }
-    }
-    document.getElementById('fall-factor').textContent = numToStr(this.climbingFallWorld.fallFactor);
+    updateResultStatistics(this.snapshots[this.snapshots.length - 1]);
+    document.getElementById('fall-factor').textContent = numToStr(this.fallSimulation.summary.fallFactor);
 
-    this.lastFrameGlobTime = (new Date()).getTime() / 1000;
+    this.lastFrameGlobTime = Date.now() / 1000;
     this.lastFrameSimTime = 0;
     window.requestAnimationFrame(() => this.playInLoop());
+  }
+
+  /** Pause and move one captured frame, wrapping at either end. */
+  stepPlayback(direction) {
+    this.isPaused = true;
+    this.playPauseBtn.textContent = 'play_arrow';
+    const count = this.snapshots.length;
+    this.lastFrameDrawn = (this.lastFrameDrawn + count + direction) % count;
+    this.lastFrameSimTime = this.snapshots[this.lastFrameDrawn].time;
+    this.drawSnapshotAtIndex(this.lastFrameDrawn);
   }
 
   /**
@@ -964,33 +461,37 @@ class FallSimulationLayout {
    */
   playInLoop() {
     if (this.isPaused) return;
-    const currentGlobalTime = (new Date()).getTime() / 1000;
+    const currentGlobalTime = Date.now() / 1000;
     const currentSimulationTime = (this.lastFrameSimTime + (currentGlobalTime - this.lastFrameGlobTime) * this.currentAnimationSpeed) % this.simulationDuration;
-    const csiGuess = Math.round(currentSimulationTime * this.snapshotFPS) % this.snapshots.length;
-    const nextIdx = (csiGuess + 1) % this.snapshots.length;
-    const prevIdx = (csiGuess + this.snapshots.length - 1) % this.snapshots.length;
-    let currentSnapshotIndex = csiGuess;
-    if (Math.abs(this.snapshots[nextIdx].time - currentSimulationTime) < Math.abs(this.snapshots[csiGuess].time - currentSimulationTime)
-        || Math.abs(this.snapshots[prevIdx].time - currentSimulationTime) < Math.abs(this.snapshots[csiGuess].time - currentSimulationTime)) {
-      let low = 0;
-      let high = this.snapshots.length - 1;
-      if (this.snapshots[csiGuess].time < currentSimulationTime) low = csiGuess;
-      else high = csiGuess;
-      while (high - low > 1) {
-        const mid = Math.ceil((low + high) / 2);
-        if (this.snapshots[mid].time < currentSimulationTime) low = mid;
-        else high = mid;
-      }
-      if (Math.abs(this.snapshots[low].time - currentSimulationTime) < Math.abs(this.snapshots[high].time - currentSimulationTime))
-        currentSnapshotIndex = low;
-      else
-        currentSnapshotIndex = high;
-    }
+    const currentSnapshotIndex = this.findPlaybackFrame(currentSimulationTime);
     this.drawSnapshotAtIndex(currentSnapshotIndex);
     this.lastFrameDrawn = currentSnapshotIndex;
     this.lastFrameGlobTime = currentGlobalTime;
     this.lastFrameSimTime = currentSimulationTime;
     window.requestAnimationFrame(() => this.playInLoop());
+  }
+
+  /** Find the nearest captured frame, using the desired capture rate as a first guess. */
+  findPlaybackFrame(time) {
+    const count = this.snapshots.length;
+    const guess = Math.round(time * this.snapshotFPS) % count;
+    const distance = index => Math.abs(this.snapshots[index].time - time);
+    const guessDistance = distance(guess);
+    const closerNeighbor = distance((guess + 1) % count) < guessDistance ||
+      distance((guess + count - 1) % count) < guessDistance;
+    if (!closerNeighbor) return guess;
+
+    // Sampling follows the integration steps, so actual timestamps may drift
+    // from the nominal capture rate. Search the half containing the target.
+    const guessIsEarlier = this.snapshots[guess].time < time;
+    let low = guessIsEarlier ? guess : 0;
+    let high = guessIsEarlier ? count - 1 : guess;
+    while (high - low > 1) {
+      const middle = Math.ceil((low + high) / 2);
+      if (this.snapshots[middle].time < time) low = middle;
+      else high = middle;
+    }
+    return distance(low) < distance(high) ? low : high;
   }
 
   /**
@@ -1000,22 +501,7 @@ class FallSimulationLayout {
   drawSnapshotAtIndex(idx) {
     const cSnapshot = this.snapshots[idx];
     document.getElementById('menu-stats-time').textContent = `${numToStr(cSnapshot.time, 2, 5, 2, true)} s`;
-    for (const bodySnap of cSnapshot.bodies) {
-      if (!bodySnap.hasOwnProperty('runningMaxima')) continue;
-      if (bodySnap.name === 'climber') {
-        document.getElementById('peak-force-climber-running').textContent = numToUnitStr(bodySnap.runningMaxima.force, 'N', 2);
-        document.getElementById('peak-speed-climber-running').textContent = numToUnitStr(bodySnap.runningMaxima.speed * 3600, 'm/h', 2);
-      } else if (bodySnap.name === 'belayer') {
-        document.getElementById('peak-force-belayer-running').textContent = numToUnitStr(bodySnap.runningMaxima.force, 'N', 2);
-        document.getElementById('peak-speed-belayer-running').textContent = numToUnitStr(bodySnap.runningMaxima.speed * 3600, 'm/h', 2);
-      } else if (bodySnap.name === 'rope') {
-        document.getElementById('peak-impact-climber-running').textContent = numToUnitStr(bodySnap.runningMaxima.climberStretching, 'N', 2);
-        document.getElementById('peak-impact-belayer-running').textContent = numToUnitStr(bodySnap.runningMaxima.belayerStretching, 'N', 2);
-        document.getElementById('peak-rope-elongation-running').textContent = numToStr(bodySnap.runningMaxima.relativeElongation * 100) + ' %';
-      } else if (bodySnap.name === 'quickdraw') {
-        document.getElementById('peak-force-draw-running').textContent = numToUnitStr(bodySnap.runningMaxima.force, 'N', 2);
-      }
-    }
+    updateResultStatistics(cSnapshot, true);
     for (const graphicsManager of this.graphicsManagers)
       graphicsManager.drawSnapshot(cSnapshot.bodies, cSnapshot.time);
     for (const graphCan of this.graphCanvases) {

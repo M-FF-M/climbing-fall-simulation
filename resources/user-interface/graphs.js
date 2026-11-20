@@ -96,210 +96,165 @@ class GraphCanvas {
     this.showLineTypeLegend = false;
     /** @type {number} force averaging window in seconds */
     this.forceAvgWindow = 0;
-    const checkGraphInitialized = (idx, visibleState, prop, name) => {
-      while (idx >= this.graphs.length)
-        this.graphs.push({ hidden: false, lines: [], coordinates: [] });
-      if (typeof this.graphs[idx].name === 'undefined' && typeof name !== 'undefined')
-        this.graphs[idx].name = name;
-      if (typeof this.graphs[idx].color === 'undefined' && typeof visibleState.color !== 'undefined')
-        this.graphs[idx].color = visibleState.color;
-      if (!this.graphs[idx].lines.includes(prop)) {
-        this.graphs[idx].lines.push(prop);
-        this.graphs[idx].coordinates.push([]);
-      }
-    };
-    const addPlotCoordinatePair = (idx, prop, x, y, timeVal) => {
-      const lIdx = this.graphs[idx].lines.indexOf(prop);
-      if (typeof timeVal === 'undefined')
-        this.graphs[idx].coordinates[lIdx].push([x, y]);
-      else
-        this.graphs[idx].coordinates[lIdx].push([x, y, timeVal]);
-    };
-    const togglePlot = (color, name, legend) => {
-      let isHidden = false;
-      for (let i = 0; i < this.graphs.length; i++) {
-        if (this.graphs[i].name === name && this.graphs[i].color.toString() === color.toString()) {
-          this.graphs[i].hidden = !this.graphs[i].hidden;
-          isHidden = this.graphs[i].hidden;
-        }
-      }
-      if (isHidden) {
-        legend.classList.add('hidden');
-        legend.setAttribute('title', 'Click to show plot');
-      } else {
-        legend.classList.remove('hidden');
-        legend.setAttribute('title', 'Click to hide plot');
-      }
-      this.draw();
-    };
-    let legendcreated = false;
-    const createdLegends = {};
-    if (typeof GRAPH_PROPERTIES[type].property === 'string') { // standard time vs property plots
-      for (const snapshot of this.snapshots) {
-        this.minX = Math.min(this.minX, snapshot.time);
-        this.maxX = Math.max(this.maxX, snapshot.time);
-        const totalEnergy = {};
-        if (type === 'energy') {
-          for (const subProp of GRAPH_PROPERTIES[type].subProperties)
-            totalEnergy[subProp] = 0;
-        }
-        for (let i = 0; i < snapshot.bodies.length; i++) {
-          const bodySnapshot = snapshot.bodies[i];
-          let j = 0;
-          if (typeof bodySnapshot[ GRAPH_PROPERTIES[type].property ] === 'object') {
-            for (const subProp of GRAPH_PROPERTIES[type].subProperties) {
-              if (typeof bodySnapshot[ GRAPH_PROPERTIES[type].property ][subProp] === 'number') {
-                const factor = (GRAPH_PROPERTIES[type].unit === 'm/s') ? 3600 : 1;
-                this.minY = Math.min(this.minY, bodySnapshot[ GRAPH_PROPERTIES[type].property ][subProp]);
-                this.maxY = Math.max(this.maxY, bodySnapshot[ GRAPH_PROPERTIES[type].property ][subProp] * factor);
-                const timeShift = (type === 'forces' && subProp === 'average' && typeof bodySnapshot.forces.averageWindow === 'number')
-                  ? bodySnapshot.forces.averageWindow / 2 : 0;
-                if (type === 'forces' && subProp === 'average' && typeof bodySnapshot.forces.averageWindow === 'number')
-                  this.forceAvgWindow = bodySnapshot.forces.averageWindow;
-                checkGraphInitialized(i, bodySnapshot.visibleState, subProp, bodySnapshot.name);
-                addPlotCoordinatePair(i, subProp, snapshot.time - timeShift, bodySnapshot[ GRAPH_PROPERTIES[type].property ][subProp] * factor);
-                if (type === 'energy')
-                  totalEnergy[subProp] += bodySnapshot[ GRAPH_PROPERTIES[type].property ][subProp];
-                j++;
-              } else if (Array.isArray(bodySnapshot[ GRAPH_PROPERTIES[type].property ][subProp])) {
-                this.minY = Math.min(this.minY, bodySnapshot[ GRAPH_PROPERTIES[type].property ][subProp][1]); // we only plot the height (y-coordinate, index = 1)
-                this.maxY = Math.max(this.maxY, bodySnapshot[ GRAPH_PROPERTIES[type].property ][subProp][1]);
-                checkGraphInitialized(i, bodySnapshot.visibleState, subProp, bodySnapshot.name);
-                addPlotCoordinatePair(i, subProp, snapshot.time, bodySnapshot[ GRAPH_PROPERTIES[type].property ][subProp][1]);
-                j++;
-              }
-            }
-          }
-          if (!legendcreated && j > 0) {
-            const color = (typeof bodySnapshot.visibleState.color !== 'undefined') ? bodySnapshot.visibleState.color.toString() : 'black';
-            if (!(color in createdLegends) || createdLegends[color].indexOf(bodySnapshot.name) == -1) {
-              const legendSpan = document.createElement('span');
-              legendSpan.classList.add('legend-box');
-              const colorBox = document.createElement('span');
-              colorBox.classList.add('legend-color-dot');
-              colorBox.style.backgroundColor = color;
-              const nameSpan = document.createElement('span');
-              nameSpan.textContent = bodySnapshot.name;
-              legendSpan.appendChild(colorBox);
-              legendSpan.appendChild(nameSpan);
-              legendSpan.setAttribute('title', 'Click to hide plot');
-              legendSpan.addEventListener('click', ((color, name, legend) => {
-                return () => togglePlot(color, name, legend);
-              })(color, bodySnapshot.name, legendSpan));
-              this.legendContainer.appendChild(legendSpan);
-              if (!(color in createdLegends)) createdLegends[color] = [];
-              createdLegends[color].push(bodySnapshot.name);
-            }
-          }
-        }
-        if (type === 'energy') {
-          for (const subProp of GRAPH_PROPERTIES[type].subProperties) {
-            checkGraphInitialized(snapshot.bodies.length, { 'color': RAINBOW_COLORS[RAINBOW_COLORS.length - 1] }, subProp, 'entire system');
-            addPlotCoordinatePair(snapshot.bodies.length, subProp, snapshot.time, totalEnergy[subProp]);
-            this.maxY = Math.max(this.maxY, totalEnergy[subProp]);
-          }
-          if (!legendcreated) {
-            const legendSpan = document.createElement('span');
-            legendSpan.classList.add('legend-box');
-            const colorBox = document.createElement('span');
-            colorBox.classList.add('legend-color-dot');
-            colorBox.style.backgroundColor = RAINBOW_COLORS[RAINBOW_COLORS.length - 1].toString();
-            const nameSpan = document.createElement('span');
-            nameSpan.textContent = 'entire system';
-            legendSpan.appendChild(colorBox);
-            legendSpan.appendChild(nameSpan);
-            legendSpan.setAttribute('title', 'Click to hide plot');
-            legendSpan.addEventListener('click', ((color, name, legend) => {
-              return () => togglePlot(color, name, legend);
-            })(RAINBOW_COLORS[RAINBOW_COLORS.length - 1].toString(), 'entire system', legendSpan));
-            this.legendContainer.appendChild(legendSpan);
-          }
-        }
-        legendcreated = true;
-      }
-      if (this.graphType === 'forces' || this.graphType === 'energy') {
-        const legendSpan = document.createElement('span');
-        legendSpan.classList.add('info-box');
-        legendSpan.setAttribute('title', 'Show a legend for the line types');
-        const iconBox = document.createElement('span');
-        iconBox.classList.add('material-symbols-outlined');
-        iconBox.classList.add('info-icon');
-        iconBox.textContent = 'info';
-        const textSpan = document.createElement('span');
-        textSpan.textContent = 'line types';
-        legendSpan.appendChild(iconBox);
-        legendSpan.appendChild(textSpan);
-        legendSpan.addEventListener('click', () => {
-          this.showLineTypeLegend = !this.showLineTypeLegend;
-          if (this.showLineTypeLegend) {
-            iconBox.textContent = 'close';
-            legendSpan.setAttribute('title', 'Hide legend for the line types');
-          } else {
-            iconBox.textContent = 'info';
-            legendSpan.setAttribute('title', 'Show a legend for the line types');
-          }
-          this.draw();
-        });
-        this.legendContainer.appendChild(legendSpan);
-      }
-    } else { // property vs property plots
-      if (Array.isArray(GRAPH_PROPERTIES[type].property) && GRAPH_PROPERTIES[type].property.length == 2) {
-        for (const snapshot of this.snapshots) {
-          this.minT = Math.min(this.minT, snapshot.time);
-          this.maxT = Math.max(this.maxT, snapshot.time);
-          for (let i = 0; i < snapshot.bodies.length; i++) {
-            const bodySnapshot = snapshot.bodies[i];
-            let j = 0;
-            if (typeof bodySnapshot[ GRAPH_PROPERTIES[type].property[0] ] === 'object' && typeof bodySnapshot[ GRAPH_PROPERTIES[type].property[1] ] === 'object') {
-              let xval = undefined;
-              let yval = undefined;
-              if (typeof bodySnapshot[ GRAPH_PROPERTIES[type].property[0] ][ GRAPH_PROPERTIES[type].subProperties[0] ] === 'number')
-                xval = bodySnapshot[ GRAPH_PROPERTIES[type].property[0] ][ GRAPH_PROPERTIES[type].subProperties[0] ];
-              if (typeof bodySnapshot[ GRAPH_PROPERTIES[type].property[1] ][ GRAPH_PROPERTIES[type].subProperties[1] ] === 'number')
-                yval = bodySnapshot[ GRAPH_PROPERTIES[type].property[1] ][ GRAPH_PROPERTIES[type].subProperties[1] ];
-              if (Array.isArray(bodySnapshot[ GRAPH_PROPERTIES[type].property[0] ][ GRAPH_PROPERTIES[type].subProperties[0] ]))
-                xval = bodySnapshot[ GRAPH_PROPERTIES[type].property[0] ][ GRAPH_PROPERTIES[type].subProperties[0] ][1]; // we only plot the height (y-coordinate, index = 1)
-              if (Array.isArray(bodySnapshot[ GRAPH_PROPERTIES[type].property[1] ][ GRAPH_PROPERTIES[type].subProperties[1] ]))
-                yval = bodySnapshot[ GRAPH_PROPERTIES[type].property[1] ][ GRAPH_PROPERTIES[type].subProperties[1] ][1]; // we only plot the height (y-coordinate, index = 1)
-              if (typeof xval === 'number' && typeof yval === 'number') {
-                this.minX = Math.min(this.minX, xval);
-                this.maxX = Math.max(this.maxX, xval);
-                this.minY = Math.min(this.minY, yval);
-                this.maxY = Math.max(this.maxY, yval);
-                checkGraphInitialized(i, bodySnapshot.visibleState, `${GRAPH_PROPERTIES[type].subProperties[0]}_${GRAPH_PROPERTIES[type].subProperties[1]}`, bodySnapshot.name);
-                addPlotCoordinatePair(i, `${GRAPH_PROPERTIES[type].subProperties[0]}_${GRAPH_PROPERTIES[type].subProperties[1]}`, xval, yval, snapshot.time);
-                j++;
-              }
-            }
-            if (!legendcreated && j > 0) {
-              const color = (typeof bodySnapshot.visibleState.color !== 'undefined') ? bodySnapshot.visibleState.color.toString() : 'black';
-              if (!(color in createdLegends) || createdLegends[color].indexOf(bodySnapshot.name) == -1) {
-                const legendSpan = document.createElement('span');
-                legendSpan.classList.add('legend-box');
-                const colorBox = document.createElement('span');
-                colorBox.classList.add('legend-color-dot');
-                colorBox.classList.add('rainbow-gradient');
-                // colorBox.style.backgroundColor = color;
-                const nameSpan = document.createElement('span');
-                nameSpan.textContent = bodySnapshot.name;
-                legendSpan.appendChild(colorBox);
-                legendSpan.appendChild(nameSpan);
-                legendSpan.setAttribute('title', 'Click to hide plot');
-                legendSpan.addEventListener('click', ((color, name, legend) => {
-                  return () => togglePlot(color, name, legend);
-                })(color, bodySnapshot.name, legendSpan));
-                this.legendContainer.appendChild(legendSpan);
-                if (!(color in createdLegends)) createdLegends[color] = [];
-                createdLegends[color].push(bodySnapshot.name);
-              }
-            }
-          }
-          legendcreated = true;
-        }
-      } else {
-        throw Error(`GraphCanvas: unsupported property for graph type '${type}'.`);
-      }
+    const definition = GRAPH_PROPERTIES[type];
+    if (typeof definition.property === 'string')
+      this.buildTimeSeries(definition);
+    else if (Array.isArray(definition.property) && definition.property.length === 2)
+      this.buildHysteresisSeries(definition);
+    else
+      throw Error(`GraphCanvas: unsupported property for graph type '${type}'.`);
+
+    if (type === 'forces' || type === 'energy') this.addLineTypeLegend();
+  }
+
+  /** Append an ordered point to the line for one property of one body. */
+  addPoint(index, name, color, property, coordinates) {
+    while (index >= this.graphs.length)
+      this.graphs.push({hidden: false, lines: [], coordinates: []});
+    const graph = this.graphs[index];
+    if (graph.name === undefined && name !== undefined) graph.name = name;
+    if (graph.color === undefined && color !== undefined) graph.color = color;
+    let line = graph.lines.indexOf(property);
+    if (line === -1) {
+      line = graph.lines.length;
+      graph.lines.push(property);
+      graph.coordinates.push([]);
     }
+    graph.coordinates[line].push(coordinates);
+  }
+
+  /** Build points for graphs with time on the horizontal axis. */
+  buildTimeSeries({property, subProperties, unit}) {
+    const energyGraph = this.graphType === 'energy';
+    const aggregateColor = RAINBOW_COLORS[RAINBOW_COLORS.length - 1];
+    const speedFactor = unit === 'm/s' ? 3600 : 1;
+    const legendEntries = new Map();
+    this.snapshots.forEach(({time, bodies}, frameIndex) => {
+      this.minX = Math.min(this.minX, time);
+      this.maxX = Math.max(this.maxX, time);
+      const totalEnergy = {};
+      if (energyGraph) {
+        for (const key of subProperties) totalEnergy[key] = 0;
+      }
+
+      bodies.forEach((body, bodyIndex) => {
+        const values = body[property];
+        if (!values || typeof values !== 'object') return;
+        const {color} = body.visibleState;
+        let hasPoints = false;
+        for (const key of subProperties) {
+          const value = values[key];
+          if (typeof value === 'number') {
+            // Plot the force average at the center of its measurement window.
+            const averagedForce = this.graphType === 'forces' && key === 'average' &&
+              typeof values.averageWindow === 'number';
+            const timeShift = averagedForce ? values.averageWindow / 2 : 0;
+            if (averagedForce) this.forceAvgWindow = values.averageWindow;
+            this.minY = Math.min(this.minY, value);
+            this.maxY = Math.max(this.maxY, value * speedFactor);
+            this.addPoint(bodyIndex, body.name, color, key, [time - timeShift, value * speedFactor]);
+            if (energyGraph) totalEnergy[key] += value;
+          } else if (Array.isArray(value)) {
+            const height = value[1];
+            this.minY = Math.min(this.minY, height);
+            this.maxY = Math.max(this.maxY, height);
+            this.addPoint(bodyIndex, body.name, color, key, [time, height]);
+          } else {
+            continue;
+          }
+          hasPoints = true;
+        }
+        // Match the first captured frame's legend, grouping by name and color.
+        if (frameIndex === 0 && hasPoints) this.addBodyLegend(body, legendEntries);
+      });
+
+      if (energyGraph) {
+        for (const key of subProperties) {
+          this.addPoint(bodies.length, 'entire system', aggregateColor, key, [time, totalEnergy[key]]);
+          this.maxY = Math.max(this.maxY, totalEnergy[key]);
+        }
+        if (frameIndex === 0) this.addLegend('entire system', aggregateColor.toString());
+      }
+    });
+  }
+
+  /** Build a force–elongation path, retaining time for its color gradient. */
+  buildHysteresisSeries({property: [xGroup, yGroup], subProperties: [xKey, yKey]}) {
+    const legendEntries = new Map();
+    const line = `${xKey}_${yKey}`;
+    this.snapshots.forEach(({time, bodies}, frameIndex) => {
+      this.minT = Math.min(this.minT, time);
+      this.maxT = Math.max(this.maxT, time);
+      bodies.forEach((body, index) => {
+        const xValue = body[xGroup]?.[xKey];
+        const yValue = body[yGroup]?.[yKey];
+        const x = Array.isArray(xValue) ? xValue[1] : xValue;
+        const y = Array.isArray(yValue) ? yValue[1] : yValue;
+        if (typeof x !== 'number' || typeof y !== 'number') return;
+        this.minX = Math.min(this.minX, x);
+        this.maxX = Math.max(this.maxX, x);
+        this.minY = Math.min(this.minY, y);
+        this.maxY = Math.max(this.maxY, y);
+        this.addPoint(index, body.name, body.visibleState.color, line, [x, y, time]);
+        if (frameIndex === 0) this.addBodyLegend(body, legendEntries, true);
+      });
+    });
+  }
+
+  /** Add one legend entry per combination of color and body name. */
+  addBodyLegend(body, entries, rainbow = false) {
+    const color = body.visibleState.color?.toString() ?? 'black';
+    if (!entries.has(color)) entries.set(color, new Set());
+    const names = entries.get(color);
+    if (names.has(body.name)) return;
+    names.add(body.name);
+    this.addLegend(body.name, color, rainbow);
+  }
+
+  addLegend(name, color, rainbow = false) {
+    const legend = document.createElement('span');
+    legend.classList.add('legend-box');
+    const dot = document.createElement('span');
+    dot.classList.add('legend-color-dot');
+    if (rainbow) dot.classList.add('rainbow-gradient');
+    else dot.style.backgroundColor = color;
+    const label = document.createElement('span');
+    label.textContent = name;
+    legend.append(dot, label);
+    legend.title = 'Click to hide plot';
+    legend.addEventListener('click', () => {
+      let hidden = false;
+      for (const graph of this.graphs) {
+        if (graph.name === name && graph.color.toString() === color) {
+          graph.hidden = !graph.hidden;
+          hidden = graph.hidden;
+        }
+      }
+      legend.classList.toggle('hidden', hidden);
+      legend.title = hidden ? 'Click to show plot' : 'Click to hide plot';
+      this.draw();
+    });
+    this.legendContainer.appendChild(legend);
+  }
+
+  /** Add the control for displaying the force or energy line-style key. */
+  addLineTypeLegend() {
+    const legend = document.createElement('span');
+    legend.classList.add('info-box');
+    legend.title = 'Show a legend for the line types';
+    const icon = document.createElement('span');
+    icon.classList.add('material-symbols-outlined', 'info-icon');
+    icon.textContent = 'info';
+    const label = document.createElement('span');
+    label.textContent = 'line types';
+    legend.append(icon, label);
+    legend.addEventListener('click', () => {
+      this.showLineTypeLegend = !this.showLineTypeLegend;
+      icon.textContent = this.showLineTypeLegend ? 'close' : 'info';
+      legend.title = this.showLineTypeLegend ? 'Hide legend for the line types' : 'Show a legend for the line types';
+      this.draw();
+    });
+    this.legendContainer.appendChild(legend);
   }
 
   /**

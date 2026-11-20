@@ -144,14 +144,19 @@ body > #setup-mask {
   opacity: 1;
 }
 
-@media (pointer: coarse) {
-.split-vertical .resizer { width: 1em; max-width: 1em; min-width: 1em; }
-.split-horizontal .resizer { height: 1em; max-height: 1em; min-height: 1em; }
-}
+/* Enlarge the splitter for touch and other input without hover. */
+@media (pointer: coarse), (hover: none) {
+  .split-vertical .resizer {
+    width: 1em;
+    max-width: 1em;
+    min-width: 1em;
+  }
 
-@media (hover: none) {
-.split-vertical .resizer { width: 1em; max-width: 1em; min-width: 1em; }
-.split-horizontal .resizer { height: 1em; max-height: 1em; min-height: 1em; }
+  .split-horizontal .resizer {
+    height: 1em;
+    max-height: 1em;
+    min-height: 1em;
+  }
 }
 
 .material-symbols-outlined {

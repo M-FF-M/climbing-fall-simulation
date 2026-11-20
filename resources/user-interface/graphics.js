@@ -7,9 +7,9 @@ class WorldGraphics {
    * Create a new object responsible for managing the drawing of a scene
    * @param {HTMLElement} boundingElement an element into which the scene should be drawn
    * @param {boolean} [xyProjection=true] whether to show (x,y)-coordinates (project along the z-axis), if set to false, show (z,y)-coordinates instead
-   * @param {PhysicsWorld|null} [physicsWorld=null] the physics world to be drawn (relevant for barrier drawing)
+   * @param {{normal: V, shift: number}[]} [barriers] scene planes to draw
    */
-  constructor(boundingElement, xyProjection = true, physicsWorld = null) {
+  constructor(boundingElement, xyProjection = true, barriers = []) {
     /** @type {ZoomableCanvas} the zoomable canvas onto which to draw */
     this.can = new ZoomableCanvas(boundingElement, () => this.canvasChange())
     /** @type {number} the width of the canvas in pixels (change only using the canvasChange method!) */
@@ -18,8 +18,7 @@ class WorldGraphics {
     this.height = 0;
     /** @type {ObjectSnapshot[]|null} the current snapshot to draw */
     this.currentSnapshot = null;
-    /** @type {PhysicsWorld|null} the physics world (rlevant for barrier drawing) */
-    this.physicsWorld = physicsWorld;
+    this.barriers = barriers;
     /** @type {number} the time at which the current snapshot was taken */
     this.currentTime = 0;
     /** @type {number} the scale of the drawing; this measures the ratio pixels / meter */
@@ -164,40 +163,49 @@ class WorldGraphics {
 
     can.drawGrid('m', true, this.scale, this.xOrigin, this.yOrigin);
 
-    if (this.physicsWorld !== null) { // draw barriers
-      for (const barrier of this.physicsWorld.barriers)
-        this.drawBarrier(ctx, barrier.normal, barrier.shift);
-    }
+    for (const {normal, shift} of this.barriers)
+      this.drawBarrier(ctx, normal, shift);
 
-    for (const objSnap of this.currentSnapshot) { // draw bodies
-
-      if (objSnap.type === 'point mass') {
-        ctx.beginPath();
-        ctx.arc(...this.p(objSnap.visibleState.position), can.l(objSnap.visibleState.radius, this.scale), 0, Math.PI * 2);
-        ctx.fillStyle = objSnap.visibleState.color.toString();
-        ctx.fill();
-        ctx.closePath();
-
-      } else if (objSnap.type === 'rope') {
-        ctx.beginPath();
-        ctx.moveTo(...this.p(objSnap.visibleState.segmentPositions[0]));
-        for (let i = 1; i < objSnap.visibleState.segmentPositions.length; i++)
-          ctx.lineTo(...this.p(objSnap.visibleState.segmentPositions[i]));
-        ctx.strokeStyle = objSnap.visibleState.color.toString();
-        ctx.lineWidth = Math.ceil(can.l(objSnap.visibleState.thickness, this.scale));
-        ctx.stroke();
-        ctx.closePath();
-
-        for (let i = 0; i < objSnap.visibleState.segmentPositions.length; i++) {
-          ctx.beginPath();
-          ctx.arc(...this.p(objSnap.visibleState.segmentPositions[i]), can.l(objSnap.visibleState.radius, this.scale), 0, Math.PI * 2);
-          ctx.fillStyle = objSnap.visibleState.color.toString();
-          ctx.fill();
-          ctx.closePath();
-        }
+    for (const {type, visibleState} of this.currentSnapshot) {
+      if (type === 'point mass') {
+        this.drawPoint(ctx, visibleState.position, visibleState.radius, visibleState.color.toString());
+      } else if (type === 'rope') {
+        this.drawRope(ctx, visibleState);
       }
     }
-    
+
+    this.drawTimeLabel(ctx);
+    can.drawGrid('m', false, this.scale, this.xOrigin, this.yOrigin);
+  }
+
+  /** Draw a point mass or a rope joint at its projected position. */
+  drawPoint(ctx, position, radius, color) {
+    ctx.beginPath();
+    ctx.arc(...this.p(position), this.can.l(radius, this.scale), 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.closePath();
+  }
+
+  /** Draw the rope path first, then its joints in rope order. */
+  drawRope(ctx, {segmentPositions, color, radius, thickness}) {
+    const colorText = color.toString();
+    ctx.beginPath();
+    ctx.moveTo(...this.p(segmentPositions[0]));
+    for (let index = 1; index < segmentPositions.length; index++)
+      ctx.lineTo(...this.p(segmentPositions[index]));
+    ctx.strokeStyle = colorText;
+    ctx.lineWidth = Math.ceil(this.can.l(thickness, this.scale));
+    ctx.stroke();
+    ctx.closePath();
+
+    for (const position of segmentPositions)
+      this.drawPoint(ctx, position, radius, colorText);
+  }
+
+  /** Label the perspective and simulation time in the top-right corner. */
+  drawTimeLabel(ctx) {
+    const can = this.can;
     const timeString = `${(this.xyProjectionMode ? 'side view' : 'frontal view')} at time ${numToStr(this.currentTime, 2, 5, 2, true)} s`;
     ctx.font = `${can.pxToCanPx}em ${getComputedStyle(this.can.canvas).fontFamily}`;
     ctx.textBaseline = 'alphabetic';
@@ -209,8 +217,6 @@ class WorldGraphics {
     ctx.fillStyle = 'black';
     ctx.textBaseline = 'top';
     ctx.fillText(timeString, this.width - padding, padding);
-
-    can.drawGrid('m', false, this.scale, this.xOrigin, this.yOrigin);
   }
 
   /**

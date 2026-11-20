@@ -3,56 +3,26 @@
 // other parts of the code assume that gravity pulls along the negative y-axis
 
 /**
- * @typedef {Object} ForceSnapshot snapshot of the forces applied to a body at a given time
- * @property {number} current the current force (in Newton) applied to a given body
- * @property {number} [average] the averaged force (in Newton) applied to a given body over the last averageWindow seconds
- * @property {number} [averageWindow] the length of the force averaging window in seconds
- * @property {number} [climberStretching] the current stretching force (in Newton) at the climber's end of the rope; available for type 'rope'
+ * @typedef {Object} BodySample current point mass measurements
+ * @property {'point mass'} type
+ * @property {number} id
+ * @property {string} name
+ * @property {number[]} position coordinates in meters
+ * @property {{current: number}} forces force magnitude in newtons
+ * @property {{kinetic: number, potential: number}} energy energies in joules
+ * @property {{current: number}} speed speed in meters per second
  */
 
 /**
- * @typedef {Object} StateSnapshot snapshot of the visible state of a body at a given time (excludes e.g. speed or acceleration)
- * @property {[number, number, number]} [position] the current position of a given body (in 3D, coordinates are in meters); available for type 'point mass'
- * @property {[number, number, number][]} [segmentPositions] the current positions of the rope segments (in 3D, coordinates are in meters); available for type 'rope'
- * @property {number} [elongation] the current elongation of the rope in meters; available for type 'rope'
- * @property {Color} [color] the color of the body
- * @property {string} [radius] the radius used for drawing the point mass (in meters), or the radius used for drawing segment joints of a rope
- * @property {string} [thickness] the thickness of the rope, used for drawing purposes (in meters)
- */
-
-/**
- * @typedef {Object} MaximaSnapshot snapshot of running maxima statistics of a body (e.g. maximal speed, maximal applied force up to current time point)
- * @property {number} [speed] the running maximal speed (in m/s) (maximal speed of the climber's rope end in case of a rope)
- * @property {number} [force] the running maximal force (in Newton) applied to the body (stretching force in case of a rope)
- * @property {number} [forceAvgWindow] the length of the force averaging window in seconds, if the maximum force reported is taken from an averaged force value
- * @property {number} [climberStretching] the running maximal stretching force (in Newton) at the climber's end of the rope
- * @property {number} [belayerStretching] the running maximal stretching force (in Newton) at the belayer's end of the rope
- * @property {number} [relativeElongation] the running maximal relative elongation (elongation divided by rest length) of the rope
- */
-
-/**
- * @typedef {Object} EnergySnapshot snapshot of the energy stored in a body
- * @property {number} kinetic the kinetic energy (in Joule)
- * @property {number} potential the potential energy (in Joule)
- * @property {number} [elastic] the elastic energy (in Joule) stored in a rope due to stretching
- * @property {number} [overall] the overall energy (in Joule) stored in the body
- */
-
-/**
- * @typedef {Object} SpeedSnapshot snapshot of the current speed of a body
- * @property {number} current the current speed (in m/s) of a given body
- */
-
-/**
- * @typedef {Object} ObjectSnapshot snapshot of the state of a body at a given time
- * @property {'point mass'|'rope'} type the type of the body, can be used e.g. to draw the body appropriately
- * @property {string} id a unique string identifying this body
- * @property {string} name a name for this body, interpretable by a human
- * @property {StateSnapshot} visibleState the current visible state of the body (excludes e.g. speed or acceleration)
- * @property {ForceSnapshot} [forces] the current forces applied to the body
- * @property {EnergySnapshot} [energy] the current energy stored in the body
- * @property {SpeedSnapshot} [speed] the current speed of the body
- * @property {MaximaSnapshot} [runningMaxima] some running maxima statistics (e.g. running maximal speed, etc.)
+ * @typedef {Object} RopeSample current rope measurements
+ * @property {'rope'} type
+ * @property {number} id
+ * @property {string} name
+ * @property {number[][]} segmentPositions ordered path through joints and deflections, in meters
+ * @property {number} elongation current length minus rest length, in meters
+ * @property {{current: number, climberStretching: number, belayerStretching: number}} forces
+ *           rest-length-weighted tension and both end-segment tensions, in newtons
+ * @property {{kinetic: number, potential: number, elastic: number}} energy energies in joules
  */
 
 /** Object for storing globally used physics variables */
@@ -187,33 +157,14 @@ class Rope {
         console.warn(`Unexplainable rope body weight inconsistency at body ${i}: ${newMass} vs. ${this.bodies[i].mass}`);
       this.bodies[i].mass = newMass;
     }
-    this.postprocessTimeStep(); // if deflection points are too close to an end of a rope segment, this function will merge them to avoid rope segments which are too short
+    this.updateSegmentTopology(); // if deflection points are too close to an end of a rope segment, this function will merge them to avoid rope segments which are too short
 
     /** @type {number} the force in Newton which is required to stretch the rope to its current length */
     this.currentStretchingForce = (this.currentLength - this.restLength) / (this.restLength * this.elasticityConstant);
     /** @type {number} the elastic energy in Joule which is stored in the (stretched) rope */
     this.currentElasticEnergy = 0.5 * (this.currentLength - this.restLength) * (this.currentLength - this.restLength) / (this.restLength * this.elasticityConstant);
-    /** @type {number} running maximum of currentStretchingForce */
-    this.maxStretchingForce = this.currentStretchingForce;
-    /** @type {number} running maximum of the force applied to the climber's end of the rope (end2) */
-    this.maxClimberForce = this.currentStretchingForce;
     /** @type {number} the force in Newton which is required to stretch the rope segment at the climber's end to its current length */
     this.currentClimberStretching = this.currentStretchingForce;
-    /** @type {number} running maximum of the force applied to the belayer's end of the rope (end1) */
-    this.maxBelayerForce = this.currentStretchingForce;
-    /** @type {number} running maximum of the velocity of the climber's end of the rope (end2) */
-    this.maxEndSpeed = end2.velocity.norm();
-    /** @type {number} running maximum of the relative elongation of the rope */
-    this.maxRelativeElongation = 0;
-    
-    /** @type {Color} color used for drawing this rope */
-    this.drawingColor = new Color(0, 0, 0);
-    /** @type {number} thickness of the rope (in meters) used for drawing this rope */
-    this.drawingThickness = 0.03; // default is 3 cm
-    /** @type {number} radius of the rope segment joints (in meters) used for drawing this rope */
-    this.drawingRadius = 0.03; // default is 3 cm
-    /** @type {boolean} whether to ignore this rope when drawing force, energy or speed graphs */
-    this.ignoreInGraphs = false;
     /** @type {PhysicsWorld} the parent world of this rope */
     this.parentWorld = null;
   }
@@ -289,7 +240,7 @@ class Rope {
   /**
    * Apply the rope forces, i.e., the spring forces, to all bodies which are part of the rope.
    * Calls the applyRopeForces functions of the rope segments, and updates the current length and elastic energy of the rope,
-   * as well as the running force maxima. Throws an error if the rope segments' rest length is not consistent with the rope rest length.
+   * as well as the instantaneous tensions. Throws an error if the rope segments' rest length is not consistent with the rope rest length.
    */
   applyRopeForces() {
     this.currentLength = 0;
@@ -301,21 +252,21 @@ class Rope {
       this.currentLength += this.ropeSegments[i].currentLength;
       this.currentElasticEnergy += this.ropeSegments[i].currentElasticEnergy;
       checkRestLen += this.ropeSegments[i].restLength;
-      if (i == 0) this.maxBelayerForce = Math.max(this.maxBelayerForce, this.ropeSegments[i].currentStretchingForce);
-      if (i == this.ropeSegments.length-1) this.maxClimberForce = Math.max(this.maxClimberForce, this.ropeSegments[i].currentStretchingForce);
       stretchingForceCalc += this.ropeSegments[i].currentStretchingForce * this.ropeSegments[i].restLength;
     }
     this.currentClimberStretching = this.ropeSegments[this.ropeSegments.length-1].currentStretchingForce;
     this.currentStretchingForce = stretchingForceCalc / checkRestLen;
-    this.maxStretchingForce = Math.max(this.currentStretchingForce, this.maxStretchingForce);
-    this.maxRelativeElongation = Math.max(this.maxRelativeElongation, (this.currentLength - this.restLength) / this.restLength);
     if (Math.abs(checkRestLen - this.restLength) > PHYSICS_GLOBALS.EPS)
       throw new Error('The rest length of the rope segments is off!');
+    this.parentWorld?.stepObserver?.ropeForces?.(
+      this.id, this.currentStretchingForce, this.currentClimberStretching,
+      this.ropeSegments[0].currentStretchingForce, (this.currentLength - this.restLength) / this.restLength
+    );
   }
 
   /**
-   * Execute a time step for all bodies in the rope. Calls the timeStep functions of the rope segments and the postprocessTimeStep functions.
-   * Updates the running maximum speed of the climber's rope end. Does not execute a time step for the deflection points.
+   * Step each rope segment, then update the rope topology by merging and splitting.
+   * Deflection points are stepped separately by the world or by their slings.
    * @param {number} delta the length of the time step in seconds
    * @param {boolean} [clearForces=true] whether to clear all forces currently applied to the bodies
    * @param {boolean} [noTimeStepsForEnds=false] whether to exclude the rope end bodies from time stepping (useful if they are time-stepped separately)
@@ -323,8 +274,8 @@ class Rope {
   timeStep(delta, clearForces = true, noTimeStepsForEnds = false) {
     for (let i = 0; i < this.ropeSegments.length; i++)
       this.ropeSegments[i].timeStep(delta, clearForces, noTimeStepsForEnds);
-    this.postprocessTimeStep();
-    this.maxEndSpeed = Math.max(this.maxEndSpeed, this.bodies[this.bodies.length - 1].velocity.norm());
+    this.updateSegmentTopology();
+    this.parentWorld?.stepObserver?.ropeStep?.(this.id, this.bodies[this.bodies.length - 1].velocity.norm());
   }
 
   /**
@@ -336,14 +287,14 @@ class Rope {
   }
 
   /**
-   * Postprocess a time step. First calls all the postprocessTimeStepA functions of the rope segments, then all the
-   * postprocessTimeStepB functions.
+   * Merge short rope parts before splitting long ones. Each operation returns
+   * the index to continue from after inserting or removing segments.
    */
-  postprocessTimeStep() {
+  updateSegmentTopology() {
     for (let i = 0; i < this.ropeSegments.length; i++)
-      i = this.ropeSegments[i].postprocessTimeStepA();
+      i = this.ropeSegments[i].mergeShortParts();
     for (let i = 0; i < this.ropeSegments.length; i++)
-      i = this.ropeSegments[i].postprocessTimeStepB();
+      i = this.ropeSegments[i].splitLongParts();
   }
   
   /**
@@ -375,10 +326,10 @@ class Rope {
   }
 
   /**
-   * Capture information about the current state of the rope (note: the energy snapshot does not include kinetic and potential energy of belayer and climber)
-   * @return {ObjectSnapshot} a snapshot of the current state of the rope
+   * Sample the current rope path and instantaneous measurements.
+   * @return {RopeSample}
    */
-  captureSnapshot() {
+  sample() {
     const segPos = [];
     for (let i = 0; i < this.ropeSegments.length; i++) {
       segPos.push(this.ropeSegments[i].bodyA.pos.arr);
@@ -389,50 +340,21 @@ class Rope {
       if (i == this.ropeSegments.length - 1)
         segPos.push(this.ropeSegments[i].bodyB.pos.arr);
     }
-    if (this.ignoreInGraphs) {
-      return {
-        type: 'rope',
-        id: `${this.name} [${this.id}]`,
-        name: this.name,
-        visibleState: {
-          segmentPositions: segPos,
-          elongation: this.currentLength - this.restLength,
-          color: this.drawingColor,
-          radius: this.drawingRadius,
-          thickness: this.drawingThickness
-        }
-      };
-    }
-    const kin = this.currentKineticEnergy;
-    const pot = this.currentPotentialEnergy;
-    const ela = this.currentElasticEnergy;
     return {
       type: 'rope',
-      id: `${this.name} [${this.id}]`,
+      id: this.id,
       name: this.name,
-      visibleState: {
-        segmentPositions: segPos,
-        elongation: this.currentLength - this.restLength,
-        color: this.drawingColor,
-        radius: this.drawingRadius,
-        thickness: this.drawingThickness
-      },
+      segmentPositions: segPos,
+      elongation: this.currentLength - this.restLength,
       forces: {
         current: this.currentStretchingForce,
-        climberStretching: this.currentClimberStretching
+        climberStretching: this.currentClimberStretching,
+        belayerStretching: this.ropeSegments[0].currentStretchingForce
       },
       energy: {
-        kinetic: kin,
-        potential: pot,
-        elastic: ela,
-        overall: kin + pot + ela
-      },
-      runningMaxima: {
-        speed: this.maxEndSpeed,
-        force: this.maxStretchingForce,
-        climberStretching: this.maxClimberForce,
-        belayerStretching: this.maxBelayerForce,
-        relativeElongation: this.maxRelativeElongation
+        kinetic: this.currentKineticEnergy,
+        potential: this.currentPotentialEnergy,
+        elastic: this.currentElasticEnergy
       }
     };
   }
@@ -532,46 +454,43 @@ class RopeSegment {
     this.currentLength = 0; // current (stretched) length of the rope segment
     this.currentElasticEnergy = 0; // current elastic energy stored in the rope segment
     let len = 0; // temporary variable for calculating the current length of the rope segment
-    /** @type {V[]} contains vectors pointing from one deflection point (or rope segment end) to the next */
-    this.tmpDiffArr = [];
-    /** @type {number[]} contains the actual distance between the deflection points, and between the deflection points and the two ends of the rope segment */
-    this.tmpLenArr = [];
-    /** @type {number[]} contains the current tensions (in Newton) within the parts (between deflection points) of the rope segment */
-    this.tmpTensionArr = [];
-    /** @type {number[]} contains the angles (always >= 0) between incoming and outgoing rope at the deflection points */
-    this.tmpAngleArr = [];
-    const deflPts = [this.bodyA, ...this.deflectionPoints, this.bodyB]; // array containing deflection points as well as rope segment ends
-    let startDiff = null; let startDiffLen = 0; let startTension = 0; // first entry of tmpDiffArr, tmpLenArr, tmpTensionArr
-    let endDiff = null; let endDiffLen = 0; let endTension = 0; // last entry of tmpDiffArr, tmpLenArr, tmpTensionArr
+    /** @type {V[]} displacements along the rope from each point to the next */
+    const spanDisplacements = [];
+    /** @type {number[]} span tensions in newtons, used by the next sliding step */
+    this.spanTensions = [];
+    /** @type {number[]} angle in radians between the two spans at each deflection point */
+    this.deflectionAngles = [];
+    let startDiff = null;
+    let startDiffLen = 0;
+    let startTension = 0;
+    let endDiff = null;
+    let endDiffLen = 0;
+    let endTension = 0;
     let currentRestLength = 0; // temporary variable for calculating and checking the current rest length of the rope segment
     let stretchingForceCalc = 0;
-    for (let i = 1; i < deflPts.length; i++) {
-      this.springStates[i-1].updateTension();
-      const diff = this.springStates[i-1].diff; // vector pointing from one deflection point to the next
-      const diffLen = this.springStates[i-1].currentLength; // distance between the two deflection points
+    for (let i = 0; i <= this.deflectionPoints.length; i++) {
+      const spring = this.springStates[i];
+      spring.updateTension();
+      const diff = spring.diff;
+      const diffLen = spring.currentLength;
       if (diffLen == 0) throw new Error(`zero actual length of part of rope segment no. ${this.indexInRope} with ${this.deflectionPoints.length} deflection point(s)`);
       len += diffLen; // calculate current (stretched) length of the rope segment
-      this.tmpDiffArr.push(diff);
-      this.tmpLenArr.push(diffLen);
+      spanDisplacements.push(diff);
 
-      const restLen = this.springStates[i-1].restLength; // rest length of the rope segment between the two deflection points
+      const restLen = spring.restLength; // rest length of the rope segment between the two deflection points
       if (restLen < 0) console.warn(`detected negative rest length of part of rope segment no. ${this.indexInRope} with ${this.deflectionPoints.length} deflection point(s)`);
       else if (restLen > 0 && restLen < this.minRestLength / 2 && PHYSICS_GLOBALS.warningsShortRopeSegments) console.warn(`detected small rest length ${restLen} of part of rope segment no. ${this.indexInRope} with ${this.deflectionPoints.length} deflection point(s)`);
       else if (restLen == 0) throw new Error(`zero rest length of part of rope segment no. ${this.indexInRope} with ${this.deflectionPoints.length} deflection point(s)`);
       currentRestLength += restLen; // calculate current rest length of the rope segment
-      const tension = this.springStates[i-1].tension; // tension (= stretching force) within the segment between the two deflection points
-      this.currentElasticEnergy += this.springStates[i-1].elasticEnergy; // stored elastic energy
-      this.tmpTensionArr.push(tension);
+      const tension = spring.tension; // tension (= stretching force) within the segment between the two deflection points
+      this.currentElasticEnergy += spring.elasticEnergy; // stored elastic energy
+      this.spanTensions.push(tension);
       stretchingForceCalc += tension * restLen;
       
-      if (endDiff !== null) { // calculate angle between incoming and outgoing rope at deflection point (endDiff contains vector pointing from previous deflection point to current local bodyA)
-        this.tmpAngleArr.push(
-          Math.acos( Math.min(1, Math.max(-1,
-            diff.dot(endDiff) / (diffLen * endDiffLen)
-          )) )
-        );
-      } else { // only in first iteration
-        this.tmpAngleArr.push(0);
+      if (endDiff !== null) {
+        // The previous span ends at the deflection point where this one begins.
+        const cosine = diff.dot(endDiff) / (diffLen * endDiffLen);
+        this.deflectionAngles.push(Math.acos(Math.min(1, Math.max(-1, cosine))));
       }
 
       if (startDiffLen == 0) {
@@ -586,11 +505,11 @@ class RopeSegment {
 
     // apply rope forces to deflection points
     for (let i = 0; i < this.deflectionPoints.length; i++) {
-      const diffA = this.tmpDiffArr[i];
-      const diffB = this.tmpDiffArr[i + 1];
+      const diffA = spanDisplacements[i];
+      const diffB = spanDisplacements[i + 1];
       if (diffA.normsq() > 0 && diffB.normsq() > 0) {
-        const tensionA = this.tmpTensionArr[i];
-        const tensionB = this.tmpTensionArr[i + 1];
+        const tensionA = this.spanTensions[i];
+        const tensionB = this.spanTensions[i + 1];
         // force on deflection point is vector sum of tensions in neighboring intervals
         this.deflectionPoints[i].applyForce(diffA.normalize().times(-tensionA).plus(diffB.normalize().times(tensionB)));
       }
@@ -600,14 +519,6 @@ class RopeSegment {
     else if (currentRestLength < 0) console.warn(`detected negative rest length entire rope segment no. ${this.indexInRope} with ${this.deflectionPoints.length} deflection point(s)`);
     else if (currentRestLength > 0 && currentRestLength < this.minRestLength / 2 && PHYSICS_GLOBALS.warningsShortRopeSegments) console.warn(`detected small rest length ${currentRestLength} of entire rope segment no. ${this.indexInRope} with ${this.deflectionPoints.length} deflection point(s)`);
     else if (currentRestLength == 0) throw new Error(`zero rest length of entire rope segment no. ${this.indexInRope} with ${this.deflectionPoints.length} deflection point(s)`);
-    /** @type {V} vector pointing from bodyA to first deflection point (or bodyB) */
-    this.tmpStartDiff = startDiff;
-    /** @type {number} distance of bodyA to first deflection point (or bodyB) */
-    this.tmpStartDiffLen = startDiffLen;
-    /** @type {V} vector pointing from last deflection point (or bodyA) to bodyB */
-    this.tmpEndDiff = endDiff;
-    /** @type {number} distance of last deflection point (or bodyA) to bodyB */
-    this.tmpEndDiffLen = endDiffLen;
     this.currentLength = len;
     if (Math.abs(this.restLength - currentRestLength) > PHYSICS_GLOBALS.EPS) console.warn(`rope segment with changing rest length: ${this.restLength} to ${currentRestLength}`);
     this.restLength = currentRestLength;
@@ -615,10 +526,6 @@ class RopeSegment {
 
     const directionA = startDiff.times(1 / startDiffLen);
     const directionB = endDiff.times(1 / endDiffLen);
-    /** @type {V} normalized vector (length 1) pointing from bodyA to first deflection point (or bodyB) */
-    this.tmpDirectionA = directionA;
-    /** @type {V} normalized vector (length 1) pointing from last deflection point (or bodyA) to bodyB */
-    this.tmpDirectionB = directionB;
     this.bodyA.applyForce(directionA.times(startTension)); // bodyA is pulled in direction of (or pushed away from) first deflection point (or bodyB)
     this.bodyB.applyForce(directionB.times(-endTension)); // bodyB is pulled in direction of (or pushed away from) last deflection point (or bodyA)
 
@@ -658,13 +565,13 @@ class RopeSegment {
     for (let i = 0; i < this.springStates.length; i++)
       this.springStates[i].timeStep(delta);
     for (let i = 0; i < this.deflectionPoints.length; i++) {
-      let tensionLeft = this.tmpTensionArr[i]; // read calculated tensions (see applyRopeForces()) to the left and to the right of the deflection point
-      let tensionRight = this.tmpTensionArr[i+1];
+      const tensionLeft = this.spanTensions[i];
+      const tensionRight = this.spanTensions[i + 1];
       const slidingForce = tensionRight - tensionLeft; // force pulling the rope over the deflection point from bodyA to bodyB
       // calculate the friction force, which is proportional to the normal force (the force pushing the rope against the carabiner)
       // for details, search for Capstan equation: https://en.wikipedia.org/wiki/Capstan_equation
       const frictionForce = (tensionLeft > 0 && tensionRight > 0)
-        ? Math.min(tensionLeft, tensionRight) * (Math.exp(this.deflectionPoints[i].frictionCoefficient * this.tmpAngleArr[i+1]) - 1)
+        ? Math.min(tensionLeft, tensionRight) * (Math.exp(this.deflectionPoints[i].frictionCoefficient * this.deflectionAngles[i]) - 1)
         : 0; // no friction force (approximation!) if the rope is not under tension on at least one side of the deflection point
       let effectiveSlidingForce = 0; // positive sign: in direction of bodyB, negative sign: in direction of bodyA
       if (this.deflectionPointSlidingSpeeds[i] != 0) { // the rope already slides through the carabiner
@@ -719,7 +626,7 @@ class RopeSegment {
    * slipping out of a deflection point.
    * @return {number} the index of this rope segment in the rope (after processing)
    */
-  postprocessTimeStepA() {
+  mergeShortParts() {
     if (this.springStates[0].restLength < this.minRestLength) { // the part between bodyA and first deflection point has become too short
       if (this.previousSegment === null) { // first rope segment
         if (this.deflectionPoints.length > 0) { // rope slips out of first deflection point
@@ -746,13 +653,7 @@ class RopeSegment {
           }
         }
         this.restLength += this.previousSegment.restLength; // sum rest lengths
-        this.previousSegment.springStates.pop().mergeInto(this.springStates[0]); // merge deflection point arrays of previous segment into this one
-        while (this.previousSegment.springStates.length > 0)
-          this.springStates.unshift(this.previousSegment.springStates.pop());
-        while (this.previousSegment.deflectionPointSlidingSpeeds.length > 0)
-          this.deflectionPointSlidingSpeeds.unshift(this.previousSegment.deflectionPointSlidingSpeeds.pop());
-        while (this.previousSegment.deflectionPoints.length > 0)
-          this.deflectionPoints.unshift(this.previousSegment.deflectionPoints.pop());
+        this.absorbSpringState(this.previousSegment, 'start');
         this.bodyA = this.previousSegment.bodyA; // the old bodyA of this segment is deleted and replaced by bodyA of the previousSegment (which will be deleted)
         this.rope.removeRopeSegment(this.indexInRope - 1); // remove the previous segment from the rope
       }
@@ -784,13 +685,7 @@ class RopeSegment {
           }
         }
         this.restLength += this.followingSegment.restLength; // sum rest lengths
-        this.followingSegment.springStates.shift().mergeInto(this.springStates[this.deflectionPoints.length]); // merge deflection point arrays of next segment into this one
-        while (this.followingSegment.springStates.length > 0)
-          this.springStates.push(this.followingSegment.springStates.shift());
-        while (this.followingSegment.deflectionPointSlidingSpeeds.length > 0)
-          this.deflectionPointSlidingSpeeds.push(this.followingSegment.deflectionPointSlidingSpeeds.shift());
-        while (this.followingSegment.deflectionPoints.length > 0)
-          this.deflectionPoints.push(this.followingSegment.deflectionPoints.shift());
+        this.absorbSpringState(this.followingSegment, 'end');
         this.bodyB = this.followingSegment.bodyB; // the old bodyB of this segment is deleted and replaced by bodyB of the followingSegment (which will be deleted)
         this.rope.removeRopeSegment(this.indexInRope + 1); // remove the following segment from the rope
       }
@@ -802,7 +697,7 @@ class RopeSegment {
    * Second time step postprocessing task: split rope segments which are too long
    * @return {number} the index of the last fully processed rope segment in the rope (i.e. the next index might still need to be split )
    */
-  postprocessTimeStepB() {
+  splitLongParts() {
     for (let i = 0; i < this.springStates.length; i++) {
       if (this.springStates[i].restLength > this.maxRestLength) { // if segment is too long
         if (this.deflectionPoints.length == 0) throw new Error(`segment without deflection points too long: ${this.springStates[i].restLength}`);
@@ -812,26 +707,16 @@ class RopeSegment {
           this.mass -= newMass; // this segment will be shortened; calculate its new mass
           // this segment will be shortened; see splitOffSpring call below
           this.restLength -= this.defaultRestLength;
-          const nBody = new Body(
-            ...this.bodyA.pos.times(1-frac).plus(this.deflectionPoints[0].pos.times(frac)).arr,
-            ((this.previousSegment === null) ? 1 : 0.5) * newMass + ((this.followingSegment === null) ? 1 : 0.5) * this.mass,
-            'rope joint'
-          ); // create new body connecting this segment and the one which will be inserted
-          if (this.parentWorld !== null && (typeof this.parentWorld === 'object')) this.parentWorld.addBody(nBody); // add to physics world
-          else console.warn(`New body created while splitting a rope segment, but parent physics world is unknown. Segment id: ${this.id}.`);
-          nBody.velocity = this.bodyA.velocity; // the new body should have the same speed as the old end of this segment
+          const joint = this.createSplitJoint(
+            this.bodyA.pos.times(1 - frac).plus(this.deflectionPoints[0].pos.times(frac)),
+            (this.previousSegment === null ? 1 : 0.5) * newMass + (this.followingSegment === null ? 1 : 0.5) * this.mass,
+            this.bodyA.velocity
+          );
           if (this.previousSegment !== null) this.bodyA.mass = 0.5 * newMass + 0.5 * this.previousSegment.mass; // adapt end body masses (which should change because the rope segment's mass changes)
           if (this.followingSegment !== null) this.bodyB.mass = 0.5 * this.followingSegment.mass + 0.5 * this.mass;
-          const newBodyA = this.bodyA; // bodyA will become the new bodyA of the new segment
-          this.bodyA = nBody; // this segment will have the new connecting body as bodyA
-          const nRopeSeg = new RopeSegment(newBodyA, this.bodyA, newMass,
-            this.defaultRestLength, this.minRestLength, this.maxRestLength,
-            this.defaultRestLength, this.elasticityConstant, this.ropeModel,
-            this.dampingCoefficient, this.internalDamping
-          ); // create new rope segment (with default rest length)
-          nRopeSeg.springStates = [this.springStates[0].splitOffSpring(this.defaultRestLength, nBody, 'start')];
-          nRopeSeg.parentWorld = this.parentWorld; // copy parent world from this segment
-          this.rope.insertRopeSegment(this.indexInRope, nRopeSeg); // insert segment into rope
+          const oldEndpoint = this.bodyA;
+          this.bodyA = joint;
+          this.insertSplitSegment(oldEndpoint, joint, newMass, this.springStates[i], 'start');
           return this.indexInRope - 1; // the current segment (this) might still be too long => process it again
         } else if (i == this.springStates.length - 1) { // part from rope segment end (closer to climber) to last deflection point is too long
           const frac = this.defaultRestLength / this.springStates[this.deflectionPoints.length].restLength; // new segment with defaultRestLength will be inserted
@@ -839,26 +724,16 @@ class RopeSegment {
           this.mass -= newMass; // this segment will be shortened; calculate its new mass
           // this segment will be shortened; see splitOffSpring call below
           this.restLength -= this.defaultRestLength;
-          const nBody = new Body(
-            ...this.bodyB.pos.times(1-frac).plus(this.deflectionPoints[this.deflectionPoints.length-1].pos.times(frac)).arr,
-            ((this.followingSegment === null) ? 1 : 0.5) * newMass + ((this.previousSegment === null) ? 1 : 0.5) * this.mass,
-            'rope joint'
-          ); // create new body connecting this segment and the one which will be inserted
-          if (this.parentWorld !== null && (typeof this.parentWorld === 'object')) this.parentWorld.addBody(nBody); // add to physics world
-          else console.warn(`New body created while splitting a rope segment, but parent physics world is unknown. Segment id: ${this.id}.`);
-          nBody.velocity = this.bodyB.velocity; // the new body should have the same speed as the old end of this segment
+          const joint = this.createSplitJoint(
+            this.bodyB.pos.times(1 - frac).plus(this.deflectionPoints[this.deflectionPoints.length - 1].pos.times(frac)),
+            (this.followingSegment === null ? 1 : 0.5) * newMass + (this.previousSegment === null ? 1 : 0.5) * this.mass,
+            this.bodyB.velocity
+          );
           if (this.followingSegment !== null) this.bodyB.mass = 0.5 * newMass + 0.5 * this.followingSegment.mass; // adapt end body masses (which should change because the rope segment's mass changes)
           if (this.previousSegment !== null) this.bodyA.mass = 0.5 * this.previousSegment.mass + 0.5 * this.mass;
-          const newBodyB = this.bodyB; // bodyB will become the new bodyB of the new segment
-          this.bodyB = nBody; // this segment will have the new connecting body as bodyB
-          const nRopeSeg = new RopeSegment(this.bodyB, newBodyB, newMass,
-            this.defaultRestLength, this.minRestLength, this.maxRestLength,
-            this.defaultRestLength, this.elasticityConstant, this.ropeModel,
-            this.dampingCoefficient, this.internalDamping
-          ); // create new rope segment (with default rest length)
-          nRopeSeg.springStates = [this.springStates[this.deflectionPoints.length].splitOffSpring(this.defaultRestLength, nBody, 'end')];
-          nRopeSeg.parentWorld = this.parentWorld; // copy parent world from this segment
-          this.rope.insertRopeSegment(this.indexInRope + 1, nRopeSeg); // insert segment into rope
+          const oldEndpoint = this.bodyB;
+          this.bodyB = joint;
+          this.insertSplitSegment(oldEndpoint, joint, newMass, this.springStates[i], 'end');
           return this.indexInRope - 1; // the current segment (this) might still be too long => process it again
         } else {
           throw new Error(`Currently not supported: rope segment splitting between deflection points! Length: ${this.springStates[i].restLength}`);
@@ -866,6 +741,71 @@ class RopeSegment {
       }
     }
     return this.indexInRope;
+  }
+
+  /**
+   * Join the springs at the shared boundary, then move the neighbor's remaining
+   * springs and deflections in rope order.
+   * @param {RopeSegment} neighbor
+   * @param {'start'|'end'} side the side of this segment that the neighbor occupies
+   */
+  absorbSpringState(neighbor, side) {
+    const prepend = side === 'start';
+    const boundarySpring = prepend ? neighbor.springStates.pop() : neighbor.springStates.shift();
+    boundarySpring.mergeInto(this.springStates[prepend ? 0 : this.deflectionPoints.length]);
+    const state = [
+      [this.springStates, neighbor.springStates],
+      [this.deflectionPointSlidingSpeeds, neighbor.deflectionPointSlidingSpeeds],
+      [this.deflectionPoints, neighbor.deflectionPoints]
+    ];
+    for (const [destination, source] of state) {
+      if (prepend) {
+        while (source.length > 0)
+          destination.unshift(source.pop());
+      } else {
+        while (source.length > 0)
+          destination.push(source.shift());
+      }
+    }
+  }
+
+  /**
+   * Register a new joint before replacing the endpoint of the shortened segment.
+   * @param {V} position joint position in meters
+   * @param {number} mass joint mass in kilograms
+   * @param {V} velocity the old endpoint velocity in meters per second
+   * @return {Body}
+   */
+  createSplitJoint(position, mass, velocity) {
+    const joint = new Body(...position.arr, mass, 'rope joint');
+    if (this.parentWorld)
+      this.parentWorld.addBody(joint);
+    else
+      console.warn(`New body created while splitting a rope segment, but parent physics world is unknown. Segment id: ${this.id}.`);
+    joint.velocity = velocity;
+    return joint;
+  }
+
+  /**
+   * Insert a new segment and transfer its share of the existing spring state.
+   * @param {Body} oldEndpoint the original endpoint at the side being split
+   * @param {Body} joint the new joint shared with the shortened segment
+   * @param {number} mass new segment mass in kilograms
+   * @param {Spring} spring the spring spanning the new joint
+   * @param {'start'|'end'} side the side to split off from the existing spring
+   */
+  insertSplitSegment(oldEndpoint, joint, mass, spring, side) {
+    const atStart = side === 'start';
+    const endA = atStart ? oldEndpoint : joint;
+    const endB = atStart ? joint : oldEndpoint;
+    const segment = new RopeSegment(endA, endB, mass,
+      this.defaultRestLength, this.minRestLength, this.maxRestLength,
+      this.defaultRestLength, this.elasticityConstant, this.ropeModel,
+      this.dampingCoefficient, this.internalDamping
+    );
+    segment.springStates = [spring.splitOffSpring(this.defaultRestLength, joint, side)];
+    segment.parentWorld = this.parentWorld;
+    this.rope.insertRopeSegment(atStart ? this.indexInRope : this.indexInRope + 1, segment);
   }
 }
 
@@ -887,8 +827,6 @@ class StaticSling extends Rope {
     this.name = 'sling';
     /** @type {number} the maximal extension tolerated for this sling beyond the assigned length in meters */
     this.maxExtension = maxExtension;
-    /** @type {number} radius of the sling segment joints (in meters) used for drawing this sling */
-    this.drawingRadius = 0.015; // default is 1.5 cm
   }
 
   /**
@@ -971,31 +909,6 @@ class Body {
     this.velocityDamping = 1; // 0.9;
     /** @type {number} friction coefficient of the body (the higher, the more friction occurs between a carabiner and the rope) */
     this.frictionCoefficient = 0.125;
-    /** @type {number} running maximum of the force (in Newton) which the body has been subjected to (forces are averaged over small time frames for more stability) */
-    this.maxForce = 0;
-    /** @type {number} running maximum speed (in m/s) of the body */
-    this.maxSpeed = 0;
-    /** @type {number} current force (in Newton) which the body is subjected to, averaged over a small time frame */
-    this.currentAveragedForce = 0;
-    /** @type {number[]} forces (in Newton) which the body has been subjected to within the current averaging window */
-    this.runningForces = [];
-    /** @type {number[]} time step lengths (in seconds) within the current averaging window, corresponding to forces in runningForces array */
-    this.runningTimeDeltas = [];
-    /** @type {number} sum of all the values in runningTimeDeltas, i.e. length of the captured time interval */
-    this.runningTimeSum = 0;
-    /** @type {number} weighted sum of the forces in runningForces (weights are the corresponding time step lengths) */
-    this.runningAvgForce = 0;
-    /** @type {number} local time of the body (in seconds), updated whenever a time step is performed */
-    this.time = 0;
-    /** @type {number} length (in seconds) of the averaging window used to average forces applied to the body */
-    this.forceAvgWindow = 0.05; // average force over 50 ms to get a more "stable" maximum force
-    /** @type {boolean} whether to ignore this body when drawing force, energy or speed graphs */
-    this.ignoreInGraphs = false;
-
-    /** @type {Color} color used for drawing this body */
-    this.drawingColor = new Color(0, 0, 0);
-    /** @type {number} radius (in meters) used for drawing this body */
-    this.drawingRadius = 0.07; // default is 7 cm
     /** @type {PhysicsWorld} the parent world of this body */
     this.parentWorld = null;
   }
@@ -1034,28 +947,14 @@ class Body {
    * @return {void|V} returns nothing if applyChanges is true, otherwise, the function returns the vector containing the body's displacement within the current time step in meters
    */
   timeStep(delta, clearForces = true, applyChanges = true) {
-    this.time += delta; // update local body time
-    const cForce = this.appliedForces.norm(); // current force (in Newton) acting on the body
-    this.runningAvgForce += delta * cForce; // update weighted force sum
-    this.runningForces.push(cForce); // push to forces array containing all forces within the averaging window
-    this.runningTimeDeltas.push(delta); // do the same for the time step length
-    this.runningTimeSum += delta; // update length of the captured window
-    while (this.runningTimeSum - this.runningTimeDeltas[0] >= this.forceAvgWindow) { // if captured window becomes too long: forget old values
-      this.runningTimeSum -= this.runningTimeDeltas[0];
-      this.runningAvgForce -= this.runningTimeDeltas[0] * this.runningForces[0];
-      this.runningTimeDeltas.shift();
-      this.runningForces.shift();
-    }
     if (this.mass > 0) { // if the body can move
       const acceleration = this.appliedForces.times(1 / this.mass); // calculate acceleration
       this.velocity = this.velocity.plus(acceleration.times(delta)).times(Math.pow(this.velocityDamping, delta)); // update velocity, including potential damping
       if (applyChanges)
         this.pos = this.pos.plus(this.velocity.times(delta)); // update body position
     }
-    // update current averaged force and the maximum force the body has been subjected to
-    this.currentAveragedForce = (this.runningAvgForce - (this.runningTimeSum - this.forceAvgWindow) * this.runningForces[0]) / this.forceAvgWindow;
-    this.maxForce = Math.max(this.maxForce, this.currentAveragedForce);
-    this.maxSpeed = Math.max(this.maxSpeed, this.velocity.norm());
+    // Observe this step before clearing its force or applying the world's barriers.
+    this.parentWorld?.stepObserver?.bodyStep?.(this.id, delta, this.appliedForces.norm(), this.velocity.norm());
     if (clearForces) this.clearForces();
     if (!applyChanges)
       return this.velocity.times(delta); // return displacement if the displacement was not actually applied
@@ -1080,51 +979,21 @@ class Body {
   }
 
   /**
-   * Capture information about the current state of the body
-   * @return {ObjectSnapshot} a snapshot of the current state of the body
+   * Sample the current point mass, including the current force accumulator.
+   * @return {BodySample}
    */
-  captureSnapshot() {
-    if (this.ignoreInGraphs) {
-      return {
-        type: 'point mass',
-        id: `${this.name} [${this.id}]`,
-        name: this.name,
-        visibleState: {
-          position: this.pos.arr,
-          color: this.drawingColor,
-          radius: this.drawingRadius
-        }
-      };
-    }
-    const kin = this.currentKineticEnergy;
-    const pot = this.currentPotentialEnergy;
+  sample() {
     return {
       type: 'point mass',
-      id: `${this.name} [${this.id}]`,
+      id: this.id,
       name: this.name,
-      visibleState: {
-        position: this.pos.arr,
-        color: this.drawingColor,
-        radius: this.drawingRadius
-      },
-      forces: {
-        current: this.appliedForces.norm(),
-        average: this.currentAveragedForce,
-        averageWindow : this.forceAvgWindow
-      },
+      position: this.pos.arr,
+      forces: {current: this.appliedForces.norm()},
       energy: {
-        kinetic: kin,
-        potential: pot,
-        overall: kin + pot
+        kinetic: this.currentKineticEnergy,
+        potential: this.currentPotentialEnergy
       },
-      speed: {
-        current: this.velocity.norm()
-      },
-      runningMaxima: {
-        speed: this.maxSpeed,
-        force: this.maxForce,
-        forceAvgWindow: this.forceAvgWindow
-      }
+      speed: {current: this.velocity.norm()}
     };
   }
 }
