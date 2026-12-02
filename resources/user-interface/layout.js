@@ -328,10 +328,7 @@ class FallSimulationLayout {
     this.stopCalculationBtn = document.createElement('input');
     this.stopCalculationBtn.setAttribute('type', 'button');
     this.stopCalculationBtn.setAttribute('value', 'Stop');
-    this.stopCalculationBtn.addEventListener('click', (evt) => {
-      if (this.fallSimulation !== null)
-        this.fallSimulation.stopRequested = true;
-    });
+    this.stopCalculationBtn.addEventListener('click', () => this.fallSimulation?.stop());
     this.headPanel.appendChild(this.stopCalculationBtn);
 
     this.rightSubpanels[0].textContent = 'Simulation running…';

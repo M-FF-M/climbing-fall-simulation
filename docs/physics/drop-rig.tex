@@ -1,0 +1,52 @@
+% !TEX root = physics.tex
+\section*{The first catch of an 80 kg mass}
+In the rating rig the rope tension changes the mass's motion, and the
+motion determines how much the rope stretches next. Treat the active rope
+as one massless span of unloaded length $L$. The orifice redirects its
+tension. Height $h$ is positive upwards and zero at the orifice.
+
+\textbf{Where the calculation starts.}
+The fixed side accounts for 0.30\,m of the active rope, so the mass first
+engages the rope at $h_e=0.30\,\mathrm{m}-L$. Release from rest at
+$+2.30$\,m gives downward speed $v_0=\sqrt{2g(2.30\,\mathrm{m}-h_e)}$.
+For IFT rope 2, $L=2.60$\,m and $g=9.80665$\,m/s$^2$. The mass falls
+4.60\,m to engagement, where its speed is 9.49848\,m/s. Set $t=0$ there
+with zero rope tension and zero retarded strain.
+
+\textbf{Coupling mass and rope.}
+Let $x=h_e-h$ denote downward travel from engagement and $v=\dot x$.
+For a mass $m=80$\,kg, the equations are
+\[
+   m\dot v = mg-T, \qquad \epsilon=x/L, \qquad
+   T=K\max(\epsilon-z,0)^p .
+\]
+For a step of duration $\Delta t$, the velocity-first update gives
+$v_{n+1}=v_n+\Delta t\,(g-T_n/m)$ and
+$x_{n+1}=x_n+\Delta t\,v_{n+1}$. Advance $z$ along the resulting linear
+strain ramp. The material solver uses its implicit taut update, exact slack
+recovery and one-time change in retarded stiffness. The new tension and
+height describe the same end of the step. The mass receives one force
+update per step, including a step containing the softening event.
+
+\begin{center}
+  \input{plots/drop-rig.tex}
+\end{center}
+{\small\textbf{Figure 8.} First catch with the conditioned rating fit for
+IFT rope 2. The line uses the Rust rig with 100\,$\mu$s steps. Dots show
+the adaptive Python solution every 20\,ms. Both start from identical
+engagement conditions and fitted coefficients. Forces are unfiltered.}\par
+
+\textbf{Why the peak comes before the bottom.}
+While the rope is taut its tension peaks when $v/L=\dot z$. The slow
+element can keep stretching while the falling mass slows, so tension can
+already be decreasing when $v$ reaches zero. On the common 1\,ms sampling
+grid the Rust and Python forces peaked at 159\,ms, at 8100.10\,N and
+8099.98\,N respectively. Both reached the lowest height at 175\,ms
+($-3.423581$\,m and $-3.423502$\,m). Across all 451 samples the largest
+differences were 2.824\,N in tension and 0.424\,mm in height.
+
+\textbf{Trace the calculation.}
+\texttt{SingleMassDrop::step} in \path{crates/fall-core/src/drop_rig.rs}
+couples \texttt{PointMass1D::step} to \texttt{ImpactSoftening::advance}.
+\path{docs/physics/plots/drop_rig.py} passes the archived coefficients to
+the native example and compares its CSV with \texttt{Calibration.fall}.

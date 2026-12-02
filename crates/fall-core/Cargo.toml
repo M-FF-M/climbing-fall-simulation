@@ -1,0 +1,6 @@
+[package]
+name = "fall-core"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Climbing fall physics shared by native and WebAssembly hosts"

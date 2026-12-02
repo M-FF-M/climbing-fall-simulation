@@ -1,0 +1,54 @@
+% !TEX root = physics.tex
+\section*{Why tension falls while a rope stays stretched}
+Stretch a segment quickly and hold its ends still. In a standard linear
+solid (SLS), two parallel branches initially carry the load. One is an
+elastic spring. The other, the Maxwell arm, is a spring in series with a
+dashpot. As the dashpot extends, the Maxwell spring shortens and its force
+decays. The equilibrium spring continues to carry its share. This model
+gives us a common rope law for comparisons with the JavaScript simulator.
+
+\textbf{From the JS settings to force.}
+Let $C$ be the instantaneous compliance in N$^{-1}$ and $p$ the fraction
+of instantaneous stiffness retained at equilibrium. The JS factory assigns
+branch compliances $C/p$ and $C/(1-p)$ for $0<p<1$. In strain units the
+spring coefficients are their reciprocals, $K_e=p/C$ and $K_m=(1-p)/C$,
+both in newtons. For unloaded length $L_0$, the total strain is
+$\epsilon=(L-L_0)/L_0$ and the dashpot strain $z$ is the JS viscous
+extension divided by $L_0$. With dashpot viscosity $\eta=\tau K_m$ in N\,s,
+the equality of spring and dashpot force in the Maxwell arm gives
+\begin{equation}
+  F=K_e\epsilon+K_m(\epsilon-z),\qquad
+  \dot z=(\epsilon-z)/\tau,\qquad
+  U=\tfrac12 L_0\bigl[K_e\epsilon^2+K_m(\epsilon-z)^2\bigr].
+  \label{eq:sls-reference}
+\end{equation}
+$U$ is the energy in the two springs. $F$ is the signed material force,
+positive in tension. A sudden release to $\epsilon=0$ can give $F<0$
+while the dashpot is still extended, as in the JS reference.
+
+\textbf{A fixed-extension check.}
+Both implementations initialize $z$ to the starting strain, so the Maxwell
+spring begins relaxed. Start at zero strain and suddenly impose a constant
+$\epsilon_0$. The dashpot strain is continuous at loading. The subsequent
+force is $F(t)=\epsilon_0(K_e+K_m e^{-t/\tau})$. Rust integrates each
+fixed-strain interval $h$ exactly by adding
+$(\epsilon_0-z)(1-e^{-h/\tau})$ to $z$. JS uses forward Euler, multiplying
+the Maxwell spring's remaining strain by $1-h/\tau$ each step.
+
+\begin{center}
+  \input{plots/sls-hold.tex}
+\end{center}
+{\small\textbf{Figure 4.} Analytic force (line) and JS material output
+(dots) after a 2\,m segment is stretched to 2.2\,m. The capture settings
+are $C=0.079\times10^{-3}$\,N$^{-1}$, $p=0.6$ and $\tau=0.1$\,s.
+The force starts at 1265.823\,N and tends to 759.494\,N. With 10\,$\mu$s
+steps the largest Rust--JS difference across 51 samples was 0.009314\,N
+at 0.1\,s. The dots show every fifth sample.}\par
+
+\textbf{Trace the calculation.} In \path{crates/fall-core/src/sls.rs},
+\texttt{from\_compliance} maps the coefficients and \texttt{relax} advances
+the state of one piece of rope. \texttt{axial\_force\_n} and
+\texttt{stored\_energy\_j} evaluate Eq.~\eqref{eq:sls-reference}.
+\path{baselines/js-sls/sls-hold.cjs} records the JS reference.
+\path{crates/fall-core/tests/sls.rs} checks force and energy against the
+analytic solution and the sampled JS values.

@@ -1,0 +1,29 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (10.02, 3.22);
+    \draw[sectionblue,line width=1.2pt] (0, 3.116) -- (0.2, 2.997) -- (0.4, 2.89) -- (0.6, 2.793) -- (0.8, 2.705) -- (1, 2.625) -- (1.4, 2.488) -- (1.8, 2.376) -- (2.2, 2.284) -- (2.6, 2.209) -- (3, 2.148) -- (3.4, 2.097) -- (4, 2.038) -- (4.6, 1.994) -- (5.4, 1.953) -- (6.4, 1.92) -- (7.6, 1.897) -- (9.2, 1.882) -- (10, 1.878);
+  \end{scope}
+  \node[circle,fill=tumOrange,minimum width=4pt,inner sep=0pt] at (0.000, 3.116) {};
+  \node[circle,fill=tumOrange,minimum width=4pt,inner sep=0pt] at (1.000, 2.625) {};
+  \node[circle,fill=tumOrange,minimum width=4pt,inner sep=0pt] at (2.000, 2.328) {};
+  \node[circle,fill=tumOrange,minimum width=4pt,inner sep=0pt] at (3.000, 2.148) {};
+  \node[circle,fill=tumOrange,minimum width=4pt,inner sep=0pt] at (4.000, 2.038) {};
+  \node[circle,fill=tumOrange,minimum width=4pt,inner sep=0pt] at (5.000, 1.972) {};
+  \node[circle,fill=tumOrange,minimum width=4pt,inner sep=0pt] at (6.000, 1.932) {};
+  \node[circle,fill=tumOrange,minimum width=4pt,inner sep=0pt] at (7.000, 1.907) {};
+  \node[circle,fill=tumOrange,minimum width=4pt,inner sep=0pt] at (8.000, 1.892) {};
+  \node[circle,fill=tumOrange,minimum width=4pt,inner sep=0pt] at (9.000, 1.883) {};
+  \node[circle,fill=tumOrange,minimum width=4pt,inner sep=0pt] at (10.000, 1.878) {};
+  \draw[->] (-0.20, 0.00) -- (10.40, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 3.60);
+  \draw (2.00, 0.10) -- (2.00, -0.10) node[below] {$0.1$};
+  \draw (4.00, 0.10) -- (4.00, -0.10) node[below] {$0.2$};
+  \draw (6.00, 0.10) -- (6.00, -0.10) node[below] {$0.3$};
+  \draw (8.00, 0.10) -- (8.00, -0.10) node[below] {$0.4$};
+  \draw (10.00, 0.10) -- (10.00, -0.10) node[below] {$0.5$};
+  \draw (0.10, 0.98) -- (-0.10, 0.98) node[left] {$0.4$};
+  \draw (0.10, 1.97) -- (-0.10, 1.97) node[left] {$0.8$};
+  \draw (0.10, 2.95) -- (-0.10, 2.95) node[left] {$1.2$};
+  \node[right] at (10.40, 0.00) {Time (s)};
+  \node[above] at (0.00, 3.60) {Axial force (kN)};
+\end{tikzpicture}

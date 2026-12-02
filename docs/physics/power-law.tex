@@ -1,0 +1,53 @@
+% !TEX root = physics.tex
+\section*{How much of a rope's elongation carries tension?}
+Two pieces of the same rope can be equally stretched and pull with different
+forces after different loading histories. In the fitted model, part of the
+elongation sits in an element that recovers slowly. The remaining elongation
+stretches an instantaneous spring in series with it. At a given instant we
+can calculate the tension once we know how the elongation is divided.
+
+\textbf{From the test rig to a piece of rope.}
+Let $L_0$ be the unloaded length and $x=L-L_0$ the total extension in
+metres. If the slow element accounts for $x_r$ metres, the instantaneous
+spring can pull only when $x>x_r$. The measurement fit uses
+$T_{\rm kN}=k\max(x-x_r,0)^p$. Write the total and retarded strains
+as fractions, $\epsilon=x/L_0$ and $z=x_r/L_0$. Converting the force
+to newtons gives
+\begin{equation}
+ T=K\max(\epsilon-z,0)^p,\qquad K=1000\,kL_0^p .
+ \label{eq:rope-power-law}
+\end{equation}
+Use the fitted span's $L_0$ to convert $k$ once. Then each piece uses
+the same $K$, in newtons, and its own length to compute its strains.
+This keeps tension independent of how finely the rope is divided.
+
+\textbf{Why a power of 1.25?}
+The fits to the first catch tested $p=1$, $1.25$, $1.5$ and $1.75$
+with the shortening-dependent recovery model. All four ropes favored
+$1.25$ on that grid. The slope on the taut branch is
+$pK(\epsilon-z)^{p-1}$ at fixed $z$, so the rope stiffens gradually as
+the instantaneous spring stretches. A larger $z$ shifts the onset of
+tension to a larger total elongation.
+
+\begin{center}
+  \input{plots/power-law.tex}
+\end{center}
+{\small\textbf{Figure 5.} Two fixed states of the rope from IFT drop~2.
+The conditioned fit using defaults from the other three ropes gives
+$k=8.4089845$\,kN/m$^{1.25}$ for a 2.60\,m span, hence
+$K=27.763$\,kN. Each curve holds $z$ fixed as elongation varies.
+During a fall, $z$ evolves as the material loads and recovers.}\par
+
+\textbf{Check against the fit.}
+A 2\,m piece extended by 0.40\,m and a 5\,m piece extended by 1.00\,m
+both have 20\% total strain. The Python fit and the Rust law give
+3713.195\,N for each piece when $z=0$, and 2591.638\,N when $z=0.05$.
+With that 5\% retarded strain, either piece can still be longer than its
+unloaded length and carry zero tension.
+
+\textbf{Trace the calculation.}
+In \path{crates/fall-core/src/power_law.rs},
+\texttt{PowerLawRope::tension\_n} evaluates Eq.~\eqref{eq:rope-power-law}
+using one piece's \texttt{PowerLawState}.
+\path{crates/fall-core/tests/power_law.rs} checks the two piece lengths
+against the displacement law in \path{measurements/drop_fit/models.py}.

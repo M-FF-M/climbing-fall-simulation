@@ -1,0 +1,23 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (10.02, 3.22);
+    \draw[sectionblue,line width=1.2pt] (0, 0) -- (0.25, 0.028) -- (0.667, 0.095) -- (1.167, 0.192) -- (1.75, 0.319) -- (2.417, 0.477) -- (3.167, 0.669) -- (4, 0.896) -- (4.917, 1.16) -- (5.917, 1.462) -- (7, 1.804) -- (8.167, 2.188) -- (9.417, 2.614) -- (10, 2.818);
+    \draw[tumOrange,line width=1.2pt,dashed] (0, 0) -- (1.667, 0) -- (1.917, 0.028) -- (2.333, 0.095) -- (2.833, 0.192) -- (3.417, 0.319) -- (4.083, 0.477) -- (4.833, 0.669) -- (5.667, 0.896) -- (6.583, 1.16) -- (7.583, 1.462) -- (8.667, 1.804) -- (9.833, 2.188) -- (10, 2.244);
+  \end{scope}
+  \draw[->] (-0.20, 0.00) -- (10.40, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 3.60);
+  \draw (1.67, 0.10) -- (1.67, -0.10) node[below] {$5$};
+  \draw (3.33, 0.10) -- (3.33, -0.10) node[below] {$10$};
+  \draw (5.00, 0.10) -- (5.00, -0.10) node[below] {$15$};
+  \draw (6.67, 0.10) -- (6.67, -0.10) node[below] {$20$};
+  \draw (8.33, 0.10) -- (8.33, -0.10) node[below] {$25$};
+  \draw (10.00, 0.10) -- (10.00, -0.10) node[below] {$30$};
+  \draw (0.10, 0.91) -- (-0.10, 0.91) node[left] {$2$};
+  \draw (0.10, 1.83) -- (-0.10, 1.83) node[left] {$4$};
+  \draw (0.10, 2.74) -- (-0.10, 2.74) node[left] {$6$};
+  \node[right] at (10.40, 0.00) {Elongation (\%)};
+  \node[above] at (0.00, 3.60) {Tension (kN)};
+  \node[draw=black,fill=white,inner sep=0.2cm,below right] at (0.20, 3.25) {\begin{minipage}{3.50cm}\tikz[baseline={([yshift=-0.5ex]current bounding box.center)}]{\draw[sectionblue,line width=1.2pt] (0,0) -- (1,0); \node[anchor=center,circle,inner sep=0.5pt] at (-0.03,0) {}; \node[anchor=center,circle,inner sep=0.5pt] at (1.03,0) {};}~$z=0\%$\\
+    \tikz[baseline={([yshift=-0.5ex]current bounding box.center)}]{\draw[tumOrange,line width=1.2pt,dashed] (0,0) -- (1,0); \node[anchor=center,circle,inner sep=0.5pt] at (-0.03,0) {}; \node[anchor=center,circle,inner sep=0.5pt] at (1.03,0) {};}~$z=5\%$
+  \end{minipage}};
+\end{tikzpicture}

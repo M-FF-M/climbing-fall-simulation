@@ -1,0 +1,54 @@
+% !TEX root = physics.tex
+\section*{A rope segment that pulls when stretched}
+Let $\ell_0$ be a segment's unloaded length and $\ell$ the current distance
+between its ends, both in metres. Below $\ell_0$ there is enough rope for
+the segment to hang slack. Above $\ell_0$ each additional metre of stretch
+increases the tension by $k$ newtons, where $k$ is the stiffness of this
+particular segment in N/m. We use this simple elastic law as a reference
+because it gives both a known energy and an exactly solvable oscillation.
+
+\begin{equation}
+  e=\max(\ell-\ell_0,0),\qquad T=ke,\qquad
+  U=\int_0^e ks\,ds=\tfrac12 ke^2 .
+  \label{eq:tensile-spring}
+\end{equation}
+$T$ is the magnitude of the pull at each end. The stored energy $U$ is the
+work needed to stretch the segment from its unloaded state. Unloading along
+the same curve returns all this work. A dissipative rope model can follow
+different loading and unloading curves.
+
+\begin{center}
+  \input{plots/linear-spring.tex}
+\end{center}
+{\small\textbf{Figure 3.} Analytic force law for $k=8000$\,N/m. With
+$12.5$\,cm of extension the tension is $1$\,kN. The shaded triangle has
+area $\tfrac12(0.125\,\mathrm{m})(1000\,\mathrm{N})=62.5$\,J.}\par
+
+\textbf{A period we can check.}
+Hang an 80\,kg mass from a fixed anchor on a 2\,m segment. Take distance
+below the anchor as positive. While the spring is taut, the net downward
+force is $mg-k(\ell-\ell_0)$ and the equilibrium length is
+$\ell_{\rm eq}=\ell_0+mg/k$. For displacement $x=\ell-\ell_{\rm eq}$,
+Newton's law becomes $m\ddot x=-kx$. The analytic period is
+$P=2\pi\sqrt{m/k}=0.628318531$\,s.
+
+With $g=9.807$\,m/s$^2$, gravity stretches the spring by $9.807$\,cm at
+equilibrium. Releasing it from rest a further $4$\,cm below equilibrium
+keeps it taut throughout the oscillation. Using the velocity-first step
+from Eq.~\eqref{eq:velocity-first}, the time between two successive upward
+crossings of equilibrium was $0.628055058$\,s with $10$\,ms steps and
+$0.628315912$\,s with $1$\,ms steps. The crossing times were interpolated
+between adjacent positions.
+
+\textbf{From one dimension to three.}
+The planned 3D world supplies $\ell=\|\mathbf r_B-\mathbf r_A\|$.
+For a taut segment, the pull on $A$ is
+$T(\mathbf r_B-\mathbf r_A)/\ell$ and the pull on $B$ is its negative.
+At coincident ends the segment is slack and both forces are zero.
+This keeps Eq.~\eqref{eq:tensile-spring} independent of orientation.
+
+\textbf{Trace the calculation.} In \path{crates/fall-core/src/spring.rs},
+\texttt{LinearSpring::tension\_n} and \texttt{stored\_energy\_j} both use
+\texttt{extension\_m} to implement Eq.~\eqref{eq:tensile-spring}.
+The period check in \path{crates/fall-core/tests/linear_spring.rs} passes
+the resulting net force to \texttt{PointMass1D::step}.

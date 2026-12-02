@@ -152,23 +152,20 @@ function estimateRopeCompliance(impactForce, staticElongation, dynamicElongation
 
 /** Owns browser scheduling and the presentation of one fall's captured frames. */
 class FallSimulationView {
-  /** @param {ClimbingFallSetup} settings */
-  constructor(settings) {
-    const scenario = new ClimbingFallWorld(resolveFallInput(settings));
-    const world = scenario.physicsWorld;
-    this.summary = scenario.summary;
-    this.barriers = world.barriers.map(({normal, shift}) => ({normal: normal.copy(), shift}));
+  /**
+   * @param {ClimbingFallSetup} settings
+   * @param {JavaScriptFallSimulation} [simulation] an existing simulation, e.g. a recorder's resolved fall
+   */
+  constructor(settings, simulation) {
     this.frameRate = settings['frame-rate'];
     this.stepSize = settings['physics-step-size'] / 1000;
-    this.stopRequested = false;
-
-    const lastDrawId = scenario.deflectionPoint?.id;
-    const measuredBodies = world.capturedBodies.filter(body =>
-      body.name !== 'bolt' && body.name !== 'sling' && (body.name !== 'quickdraw' || body.id === lastDrawId)
-    );
-    this.runner = new SimulationRunner(
-      world, this.stepSize, settings['simulation-duration'], this.frameRate, new SimulationStatistics(measuredBodies)
-    );
+    this.simulation = simulation ?? new JavaScriptFallSimulation(resolveFallInput(settings), {
+      stepSize: this.stepSize,
+      duration: settings['simulation-duration'],
+      frameRate: this.frameRate
+    });
+    this.summary = this.simulation.summary;
+    this.barriers = this.simulation.barriers;
     this.styles = new Map([
       ['climber', {color: new Color(151, 95, 96)}],
       ['belayer', {color: new Color(77, 136, 78)}],
@@ -214,7 +211,12 @@ class FallSimulationView {
   }
 
   preview() {
-    return this.displayFrame(this.runner.capture()).bodies;
+    return this.displayFrame(this.simulation.preview()).bodies;
+  }
+
+  /** Ask the engine to finish with the frames captured so far. */
+  stop() {
+    this.simulation.stop();
   }
 
   /**
@@ -223,22 +225,16 @@ class FallSimulationView {
    * @param {(completed: boolean, time: number, frames: {time: number, bodies: ObjectSnapshot[]}[]) => void} onDone
    */
   run(onProgress, onDone) {
-    const runner = this.runner;
-    runner.start();
+    this.simulation.start();
     const runBatch = () => {
       const started = Date.now();
-      while (runner.stepsDone < runner.totalSteps) {
-        runner.step();
-        if (Date.now() - started > 500) {
-          onProgress(runner.stepsDone / runner.totalSteps * 100, runner.time);
-          if (this.stopRequested) break;
-          window.setTimeout(runBatch, 10);
-          return;
-        }
+      const result = this.simulation.advanceBatch(() => Date.now() - started > 500, onProgress);
+      if (result === null) {
+        window.setTimeout(runBatch, 10);
+        return;
       }
-      const frames = runner.frames.map(frame => this.displayFrame(frame));
-      runner.frames.length = 0;
-      onDone(runner.completed, runner.time, frames);
+      const frames = result.frames.map(frame => this.displayFrame(frame));
+      onDone(result.completed, result.time, frames);
     };
     runBatch();
   }

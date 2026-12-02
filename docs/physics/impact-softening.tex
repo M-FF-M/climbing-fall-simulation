@@ -1,0 +1,49 @@
+% !TEX root = physics.tex
+\section*{What changes on the first hard loading?}
+After the four measured drops the settled mass hung 0.32--0.46\,m below
+its pre-drop position. The fitted model represents this extra extension
+by lowering the retarded stiffness $K_r$ once, on the first rise to a
+threshold $T_*=2W$, where $W$ is the weight of the 80\,kg test mass.
+This threshold is a calibration assumption. The records cover only a few
+seconds. Fibre recovery and knot tightening can both affect the settled height.
+
+\textbf{Continuity at the switch.}
+Only $K_r$ changes. Both ends keep their positions and velocities, and the
+piece keeps its retarded strain $z$. Its instantaneous spring therefore
+carries the same force $T=K\max(\epsilon-z,0)^p$ on both sides.
+The lower $K_r$ makes $z$ grow faster at the same tension, so the subsequent
+force histories diverge. At the switch the retarded spring loses stored
+energy $\tfrac12 L_0(K_{r,\rm before}-K_{r,\rm after})z^2$ for unloaded
+length $L_0$. Each piece retains its own softened state through unloading.
+
+\textbf{Finding the first upward crossing.}
+Within one step let total strain $\epsilon$ vary linearly at rate $v$.
+At threshold the elastic strain is $e_*=(T_*/K)^{1/p}$ and $z=\epsilon-e_*$.
+The tension slope has the same sign as the elastic strain rate given by
+\[
+ \left.\frac{d(\epsilon-z)}{dt}\right|_{T=T_*}
+ =v+\frac{M}{\tau}\left(\epsilon-e_*-\frac{T_*}{K_{r,\rm before}}\right).
+\]
+This expression changes sign at most once on the ramp. Splitting there
+matters when a recovering rope crosses upwards and back down while both
+step endpoints lie below threshold. On an interval admitting an upward
+crossing, bracket it with trials using the initial stiffness. Bisect time,
+recomputing $z$ from the same accepted starting state on every trial.
+Keep the state at the crossing and advance the remaining time with the
+softer spring. The material time step controls the accuracy of $z$ and of
+the predicted event time even when bisection locates the numerical root tightly.
+
+\begin{center}
+  \input{plots/impact-softening.tex}
+\end{center}
+{\small\textbf{Figure 7.} One piece of IFT rope 2 is stretched to 20\%
+in 0.4\,s and held there. Blue is Rust with 1\,ms steps,
+orange dots are the Python fit, and the black dot marks $T_*=1.569064$\,kN.
+The dashed control keeps its initial stiffness. At 1\,s the softened
+piece carries 1.421\,kN and the control carries 3.307\,kN.}\par
+
+The Python crossing was at 202.879\,ms. Rust's crossing-time errors for
+20, 10, 5 and 1\,ms steps were 0.221, 0.110, 0.055 and 0.011\,ms.
+\texttt{ImpactSoftening::advance} implements the switch in
+\path{crates/fall-core/src/power_law/softening.rs}.
+\path{docs/physics/plots/impact_softening.py} reproduces the comparison.

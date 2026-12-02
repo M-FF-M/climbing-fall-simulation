@@ -1,0 +1,52 @@
+% !TEX root = physics.tex
+\section*{Rebound and the second catch}
+Continue the 80\,kg drop for 1.65\,s from engagement, using the same fitted
+IFT rope 2, one 2.60\,m active span and the same 9.49848\,m/s entry speed
+as on page~8. The mass first stretches the rope, rises as it unloads,
+then falls back onto a rope whose internal strain has only partly recovered.
+
+\begin{center}
+  \input{plots/drop-rebound-force.tex}
+\end{center}
+{\small\textbf{Figure 9.} Tension against extension $x$ from initial engagement.
+The solid blue path follows the first loading and unloading to the rebound
+apex. The dashed orange path follows the next fall and catch. Each loading
+branch runs to the right. Rust uses 50\,$\mu$s steps. Black dots are the
+Python reference every 25\,ms while tension is positive.}\par
+
+The work put into the rope is $\int T\,dx$ from engagement to the first
+bottom. The work it returns is $-\int T\,dx$ from that bottom to the
+rebound apex. Trapezoidal integration of the Rust curve gives 4.490\,kJ in
+and 1.007\,kJ back (22.43\%). Python gives 22.42\%. The mass is at rest
+at both turning points, so the returned work raises it by 1.284\,m.
+
+\begin{center}
+  \input{plots/drop-rebound-height.tex}
+\end{center}
+{\small\textbf{Figure 10.} Height relative to engagement at
+$h_e=-2.30$\,m. Line styles match Figure~9. Black dots are Python heights
+every 50\,ms. The first rebound briefly carries the mass above $h_e$ with
+the rope slack.}\par
+
+\textbf{Effect of halving the step.}
+Compare unfiltered traces at identical times every 100\,$\mu$s.
+Identify the two force peaks by a 0.2\,kN prominence, then fit a parabola
+through each extremum and its two neighbours for a sub-sample estimate.
+Heights in the table are relative to the rig orifice.
+
+\begin{center}
+\small
+\begin{tabular}{lrrr}
+ & Rust 100\,$\mu$s & Rust 50\,$\mu$s & Python (adaptive) \\
+\hline
+First peak (N)         & 8100.121 & 8100.061 & 8100.000 \\
+Second peak (N)        & 3262.794 & 3261.277 & 3259.873 \\
+Time of second peak (s)& 1.255790 & 1.255469 & 1.255160 \\
+Lowest height (m)      & $-3.4235864$ & $-3.4235467$ & $-3.4235070$ \\
+\end{tabular}
+\end{center}
+The first and second peaks decrease by 0.061\,N and 1.518\,N. The lowest
+height rises by 0.040\,mm. For scale, the measured second peak for rope~2
+was 2.949\,kN. The fitted model exceeds it by about 0.31\,kN across these
+step sizes. \path{docs/physics/plots/drop_rebound.py} reproduces both
+figures and \path{drop-rebound-metrics.csv} alongside them.

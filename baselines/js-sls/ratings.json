@@ -1,0 +1,13 @@
+{
+  "material": "JavaScript SLS",
+  "compliance_per_N": 7.9e-05,
+  "impactForce_kN": 5.412096242056,
+  "dynamicElongation_percent": 43.73624882978946,
+  "staticElongation_percent": 9.62228836021708,
+  "rawImpactForce_kN": 5.426314587203767,
+  "fallBottomHeight_m": -3.5668106432353714,
+  "hangingMassHeight_m": -2.308107947496031,
+  "hangingReferenceLength_m": 2.877939305306901,
+  "jawDistance5kg_m": 1.5096844125,
+  "jawDistance80kg_m": 1.654950599999999
+}

@@ -1,0 +1,20 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (10.02, 2.62);
+    \fill[sectionblue,fill opacity=0.25] (3.333, 0) -- (7.5, 1.625) -- (7.5, 0) -- (3.333, 0);
+    \draw[tumOrange,line width=1.2pt] (0, 0) -- (3.333, 0) -- (10, 2.6);
+  \end{scope}
+  \draw[->] (-0.20, 0.00) -- (10.40, 0.00);
+  \draw[->] (3.33, -0.20) -- (3.33, 3.00);
+  \draw (0.00, 0.10) -- (0.00, -0.10) node[below] {$-10$};
+  \draw (1.67, 0.10) -- (1.67, -0.10) node[below] {$-5$};
+  \draw (5.00, 0.10) -- (5.00, -0.10) node[below] {$5$};
+  \draw (6.67, 0.10) -- (6.67, -0.10) node[below] {$10$};
+  \draw (8.33, 0.10) -- (8.33, -0.10) node[below] {$15$};
+  \draw (10.00, 0.10) -- (10.00, -0.10) node[below] {$20$};
+  \draw (3.43, 0.81) -- (3.23, 0.81) node[left] {$0.5$};
+  \draw (3.43, 1.62) -- (3.23, 1.62) node[left] {$1$};
+  \draw (3.43, 2.44) -- (3.23, 2.44) node[left] {$1.5$};
+  \node[right] at (10.40, 0.00) {$\ell-\ell_0$ (cm)};
+  \node[above] at (3.33, 3.00) {Tension (kN)};
+\end{tikzpicture}

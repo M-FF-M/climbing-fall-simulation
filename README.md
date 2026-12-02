@@ -8,6 +8,30 @@ The [drop-test analysis](measurements/drop_fit/README.md) compares three rope mo
 
 The [proposed architecture](ARCHITECTURE.md) describes a shared browser and local UI, native and WebAssembly builds of a new physics core, and continued access to the JavaScript simulator.
 
+The [JavaScript SLS reference captures](baselines/js-sls/README.md) include downloadable 1,000 FPS replays, the rope's synthetic manufacturer ratings and instructions for opening the captures in the simulator.
+
+## Build the Rust core
+
+From the repository root, run the native tests, build the WebAssembly target library, and inspect its Cargo dependencies with these commands. On first use, Rustup installs the pinned compiler and target if needed. The core uses only the Rust standard library. [Toolchain pin](rust-toolchain.toml) · [Windows setup](ARCHITECTURE.md#development-setup-on-windows)
+
+```sh
+cargo test -p fall-core --locked --offline
+cargo build -p fall-core --target wasm32-unknown-unknown --locked --offline
+cargo tree -p fall-core --target all --edges all --locked --offline
+```
+
+The Wasm build produces `target/wasm32-unknown-unknown/debug/libfall_core.rlib` for the future browser adapter. Open `index.html` to run the existing JavaScript simulator.
+
+### Run the 80 kg reference drop
+
+Run the native example from the repository root. This PowerShell command saves the first 450 ms from engagement for the fitted IFT rope 2, using 100 µs physics steps.
+
+```powershell
+cargo run --quiet --locked --offline -p fall-core --example single_mass_drop | Set-Content -Encoding ascii fall.csv
+```
+
+The CSV includes the initial conditions and one row per step. Height in metres and velocity in m/s are positive upwards, with zero height at the orifice. Strain is a fraction of unloaded rope length and tension is in newtons. To change the step, duration or fitted coefficients, append arguments after `--` on the Cargo command. Run `cargo run --quiet --offline -p fall-core --example single_mass_drop -- --help` for the units and argument order. [Rig implementation](crates/fall-core/src/drop_rig.rs) · [Comparison with the Python fitter](docs/physics/plots/drop_rig.py)
+
 ## License
 
 Copyright © 2026 Fabian Michel

@@ -1,0 +1,77 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=23mm]{geometry}
+\usepackage{amsmath,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{sectionblue}{RGB}{0,101,189}
+\definecolor{tumOrange}{RGB}{227,114,34}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{tt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\begin{document}
+{\LARGE\bfseries Physics of a climbing fall}\par
+{\large Reference case from the JavaScript simulator}
+
+\section*{How friction at the draws changes the catch}
+Two captures start with the same climber, belayer and rope threaded through
+five staggered quickdraws. Both use a standard linear solid (SLS) rope,
+70 initial segments and 0.1\,m of slack. Only the coefficient of friction
+$\mu$ at the carabiners changes. This makes the pair useful for asking how
+much of the rope participates in arresting the climber when a draw
+resists sliding.
+
+Let $T_1$ and $T_2$ be the tensions in the two strands at a draw, in
+newtons. Bending a taut rope through an angle $\theta$ (radians) presses
+it against the carabiner. The capstan model relates the friction available
+there to the tension and turning angle. For two taut strands, the
+JavaScript solver uses the following maximum opposing force:
+\[
+  F_{\mathrm{fric,max}}=\min(T_1,T_2)\bigl(\exp(\mu\theta)-1\bigr).
+\]
+If the rope is stationary relative to the draw, a tension difference up to
+this value can be sustained without sliding. During slip the resistance acts
+against the sliding direction. At $\mu=0$ the resistance vanishes, and
+the tension difference can accelerate the rope through the draw. The
+simulator also sets this friction term to zero if either strand is slack.
+
+\begin{center}
+  \input{plots/draw-friction.tex}
+\end{center}
+{\small\textbf{Figure 1.} Magnitude of the rope force on the climber,
+sampled every 1\,ms over a 3\,s fall. The recorder subtracts the gravity
+vector from the assembled force before taking the magnitude. The curves
+include rope damping and use the unfiltered samples.}\par
+
+The largest sampled force is 2.55\,kN with friction and 2.09\,kN with
+frictionless draws. The climber's lowest heights are 2.33\,m and 1.56\,m,
+respectively. In this geometry, friction allows adjacent spans to carry
+different loads. The climber stops higher and experiences the larger
+peak. The full integration uses a 10\,$\mu$s step, so a peak recorded by
+the solver can fall between plotted samples.
+
+\textbf{Trace the calculation.} In \path{resources/physics-engine/physics.js},
+\texttt{RopeSegment.timeStep} computes the friction limit and advances the
+sliding speed. In \path{baselines/js-sls/capture.cjs}, the sample loop writes
+\path{climber_rope_force_N}. The script \path{docs/physics/plots/draw_friction.py}
+reads this channel from \path{staggered.zip} and \path{staggered-frictionless.zip}
+and scales newtons to kilonewtons for the figure.
+
+\clearpage
+\input{point-mass.tex}
+\clearpage
+\input{linear-spring.tex}
+\clearpage
+\input{sls.tex}
+\clearpage
+\input{power-law.tex}
+\clearpage
+\input{retardation.tex}
+\clearpage
+\input{impact-softening.tex}
+\clearpage
+\input{drop-rig.tex}
+\clearpage
+\input{drop-rebound.tex}
+\end{document}

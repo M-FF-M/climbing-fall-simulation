@@ -1,0 +1,58 @@
+% !TEX root = physics.tex
+\section*{Advancing a point mass}
+How far does a climber move during one physics step? Consider a point of mass
+$m>0$ (kg) moving along a single axis. Its coordinate $y$ (m), velocity $v$
+(m/s) and net force $F$ (N) all use the same positive direction. Taking
+upwards as positive, gravity alone gives $F=-mg$ with $g>0$.
+Newton's law gives $\dot v=F/m$ and the definition of velocity gives $\dot y=v$.
+
+\textbf{One step.}
+The caller supplies the force $F_n$ at the start of a step of duration $h$ (s).
+The solver holds this force constant for that step. Its impulse $F_n h$
+changes the velocity, and the updated velocity advances the position:
+\begin{equation}
+  v_{n+1}=v_n+\frac{F_n h}{m},
+  \qquad y_{n+1}=y_n+h v_{n+1}.
+  \label{eq:velocity-first}
+\end{equation}
+This velocity-first (semi-implicit) Euler rule needs one force evaluation per
+step. A rope can later supply a force that depends on the state at the start
+of each step. The free-fall case lets us isolate the error that comes from
+using the final velocity over the whole interval.
+
+\begin{center}
+  \input{plots/free-fall-step.tex}
+\end{center}
+{\small\textbf{Figure 2.} Free fall from rest with $g=9.807$\,m/s$^2$.
+The diagonal is the exact downward speed $-v=gt$. The staircase shows the
+speed used for each displacement in Eq.~\eqref{eq:velocity-first}. The
+illustrative step is $h=0.25$\,s. Area under either curve gives distance
+fallen. Each triangle between them adds $\tfrac12 gh^2$ of excess descent.}\par
+
+\textbf{Check against exact free fall.}
+From rest at height $y_0$, the exact solution at time $T$ is
+$v(T)=-gT$ and $y(T)=y_0-\tfrac12 gT^2$. For $N=T/h$ whole steps,
+the numerical velocities agree with the exact ones at every step boundary
+up to roundoff. Summing the $N$ triangles gives the signed height error
+\[
+   y_N-y(T)=-N\,\tfrac12 gh^2=-\tfrac12 gTh .
+\]
+The computed point falls too far. Halving $h$ halves this error at the
+same elapsed time. With $m=80$\,kg, $y_0=10$\,m and $T=1$\,s, the exact
+height is $5.096500$\,m and the final velocity is $-9.807$\,m/s.
+
+\begin{center}
+\begin{tabular}{rrrr}
+Step (ms) & Steps & Computed height (m) & Excess descent (cm)\\
+\hline
+20 & 50  & 4.998430 & 9.8070\\
+10 & 100 & 5.047465 & 4.9035
+\end{tabular}
+\end{center}
+
+\textbf{Trace the calculation.} In \path{crates/fall-core/src/motion.rs},
+\texttt{PointMass1D::step} implements the two assignments in
+Eq.~\eqref{eq:velocity-first} in that order. The free-fall check in
+\path{crates/fall-core/tests/motion.rs} verifies both final velocities
+and both signed height errors above. For a varying
+force, holding $F_n$ fixed introduces an additional error in velocity.

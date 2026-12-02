@@ -1,0 +1,59 @@
+% !TEX root = physics.tex
+\section*{How a rope loses and regains tension}
+While a stretched rope is held still, its slow element can keep extending.
+The instantaneous spring then shortens and tension falls. On rebound the
+slow element can retain enough extension to leave the spring slack. Its
+subsequent recovery can make the rope taut again even with both ends fixed.
+
+\textbf{The material equation.}
+The two elements in series carry the same tension $T$ from
+Eq.~\eqref{eq:rope-power-law}. In the slow element a spring carries
+$K_r z$, so its dashpot carries the remaining force $T-K_r z$. The fitted
+model increases the dashpot's mobility when a taut rope shortens. This
+captures the rapid unloading seen in the drop records:
+\[
+ \dot z = \frac{M}{\tau}\left(\frac{T}{K_r}-z\right),\qquad
+ M=\begin{cases}
+  1+b\max(-\dot\epsilon,0),&\epsilon>z,\\
+  1,&\epsilon\le z .
+ \end{cases}
+\]
+Here $K_r$ is in newtons, $\tau$ and $b$ are in seconds, and a negative
+strain rate means shortening. The dashpot dissipates energy because
+$(T-K_r z)\dot z\geq 0$.
+
+\textbf{One step.}
+Freeze the sampled strain and rate for $h$ seconds. While slack,
+$z(t)=z_0 e^{-t/\tau}$. If $z_0>\epsilon>0$, the rope re-engages at
+$t_*=\tau\ln(z_0/\epsilon)$. If the step extends beyond $t_*$, start the
+taut update at $z=\epsilon$ and use only the remaining time. For
+$\epsilon\leq 0$ the entire step stays slack.
+
+For a taut interval of duration $h_t$, backward Euler evaluates the force
+at the new strain $y$. With $w=h_t M/(\tau+h_t M)$, find the zero of
+\[
+ R(y)=(1-w)(y-z_{\rm start})+w\bigl(y-T(y)/K_r\bigr).
+\]
+The interval $[0,\epsilon]$ brackets the root. Tension falls as $y$ rises,
+so $R$ has slope at least one and the root is unique. The solver tries
+Newton's step and bisects if it would leave the bracket or the spring
+is just engaging. This implicit step approaches equilibrium without
+overshoot. Sampling a changing strain introduces first-order time error.
+
+\begin{center}
+  \input{plots/rope-recovery.tex}
+\end{center}
+{\small\textbf{Figure 6.} One piece of IFT rope 2 with fixed initial
+$K_r$. Hold 20\% strain for 1\,s, shorten to 1.2\% over 0.30\,s,
+then hold there (dashed line). Blue is the Python reference and dots
+are Rust with 10\,ms steps. When $z$ falls through 1.2\% the rope begins
+pulling again, at 3.268\,s with 1\,ms steps and 3.272\,s in the reference.
+Across 101 unfiltered samples
+the largest tension error fell from 9.17\,N with 10\,ms steps to
+0.93\,N with 1\,ms steps.}\par
+
+\textbf{Trace the calculation.}
+In \path{crates/fall-core/src/power_law/retardation.rs},
+\texttt{advance} handles slack and \texttt{taut\_step} solves for $y$.
+\path{docs/physics/plots/rope_recovery.py} runs the Rust example and
+compares it with \texttt{state\_rate} from the Python measurement fit.

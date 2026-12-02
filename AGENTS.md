@@ -5,6 +5,7 @@ The repository owner makes all Git commits. Leave changes in the working tree fo
 ## Simulation development
 
 - Keep the simulation core free of external library dependencies. Follow the existing core's practice of extensive, documentation-ready comments. Use JSDoc in JavaScript or the equivalent in a new language. Document the equations, assumptions, units, sign conventions and numerical approximations alongside the code that implements them.
+- Put Rust simulation tests in `crates/fall-core/tests/`. Keep the files in `crates/fall-core/src/` focused on the implementation and its documentation.
 - Preserve the current JavaScript simulator as a runnable comparison baseline. The reference revision is `c54c260da2dbfd21b10aa776e60f8638f38c430f`. When developing a successor, keep an easy way to run the same fall through both versions. Differences in the results are expected. Explain which physical or numerical changes account for them.
 - For comparisons, use the same initial positions, velocities, rope properties and slack. The current setup adds small random offsets to some positions, so repeating the same UI settings alone can produce different starting geometries. Record the time step, segment count and force-averaging interval when reporting differences.
 
