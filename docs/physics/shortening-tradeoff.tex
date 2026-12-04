@@ -1,0 +1,58 @@
+% !TEX root = physics.tex
+\section*{Does stronger damping preserve the first rebound?}
+For the catalogue fit, the slow element's mobility during taut shortening
+is $M=1+\lambda b|\dot\epsilon|$. Here $b$ is the fitted shortening
+coefficient in seconds, $\dot\epsilon$ is the strain rate in s$^{-1}$ and
+$\lambda$ is the dimensionless multiplier tested in Appendix D.6. A
+larger $M$ lets the retarded strain respond faster during unloading
+(page~6). The multiplier first acts after the bottom. All three native
+rating predictions and the sampled first-loading force and strain agree
+across multipliers. The first-pulse score also includes unloading.
+
+For each held-out IFT rope, estimate the usual defaults from the other
+three ropes. Fit each of those three ropes to its own ratings with that
+common calibration. On their measured histories try $\lambda=1$, $0.75$,
+$1.25$, $1.5$ and $2$. A candidate may increase the training means over
+baseline by at most 0.10\,kN for first-pulse force RMS, 2.5\,cm for
+absolute first-apex error and 0.10\,kN for absolute second-peak error.
+Among eligible candidates choose the multiplier with the smallest mean
+absolute error in centred tail amplitude. Freeze that choice before scoring the fourth rope.
+Rust at 50 and 25\,$\mu$s and the adaptive Python calculation all selected
+$1,\ 1.25,\ 1.5,\ 1$ for held-out drops 1--4, respectively.
+
+\begin{center}\small
+\begin{tabular}{lrrrrr}
+Shortening rule & First force & First apex & Second peak & Travel at 1.5\,kN & Tail RMS\\
+ & RMS (kN) & MAE (cm) & MAE (kN) & MAE (cm) & MAE (cm)\\
+\hline
+\input{plots/shortening-table.tex}
+\end{tabular}
+\end{center}
+MAE denotes mean absolute error. Each column gives equal weight to the four held-out drops. The Rust
+replay uses a 50\,$\mu$s mechanical step and 1\,ms output.
+The training-selected rule improves the second peak, second-loading travel
+and tail amplitude. The mean first-apex error nearly doubles. On drop~2
+the first apex moves from 0.47\,cm too high to 8.64\,cm too low. On drop~3
+it moves from 3.83\,cm too high to 13.31\,cm too low. Drop~4 has $b=0$.
+
+\begin{center}\small
+\begin{tabular}{@{}c@{\hspace{0.6cm}}c@{}}
+Height above orifice (m) & Height about each trace's mean (cm)\\
+\input{plots/shortening-rebound.tex} & \input{plots/shortening-settling.tex}\\[-2pt]
+Time since engagement (s) & Time since engagement (s)
+\end{tabular}
+\end{center}
+{\small\textbf{Figure 23.} Drop 3 on the nominal 80\,kg rig. Black dots
+are the aligned camera frames. Solid blue uses $\lambda=1$, dashed orange
+uses the training choice $\lambda=1.5$. Left, both simulations reach the
+same first bottom and differ on ascent. Right, on the 2.0--3.5\,s camera
+frames, the predicted RMS motion falls from 5.67 to 2.78\,cm. The
+measured amplitude is 0.87\,cm.}\par
+
+The \texttt{ift-two-catch-v1} calibration retains $\lambda=1$ because
+first-catch and first-rebound accuracy have priority. Settling remains an
+offline check. This comparison tests four specimens on one rig.
+In Rust, \path{shortening_factor_s} supplies $b$ and \path{taut_time_s}
+computes the effective time $\tau/M$.
+Run \path{docs/physics/plots/shortening_tradeoff.py} to regenerate the
+training decisions, per-drop scores, means and figure.

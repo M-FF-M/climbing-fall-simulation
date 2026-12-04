@@ -1,0 +1,53 @@
+% !TEX root = physics.tex
+\section*{What two catches tell us about a new rope}
+Three catalogue ratings leave some properties of the power-law rope poorly
+determined. The fall histories also show how the rope unloads and how much
+extension persists into the next catch. We use the four IFT fits through
+the second rebound (rope-model report, Appendix~F) to estimate defaults
+for an 80\,kg single-rope rating fit. All four training fits used the
+same instantaneous spring exponent $p=1.25$.
+
+\textbf{How much extra strain does softening leave?}
+Let $W=80g$ be the hanging weight in newtons, and $K_{r0}$ and $K_{r1}$
+the slow spring coefficients before and after softening, also in newtons.
+The instantaneous spring is unchanged, so the extra equilibrium strain at
+$W$ is $W/K_{r1}-W/K_{r0}$. To compare ropes, express this as a fraction
+of each rope's rated dynamic extension. The dynamic rating $d_i$ uses
+the hanging length as its reference, so multiply it by
+$1+\epsilon_{80,i}$ to obtain the extension per unit unloaded length.
+With the initial equilibrium strain from the preceding page, this gives
+\[
+  \epsilon_{80,i}=(W/K_i)^{1/p}+W/K_{r0,i},\qquad
+  \rho=\operatorname{median}_i
+  \frac{W/K_{r1,i}-W/K_{r0,i}}{d_i(1+\epsilon_{80,i})}=0.413829.
+\]
+For a new rope, this assigns about 41\% of its rated dynamic extension to
+the increase in equilibrium length at body weight after softening.
+
+\textbf{How quickly does the rope recover?}
+The median recovery time, $\tau_{\rm seed}=1.669926$\,s, starts the
+search. For each trial $\tau$, estimate its shortening coefficient $b$ by
+a least-squares line through the four fitted pairs $(\tau_i,b_i)$.
+The taut rope's mobility is $1+b\max(-\dot\epsilon,0)$, so set
+$b(\tau)=\max(0,4.656759\,\tau-3.756936\,\mathrm{s})$.
+Both $b$ and $\tau$ are in seconds. A trial at 2\,s therefore uses
+$b=5.56$\,s, while at 0.5\,s the rope has ordinary constant mobility.
+
+\begin{center}
+  \input{plots/calibration-defaults.tex}
+\end{center}
+{\small\textbf{Figure 12.} Each point shows the recovery time and
+shortening coefficient inferred from two catches of one IFT specimen.
+The line gives the shortening coefficient used for a new rope at the
+indicated trial time. Its flat branch lies outside the observed range.}\par
+
+\textbf{Calibration and verification.}
+Appendix~D checks prediction on each known rope using defaults estimated
+from the other three. The script \path{docs/physics/plots/calibration_defaults.py}
+repeats these four omissions, checks the pooled values against Rust and
+regenerates Figure~12.
+
+The Rust type \texttt{CalibrationDefaults} in
+\path{crates/fall-core/src/ratings/defaults.rs} stores the pooled calibration
+as \texttt{IFT\_TWO\_CATCH\_V1}. Its version is \texttt{ift-two-catch-v1}.
+The method \texttt{shortening\_factor\_s} evaluates the line.

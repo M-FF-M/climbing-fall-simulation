@@ -1,0 +1,98 @@
+\clearpage
+\fancyfoot[L]{\small Rope mechanics \enspace/\enspace Rechecking the Duffing fits}
+\section{How well can the Duffing spring fit these ropes?}\label{app:duffing}
+\subsection{Fitting the measured loading branch directly}
+The first catch on drops 1--3 has much the shape of the Duffing spring.
+Enforcing the 5-to-80\,kg static rating ties $K_1$ to $K_3$. The
+original fits then start too softly and put too much force into cubic
+hardening near the bottom.
+
+Following Leuthäusser~\cite{leuthnotes}, regress force on measured strain
+every 5\,ms from engagement to the lowest height frame. Nonnegative least
+squares gives the best loading curve $K_1\epsilon+K_3\epsilon^3$, including
+either pure-spring limit. Fit $c$ with that spring fixed, then separately
+refit all three coefficients to the free fall. Both replays use the original
+clocks, initial conditions and force-and-height objective through the first
+apex. Rechecking the original static constraint with starts at both
+pure-spring limits reproduced its objectives within 0.2\%.
+
+\modelplot{.90}{duffing-history}{First catch and rebound. Both curves simulate the free fall. The loading fit
+sets the spring from the measured descent and then fits viscosity.
+The trajectory fit adjusts all three coefficients together.}
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+ & \multicolumn{2}{c}{Force at measured strain} & \multicolumn{2}{c}{Free-fall first pulse}
+ & \multicolumn{2}{c}{Static elongation}\\
+ & Loading & Trajectory & Loading & Trajectory & Rated & Trajectory\\
+ & \multicolumn{2}{c}{kN RMS} & \multicolumn{2}{c}{kN RMS} & \multicolumn{2}{c}{\%}\\ \midrule
+Drop 1 & 0.117 & 0.156 & 0.181 & 0.157 & 8.70 & 5.31\\
+Drop 2 & 0.087 & 0.107 & 0.181 & 0.170 & 6.70 & 4.15\\
+Drop 3 & 0.154 & 0.161 & 0.185 & 0.173 & 6.00 & 4.50\\
+Drop 4 & 0.442 & 0.444 & 0.443 & 0.448 & 4.70 & 2.81\\ \bottomrule
+\end{tabular}
+\end{center}
+Drop 4 selects $K_3=0$. Even that linear spring peaks at the bottom,
+while the measured peak comes 27\,ms earlier. A hardening spring lies
+below the chord to its endpoint. At the observed 8.27\,kN and 0.888\,m
+it can store at most $Px/2=3.67$\,kJ. The measured descent delivers
+4.07\,kJ. Across the four ropes the trajectory-only fits underestimate
+the second peak by 0.43--1.26\,kN.
+
+\clearpage
+\subsection{Can impact force and dynamic elongation both be exact?}\label{app:duffing-bound}
+For the shortening-damped law, the answer for all four rating pairs is no
+under the nominal rig and rating definitions of Appendix~\ref{app:catalogue}.
+One can test this even with the static rating completely free. Use kN for
+force, m for length and kJ for energy. Let $P$ be the target peak, $W$ the
+weight in kN, $Q=mv_0^2/(2\cdot1000)$ the kinetic energy at engagement,
+and $x=L_0\epsilon_b$ the travel to the first bottom. Write $f$ for the
+fraction of $P$ supplied by the cubic term at the bottom. Every hardening
+spring with that peak has $0\le f\le1$ and satisfies
+\[
+ K_1\epsilon_b=(1-f)P,\qquad K_3\epsilon_b^3=fP,\qquad
+ Q+Wx=Px\left(\tfrac12-\tfrac14 f\right).
+\]
+The last equality integrates the loading force. For fixed $P$, increasing
+the cubic share puts less force into the early part of the catch, so the mass
+travels farther before it stops. The preloaded reference length also changes,
+and must be included before drawing a conclusion about the rated percentage.
+
+Let $q=W/P$, $a=Q/(PL_0)$, $b=1/2-q$ and $y=\epsilon_{80}/\epsilon_b$.
+The force at 80\,kg fixes $y$ uniquely. Energy balance and the hanging datum
+then give the entire family of dynamic elongations at this $P$:
+\[
+ (1-f)y+fy^3=q,\qquad \epsilon_b=\frac{a}{b-f/4},\qquad
+ d(f)=\frac{\epsilon_b(1-y)}{1+y\epsilon_b}
+     =\frac{a(1-y)}{b-f/4+ay}.
+\]
+For these four peaks the minimum is attained by the linear spring ($f=0$).
+To check the minimum algebraically, use $y-q=fy(1-y^2)$. For $f>0$,
+cross-multiplication gives $d(f)\ge d(0)$ whenever
+$(a+b)y(1-y^2)\le(1-q)/4$. Here $q\le0.110$, $y\le q^{1/3}<0.480$
+and $a+b<0.585$. The left side is below 0.217 and the right side exceeds
+0.222. Thus the bound includes every combination with $K_1,K_3\ge0$,
+independently of starts, parameter bounds and the shortening viscosity.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+ & Rated $P$ & Rated $d$ & Least $d$ at $P$ & $d$ at exact $s,P$ & $P$ at exact $s,d$\\
+ & kN & \% & \% ($s$ free) & \% & kN\\ \midrule
+Drop 1 & 7.18 & 34.74 & 41.81 & 47.19 & 11.19\\
+Drop 2 & 8.10 & 33.24 & 36.87 & 42.06 & 11.64\\
+Drop 3 & 8.35 & 32.03 & 35.72 & 40.48 & 12.08\\
+Drop 4 & 8.33 & 27.09 & 35.81 & 38.37 & 14.72\\ \bottomrule
+\end{tabular}
+\end{center}
+The last two columns impose the static rating again and solve for either
+dynamic target individually. Figure~\ref{fig:catalogue-loop} releases
+the static constraint and varies both dynamic predictions. At the
+minimum of the scaled joint error the cubic coefficient vanishes on all
+four drops. On drop 4 the resulting fit gives 8.638\,kN, 34.474\% dynamic
+elongation and 3.336\% static elongation (rated 8.33\,kN, 27.09\%, 4.70\%).
+
+As in the original comparison, $P$ is the model's instantaneous peak and
+the target is the filtered header value. Repeating the bound with the
+higher unfiltered header peaks gives minima of 39.73, 36.08, 34.18 and
+35.06\%. All four gaps persist in this sensitivity check. The bound is
+specific to the nominal engagement speed, hanging datum, uniformly
+strained span and conservative hardening law.

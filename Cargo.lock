@@ -5,3 +5,10 @@ version = 4
 [[package]]
 name = "fall-core"
 version = "0.1.0"
+
+[[package]]
+name = "fall-wasm"
+version = "0.1.0"
+dependencies = [
+ "fall-core",
+]

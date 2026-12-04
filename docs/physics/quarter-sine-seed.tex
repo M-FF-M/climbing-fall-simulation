@@ -1,0 +1,51 @@
+% !TEX root = physics.tex
+\section*{Estimating a starting split before simulating a fall}
+The impact rating $P$ and dynamic elongation $d$ constrain different
+parts of the catch. To estimate the gauge share $u$, suppose tension and
+extension both grow as $\sin(\omega t)$ and peak together at time $D$.
+First use an equal gauge split to estimate the 80\,kg hanging length
+$L_{80}=L_0(1+A_{1/2}+B_{1/2})$, with $L_0=2.60$\,m. The rated bottom
+then lies $X=(1+d)L_{80}-L_0$ metres beyond first engagement. Matching
+the initial speed $v_0$ of the drop to $X\omega$ sets
+$D=\pi X/(2v_0)$ and $\omega=\pi/(2D)$.
+
+\textbf{How far can the slow element stretch by the peak?}
+Start with $z(0)=0$ and use the softened stiffness $K_{r1}$ throughout
+this estimate. A taut lengthening rope has unit mobility. Under the
+assumed tension $P\sin(\omega t)$ the slow strain therefore obeys
+\[
+   \tau\dot z+z=\frac{P}{K_{r1}}\sin(\omega t),\qquad
+   z(D)=\frac{P}{K_{r1}}R,\qquad
+   R=\frac{1+\omega\tau e^{-D/\tau}}{1+(\omega\tau)^2}.
+\]
+Here $R$ is the fraction of the equilibrium strain at $P$ attained by
+the peak. Use the other ropes' median recovery time $\tau$, limited to
+$[0.01,5]$\,s. A slow element with $\tau\gg D$ reaches only a small
+fraction of its equilibrium extension during the catch.
+
+\textbf{Recovering the gauge share.}
+Write $r=P/W$, where $W=80g$, and use $W/K_{r1}=B+\rho d(1+A+B)$
+from page~12. At the bottom the instantaneous strain is $A r^{1/p}$.
+Adding $z(D)$ and equating the total to $(1+d)(1+A+B)-1$ gives
+\[
+   d-E=A(r^{1/p}-1-d+E)+B(Rr-1-d+E),\qquad E=Rr\rho d .
+\]
+The gauge equation gives $A=2A_{1/2}u$ and $B=2B_{1/2}(1-u)$, so this
+is a linear equation for $u$. If its slope is zero, use $u=0.5$.
+Limit the starting share to $[0.02,0.98]$. During a simulated drop,
+softening starts at the actual $2W$ crossing and the force and extension
+can reach their maxima at different times.
+
+\begin{center}
+  \input{plots/quarter-sine-seed.tex}
+\end{center}
+{\small\textbf{Figure 14.} Blue circles show the quarter-sine starting
+shares. Black squares show the final Appendix~D catalogue fits. Each
+rope uses defaults from the other three. Rope~4 starts with too large
+an instantaneous share, whereas ropes~1--3 start with too small a share.}\par
+
+\textbf{Trace the calculation.}
+\texttt{quarter\_sine\_seed} in \path{crates/fall-core/src/ratings/seed.rs}
+returns the starting share and time. The script
+\path{docs/physics/plots/quarter_sine_seed.py} calls the Python reference
+before any correction and writes the four starting points checked by Rust.

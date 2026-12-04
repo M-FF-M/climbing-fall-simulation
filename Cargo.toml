@@ -1,3 +1,3 @@
 [workspace]
-members = ["crates/fall-core"]
+members = ["crates/fall-core", "crates/fall-wasm"]
 resolver = "3"

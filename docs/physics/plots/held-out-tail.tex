@@ -1,0 +1,36 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.01, -0.01) rectangle (5.51, 2.71);
+    \draw[black,line width=0.7pt] (0.688, 0.435) -- (0.688, 1.614);
+  \end{scope}
+  \node[regular polygon,regular polygon sides=4,fill=black,minimum width=4.5pt,inner sep=0pt] at (0.688, 0.435) {};
+  \node[circle,fill=sectionblue,minimum width=5pt,inner sep=0pt] at (0.688, 1.614) {};
+  \begin{scope}
+    \clip (-0.01, -0.01) rectangle (5.51, 2.71);
+    \draw[black,line width=0.7pt] (2.062, 0.604) -- (2.062, 2.273);
+  \end{scope}
+  \node[regular polygon,regular polygon sides=4,fill=black,minimum width=4.5pt,inner sep=0pt] at (2.062, 0.604) {};
+  \node[circle,fill=sectionblue,minimum width=5pt,inner sep=0pt] at (2.062, 2.273) {};
+  \begin{scope}
+    \clip (-0.01, -0.01) rectangle (5.51, 2.71);
+    \draw[black,line width=0.7pt] (3.438, 0.38) -- (3.438, 2.468);
+  \end{scope}
+  \node[regular polygon,regular polygon sides=4,fill=black,minimum width=4.5pt,inner sep=0pt] at (3.438, 0.380) {};
+  \node[circle,fill=sectionblue,minimum width=5pt,inner sep=0pt] at (3.438, 2.468) {};
+  \begin{scope}
+    \clip (-0.01, -0.01) rectangle (5.51, 2.71);
+    \draw[black,line width=0.7pt] (4.812, 0.284) -- (4.812, 0.18);
+  \end{scope}
+  \node[regular polygon,regular polygon sides=4,fill=black,minimum width=4.5pt,inner sep=0pt] at (4.812, 0.284) {};
+  \node[circle,fill=sectionblue,minimum width=5pt,inner sep=0pt] at (4.812, 0.180) {};
+  \draw[->] (-0.20, 0.00) -- (5.90, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 3.10);
+  \draw (0.69, 0.10) -- (0.69, -0.10) node[below] {$1$};
+  \draw (2.06, 0.10) -- (2.06, -0.10) node[below] {$2$};
+  \draw (3.44, 0.10) -- (3.44, -0.10) node[below] {$3$};
+  \draw (4.81, 0.10) -- (4.81, -0.10) node[below] {$4$};
+  \draw (0.10, 0.00) -- (-0.10, 0.00) node[left=0.05cm] {$0$};
+  \draw (0.10, 0.87) -- (-0.10, 0.87) node[left] {$2$};
+  \draw (0.10, 1.74) -- (-0.10, 1.74) node[left] {$4$};
+  \draw (0.10, 2.61) -- (-0.10, 2.61) node[left] {$6$};
+\end{tikzpicture}

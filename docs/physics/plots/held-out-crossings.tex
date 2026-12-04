@@ -1,0 +1,37 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.01, -0.01) rectangle (5.51, 2.71);
+    \draw[black,line width=0.7pt] (0.688, 2.393) -- (0.688, 2.135);
+  \end{scope}
+  \node[regular polygon,regular polygon sides=4,fill=black,minimum width=4.5pt,inner sep=0pt] at (0.688, 2.393) {};
+  \node[circle,fill=sectionblue,minimum width=5pt,inner sep=0pt] at (0.688, 2.135) {};
+  \begin{scope}
+    \clip (-0.01, -0.01) rectangle (5.51, 2.71);
+    \draw[black,line width=0.7pt] (2.062, 1.826) -- (2.062, 2.01);
+  \end{scope}
+  \node[regular polygon,regular polygon sides=4,fill=black,minimum width=4.5pt,inner sep=0pt] at (2.062, 1.826) {};
+  \node[circle,fill=sectionblue,minimum width=5pt,inner sep=0pt] at (2.062, 2.010) {};
+  \begin{scope}
+    \clip (-0.01, -0.01) rectangle (5.51, 2.71);
+    \draw[black,line width=0.7pt] (3.438, 1.799) -- (3.438, 1.917);
+  \end{scope}
+  \node[regular polygon,regular polygon sides=4,fill=black,minimum width=4.5pt,inner sep=0pt] at (3.438, 1.799) {};
+  \node[circle,fill=sectionblue,minimum width=5pt,inner sep=0pt] at (3.438, 1.917) {};
+  \begin{scope}
+    \clip (-0.01, -0.01) rectangle (5.51, 2.71);
+    \draw[black,line width=0.7pt] (4.812, 1.486) -- (4.812, 1.281);
+  \end{scope}
+  \node[regular polygon,regular polygon sides=4,fill=black,minimum width=4.5pt,inner sep=0pt] at (4.812, 1.486) {};
+  \node[circle,fill=sectionblue,minimum width=5pt,inner sep=0pt] at (4.812, 1.281) {};
+  \draw[->] (-0.20, 0.00) -- (5.90, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 3.10);
+  \draw (0.69, 0.10) -- (0.69, -0.10) node[below] {$1$};
+  \draw (2.06, 0.10) -- (2.06, -0.10) node[below] {$2$};
+  \draw (3.44, 0.10) -- (3.44, -0.10) node[below] {$3$};
+  \draw (4.81, 0.10) -- (4.81, -0.10) node[below] {$4$};
+  \draw (0.10, 0.00) -- (-0.10, 0.00) node[left=0.05cm] {$0$};
+  \draw (0.10, 0.65) -- (-0.10, 0.65) node[left] {$20$};
+  \draw (0.10, 1.30) -- (-0.10, 1.30) node[left] {$40$};
+  \draw (0.10, 1.95) -- (-0.10, 1.95) node[left] {$60$};
+  \draw (0.10, 2.60) -- (-0.10, 2.60) node[left] {$80$};
+\end{tikzpicture}

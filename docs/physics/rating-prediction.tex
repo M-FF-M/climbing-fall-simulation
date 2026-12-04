@@ -1,0 +1,54 @@
+% !TEX root = physics.tex
+\section*{Predicting the three ratings of a trial rope}
+For a given material, the two gauge readings follow from equilibrium on
+the recovered branch. At load $F$ the total strain is
+$\epsilon_F=(F/K)^{1/p}+F/K_{r0}$. Let $W=80g$, $L_0=2.60$\,m and
+$L_F=L_0(1+\epsilon_F)$. The static rating is $s=L_W/L_{W/16}-1$,
+where $W/16$ is the 5\,kg load. To obtain the dynamic rating, simulate
+the first arrest from engagement in the 80\,kg rig. Let $\epsilon_*$ be
+the total strain at the first bottom. Depth $H$ is positive downwards
+below the orifice. With the fixed leg $a=0.30$\,m the IFT gauges give
+\[
+ H_0=L_W-a,\quad H_{\max}=L_0(1+\epsilon_*)-a,\qquad
+ d=\frac{H_{\max}-H_0}{H_0+a}=\frac{\epsilon_*-\epsilon_W}{1+\epsilon_W}.
+\]
+
+\textbf{Two separate maxima.}
+Read force and strain every 1\,ms for up to 450\,ms. The first decrease
+in sampled strain brackets the bottom. Find the largest tension through
+that sample. Refine each maximum on its own three samples by locating the
+vertex of a parabola. A maximum at the edge of its window has insufficient
+samples. Following the reference fitter, this replay sets $b=0$ so the
+first sample after the bottom uses the common loading law. The ordinary
+fall simulation uses its fitted shortening mobility.
+
+\begin{center}
+  \input{plots/rating-prediction.tex}
+\end{center}
+{\small\textbf{Figure 15.} Rust replay of the archived IFT rope~3 rating fit
+with 50\,$\mu$s steps. Solid blue shows force and dashed orange shows travel
+from engagement, each divided by its own maximum. The force peaks at
+148.78\,ms and the mass reaches its first bottom at 166.87\,ms.}\par
+
+\begin{center}\small
+\begin{tabular}{lrrrrr}
+& $P$ (kN) & $d$ (\%) & $s$ (\%) & $H_0$ (m) & $H_{\max}$ (m) \\
+\hline
+IFT rope 3        & 8.35    & 32.03    & 6.00 & 2.504   & 3.402   \\
+Appendix D model  & 8.35000 & 32.03000 & 6.00 & 2.47419 & 3.36276 \\
+Rust 100\,$\mu$s  & 8.35007 & 32.03298 & 6.00 & 2.47419 & 3.36284 \\
+Rust 50\,$\mu$s   & 8.35004 & 32.03149 & 6.00 & 2.47419 & 3.36280
+\end{tabular}
+\end{center}
+The two measured depths give $d=32.02568\%$ before catalogue rounding.
+The model hangs about 30\,mm shallower and bottoms about 39\,mm shallower.
+These offsets largely cancel in the ratio. Halving the step changes $P$
+by 0.0358\,N, $d$ by 0.00149 percentage points and $H_{\max}$ by 0.0413\,mm.
+For this comparison allow twice each change plus the fine run's vertex
+correction relative to the sampled maximum. Rounded up, the allowances
+are 0.10\,N, 0.0031 percentage points and 0.09\,mm, respectively.
+
+The method \texttt{predict\_ratings} on \texttt{TrialMaterial} evaluates
+these quantities in \path{crates/fall-core/src/ratings/prediction.rs}.
+The script \path{docs/physics/plots/rating_prediction.py} reproduces the
+figure, tabulated values and numerical checks.

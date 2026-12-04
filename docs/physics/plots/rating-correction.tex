@@ -1,0 +1,26 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (8.02, 2.62);
+    \draw[sectionblue,line width=1.2pt] (0, 0.681) -- (0.635, 0.796) -- (1.27, 0.9) -- (1.905, 0.995) -- (2.54, 1.08) -- (3.175, 1.156) -- (3.81, 1.222) -- (4.444, 1.279) -- (5.079, 1.328) -- (5.714, 1.368) -- (6.349, 1.4) -- (6.984, 1.424) -- (7.619, 1.44);
+  \end{scope}
+  \node[circle,fill=black,minimum width=4pt,inner sep=0pt] at (0.000, 0.680) {};
+  \node[circle,fill=black,minimum width=4pt,inner sep=0pt] at (7.619, 1.439) {};
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (8.02, 2.62);
+    \draw[tumOrange,line width=1.2pt,dashed] (0, 0.213) -- (1.905, 0.65) -- (3.81, 1.1) -- (6.349, 1.717) -- (7.619, 2.03);
+  \end{scope}
+  \node[circle,fill=black,minimum width=4pt,inner sep=0pt] at (0.000, 0.215) {};
+  \node[circle,fill=black,minimum width=4pt,inner sep=0pt] at (7.619, 2.032) {};
+  \draw[->] (-0.20, 2.60) -- (8.40, 2.60);
+  \draw[->] (0.00, -0.20) -- (0.00, 3.00);
+  \draw (1.90, 2.50) -- (1.90, 2.70) node[above] {$0.25$};
+  \draw (3.81, 2.50) -- (3.81, 2.70) node[above] {$0.5$};
+  \draw (5.71, 2.50) -- (5.71, 2.70) node[above] {$0.75$};
+  \draw (7.62, 2.50) -- (7.62, 2.70) node[above] {$1$};
+  \draw (0.10, 0.16) -- (-0.10, 0.16) node[left] {$-3$};
+  \draw (0.10, 0.98) -- (-0.10, 0.98) node[left] {$-2$};
+  \draw (0.10, 1.79) -- (-0.10, 1.79) node[left] {$-1$};
+  \draw (0.10, 2.60) -- (-0.10, 2.60) node[left=0.05cm] {$0$};
+  \node[right] at (8.40, 2.60) {Step fraction};
+  \node[above] at (0.00, 3.00) {Scaled error};
+\end{tikzpicture}

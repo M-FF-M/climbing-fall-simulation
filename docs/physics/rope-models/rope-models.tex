@@ -1,0 +1,462 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=21mm,top=21mm,bottom=22mm]{geometry}
+\usepackage{lmodern,microtype,amsmath,amssymb,booktabs,tabularx,graphicx,tikz}
+\usetikzlibrary{decorations.pathmorphing}
+\usepackage{caption,fancyhdr}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={How a climbing rope catches and releases a falling mass},
+  pdfsubject={Rope laws fitted to four IFT Stuttgart first drops, rebounds and catalogue ratings}}
+\captionsetup{font=small,labelfont=bf,justification=raggedright,singlelinecheck=false,hypcap=false}
+\pagestyle{fancy}\fancyhf{}
+\fancyfoot[L]{\small Rope mechanics \enspace/\enspace IFT Stuttgart drop 4}
+\fancyfoot[R]{\small\thepage}\renewcommand{\headrulewidth}{0pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}
+\setlength{\emergencystretch}{1.2em}
+\newcommand{\pos}[1]{\left[#1\right]_+}
+\newcommand{\modelplot}[3]{\begin{center}\includegraphics[width=#1\linewidth]{figures/#2.pdf}
+  \captionof{figure}{#3}\end{center}}
+\newcommand{\duonet}[4]{\begin{center}%
+  \begin{minipage}[t]{.48\linewidth}\centering\textbf{#1}\par\medskip #2\end{minipage}\hfill
+  \begin{minipage}[t]{.48\linewidth}\centering\textbf{#3}\par\medskip #4\end{minipage}%
+  \end{center}}
+\input{code/schematics.tex}
+\begin{document}
+{\LARGE\bfseries How a climbing rope catches and releases a falling mass\par}
+{\large Constitutive laws compared on four IFT Stuttgart drop tests\par}
+
+The measured rope force peaks about 27\,ms before the weight reaches its lowest
+point. On the way back up, force drops below 0.1\,kN with about 0.43\,m of
+extension still present. These two observations distinguish models which might otherwise
+look equally plausible from a catalogue impact force. The first asks whether
+the rope can shed force while the mass is still moving down. The second asks
+how much extension the rope remembers while the mass rebounds.
+
+We compare a standard linear solid (SLS), a tension-only linear spring in
+series with an ordinary Kelvin--Voigt element, two versions of that series
+network with rate-dependent recovery and impact softening, and a cubic-spring
+model developed for climbing falls. On this specimen the two models with
+rate-dependent recovery follow the first catch and rebound most closely.
+The linear fast spring gives the closer peak. The power-law fast spring gives
+the smaller error over the force pulse and the later height record
+(Section~\ref{sec:fall}).
+
+\section{The experiment and the sign convention}
+Drop 4 is the first fall recorded in the fourth IFT report, for an
+8.9\,mm single rope. An 80\,kg mass falls past an orifice and loads the rope.
+Height $h$ is positive upwards from the orifice. At first engagement set
+$t=0$, $h=h_e$, and measure subsequent travel $x=h_e-h$ downwards. A single
+massless, uniformly strained span of effective unloaded length $L_0$ represents
+the two rope legs in the rig. The model assumes equal tension through the
+orifice and absorbs any knot motion into the effective span. The translation between span extension and
+weight travel is one to one while the mass is below the orifice.
+\[
+  \epsilon=x/L_0,\qquad v=\dot x,\qquad
+  m\dot v=mg-T,\qquad \dot x(0)=9.4491~\mathrm{m/s}.
+\]
+Here $m=80$\,kg, $g=9.80665$\,m/s$^2$, $T$ is the upward rope force in N,
+$x$ and $L_0$ are in m, and time is in s. Use $1\,\mathrm{kN}=1000\,\mathrm{N}$
+for the plots. Strain and internal strains are dimensionless. A negative $x$
+means that the mass has rebounded above its height at engagement. The
+tension-only models allow slack flight. The signed SLS also allows compression.
+\modelplot{.96}{measurement}{IFT measurements on the reconstructed clock. The vertical line marks
+first engagement. The force trace and individual height samples retain their different time resolutions.}
+
+\clearpage
+\section{Two linear networks and the condition for equivalence}
+\duonet{Signed SLS}{\maxwellnetwork}{Plain series}{\seriesnetwork{$K$}{$K_r$}{$\eta_r$}}
+In the left drawing the upper spring and lower Maxwell arm span the same
+endpoints. Their forces add. The spring and dashpot \emph{within} the Maxwell
+arm carry exactly the same force because their shared junction is massless.
+If $q_m$ is the dashpot strain, the arm's spring has strain $\epsilon-q_m$.
+For spring coefficients $K_e,K_m$ in N and viscosity $\eta_m$ in N\,s,
+\begin{align}
+ T &= K_e\epsilon+K_m(\epsilon-q_m), &
+ \eta_m\dot q_m &= K_m(\epsilon-q_m), &
+ \tau_m &= \eta_m/K_m . \label{eq:sls}
+\end{align}
+On imposing and holding a small strain $\epsilon_0$ from rest, the initial
+force is $(K_e+K_m)\epsilon_0$. The Maxwell arm relaxes exponentially on
+the time scale $\tau_m$ (s), leaving $K_e\epsilon_0$. Shortening rapidly can
+drive the axial force negative. This is the signed axial convention of the
+repository's SLS baseline. In a one-dimensional mass test that force pushes
+the mass. A multidimensional segmented rope has other ways to shorten.
+
+In the right drawing the fast spring and the \emph{whole} recovering element
+carry the same tension. The parallel spring and dashpot within that element
+have the same strain $z$ and contribute $K_r z$ and $\eta_r\dot z$ to tension.
+Pavier used this network for climbing falls, with an initial strain offset in his
+calibration~\cite{pavier}. Here a recovered span starts at $z=0$, with a
+tensile fast spring. Write $\pos{a}=\max(a,0)$. Then
+\begin{equation}
+ T=K\pos{\epsilon-z},\qquad \dot z=(T/K_r-z)/\tau,\qquad
+ \tau=\eta_r/K_r .                                      \label{eq:plain}
+\end{equation}
+$K,K_r$ are in N and $\eta_r$ is in N\,s. At fixed external tension the
+delayed strain tends to $T/K_r$ with time constant $\tau$. At fixed total
+strain the taut tension relaxes faster, with time constant $\tau K_r/(K+K_r)$.
+
+With signed springs the two drawings are equivalent throughout a load
+history if started in corresponding states. Matching instantaneous stiffness,
+equilibrium stiffness and relaxation time gives
+\[
+ K=K_e+K_m,\qquad K_r=K_e K/K_m,\qquad \tau=\tau_m K/K_e .
+\]
+With the tensile fast spring in Eq.~\eqref{eq:plain}, equivalence lasts while
+the fast spring carries tension. The comparison below uses the mapped
+coefficients. The drop comparison later fits each convention separately.
+\modelplot{.96}{equivalent}{The two linear networks lie on top of each other during the imposed
+stretch and hold. Rapid shortening reveals the difference between signed and tensile elements.}
+
+\clearpage
+\section{Giving the series network a memory of the catch}
+\duonet{Linear + recovery}{\seriesnetwork{$K,\ p=1$}{$K_r$}{$\eta_{\rm eff}$}}
+       {Rust power law}{\seriesnetwork{$K,\ p=1.25$}{$K_r$}{$\eta_{\rm eff}$}}
+These drawings use the same connections as the plain series network. A
+piece of rope has two state variables, the slow strain $z$ and a flag recording
+whether it has experienced its first strong load. The fast spring carries
+\begin{equation}
+ a=\pos{\epsilon-z},\qquad T=K a^p .                        \label{eq:power}
+\end{equation}
+$K$ (N) is the force scale at unit elastic strain. For $p=1$ it is also
+the constant slope. For $p>1$ the tangent $pKa^{p-1}$ grows with stretch,
+so tension can rise gently at engagement and more steeply later. Changing $p$
+alone leaves both of the following recovery mechanisms in place.
+\begin{align}
+ \dot z&=\frac{M}{\tau}\left(\frac{T}{K_r}-z\right), &
+ M&=\begin{cases}
+ 1+b\max(-\dot\epsilon,0),&\epsilon>z,\\
+ 1,&\epsilon\leq z,
+ \end{cases} &
+ \eta_{\rm eff}&=\frac{K_r\tau}{M}.                    \label{eq:mobility}
+\end{align}
+$M$ is dimensionless, $b$ is in s, and $\tau$ (s) is the free-recovery time.
+A dashpot moves in proportion to \emph{its own} force, here $T-K_r z$.
+Increasing $M$ while a taut rope shortens makes this motion faster. Its
+direction still depends on $T-K_r z$. The condition $\epsilon\le z$ describes
+slack at that instant and can be met while the ends move either way. In slack
+$T=0$, and $z=z_0 e^{-t/\tau}$. Holding a small positive strain below $z_0$
+gives a predictable wait of $\tau\ln(z_0/\epsilon)$ before tension returns.
+
+At the first \emph{upward} crossing of $T_*=1.5691$\,kN, the slow spring
+changes once from $K_{r0}$ to $K_{r1}=rK_{r0}$, $0<r<1$. This threshold of
+twice the test weight is a reference-rig choice. Tension is continuous at the
+switch because $\epsilon$ and $z$ are continuous. Subsequent equilibrium at the
+same load has more slow strain, $T/K_{r1}$. The change represents conditioning
+phenomenologically. The law provides one event per piece and one exponential
+free-recovery scale.
+\modelplot{.96}{recovery}{Both models experience the same stretch to 25\%, hold, release to 2\%,
+and second hold. Tension reappears near 2.9\,s (power) and 3.6\,s (linear).
+The right panel enlarges the small forces after shortening.}
+
+\clearpage
+\section{A climbing-rope model with damping on the return stroke}
+\begin{center}\duffnetwork\end{center}
+Leuthäusser compared a hardening Duffing oscillator with climbing-rope impact
+data~\cite{leuth}. His companion derivation gives the shortening-only damping
+law explicitly in Eq.~6.5~\cite{leuthnotes}. A cubic spring and a viscous
+element span the same endpoints. The applied strain reaches both immediately.
+There is no internal delayed extension. For a tensile rope write
+\begin{align}
+ y&=\pos{\epsilon}, & S&=K_1y+K_3y^3, \nonumber\\
+ F_v&=\max\!\left(c\min(\dot\epsilon,0),-S\right), &
+ T&=S+F_v .                                               \label{eq:duff}
+\end{align}
+$K_1$ and $K_3$ (N) set the low-strain slope and cubic hardening, $c$ (N\,s)
+sets the viscous force during shortening. If the paper's extension law uses
+$k_1$ (N/m), $k_3$ (N/m$^3$) and $c_x=2m\delta$ (N\,s/m), multiply by
+$L_0$, $L_0^3$ and $L_0$ respectively to obtain the strain coefficients here.
+$\delta$ is the oscillator's damping rate in s$^{-1}$.
+
+The lower bound $-S$ on $F_v$ and the positive part of strain are our
+completion for repeated slack flight. The combined force is zero when
+the shortening damper would otherwise overwhelm the spring. During loading
+$F_v=0$. Consequently the first tensile force peak occurs at the first bottom
+for this idealized drop, whatever positive coefficients are chosen. The
+measured force has already fallen appreciably by then. At constant strain
+this model holds its force, whereas a series network can continue to relax.
+These differences can be seen without coupling the models to gravity.
+\modelplot{.98}{imposed}{One prescribed motion for the drop-4 fits, using the Duffing trajectory fit. Strain rises linearly
+to 25\% in 0.15\,s, holds until 0.75\,s, returns to 2\% by 0.90\,s and is held
+until 4.40\,s. The left panel enlarges the first 1.4\,s. The right panel follows
+the whole path. Vertical segments show a force change at the same strain.
+The early slopes and the work done along the two branches differ even for identical endpoint motion.}
+
+The separation of loading and unloading also appears in the experimental
+constitutive work of Bedogni and Manes~\cite{bedogni}. Their measurements
+motivate examining both branches of a force--extension loop. Different rate
+laws can give similar peak loads while returning different amounts of energy
+to the mass.
+
+\clearpage
+\section{Matching two clocks and fitting the same observations}
+\textbf{Aligning force and height.} The load-cell series has a 0.50\,ms sample
+interval. The height frames have an order but lack explicit time stamps. An
+initial parabola fitted to free fall estimates their spacing (14.053\,ms,
+4.1\,mm height RMS). Refine both the offset and spacing in $t_i=t_0+i\Delta t$
+by matching $m(g+\ddot h)$ to raw, tared force around the first two catches.
+Use centred differences over four frames on each side for height and the
+same triangular averaging kernel for the load cell, obtained by integrating
+force twice and differencing. This lets force peak before the lowest height.
+Aligning the two maxima would erase a feature the material must explain.
+
+The resulting frame clock has $t_0=0.01304$\,s and $\Delta t=14.130$\,ms
+on the force recorder, with a 0.303\,kN RMS force mismatch. Three frames
+on each side instead shift the first bottom by 0.62\,ms. For the constitutive
+fits, subtract the 0.02651\,kN pre-fall median and smooth the raw force with
+a symmetric Gaussian of 3\,ms standard deviation. The vendor-filtered peak
+occurs 7.5\,ms later. First engagement on the force recorder is 0.90904\,s.
+Interpolating height there gives $h_e=-2.29276$\,m. Adding the 0.30\,m
+fixed leg gives $L_0=0.30-h_e=2.59276$\,m. The fitted free-fall velocity
+sets the initial mass speed. All material strains start at zero.
+
+\textbf{The static measurement.} The reported 4.70\% elongation refers
+to the 5 and 80\,kg gauge loads on a recovered rope.
+In terms of unloaded-reference equilibrium strains, this gives
+\[
+ s=\frac{1+\epsilon_{80}}{1+\epsilon_5}-1,\qquad
+ W=80g,\quad q=5/80 .
+\]
+For a series network, let $A=(W/K)^{1/p}$ and $B=W/K_{r0}$ be the two
+strains at 80\,kg. At 5\,kg they are $q^{1/p}A$ and $qB$. If $u$ is the
+fraction of the gauge-length increment assigned to the fast spring,
+\[
+ A=\frac{us}{1-(1+s)q^{1/p}},\qquad B=\frac{(1-u)s}{1-(1+s)q},
+ \qquad K=W/A^p,\quad K_{r0}=W/B .
+\]
+For a signed SLS with equilibrium stiffness $K_e$ the predicted rating is
+$s=W(1-q)/(K_e+qW)$.
+For the cubic law choose the 80\,kg cubic force fraction $\alpha$, solve
+$(1-\alpha)y+\alpha y^3=q$ for $y=\epsilon_5/\epsilon_{80}$, then obtain
+$\epsilon_{80}=s/[1-(1+s)y]$, $K_1=(1-\alpha)W/\epsilon_{80}$ and
+$K_3=\alpha W/\epsilon_{80}^3$. All forces in these formulas use the units of $W$.
+
+\textbf{Dynamic objective.} From engagement to the observed first rebound apex
+(0.6442\,s), minimize
+\[
+ J=\frac1{129}\sum_i\left(\frac{T_i-T_i^{\rm obs}}{0.25\ {\rm kN}}\right)^2+
+   \frac1{46}\sum_j\left(\frac{x_j-x_j^{\rm obs}}{0.025\ {\rm m}}\right)^2 .
+\]
+Force uses a 5\,ms grid and height the original frames. For SLS and plain
+series, fit all three coefficients. In addition to $J$, drive the material
+with the measured strain and score its tensile force on each branch.
+Add the squared loading and unloading RMS errors (each scaled by
+0.25\,kN, measured force at least 0.1\,kN) and a squared static residual
+scaled by two percentage points. These weights are fitting choices.
+The branch calculation uses 1\,ms strain interpolation. A loading regression
+and four other starts seed the dynamic fit. All plotted falls then run freely.
+The two recovery laws retain their exact static rating and four free coefficients.
+Neither the reported 8.33\,kN impact force nor its 27.09\% dynamic elongation
+is a separate residual. The latter uses the preloaded hanging depth,
+giving $(3.181-2.439)/(2.439+0.300)=27.09\%$. The measured
+travel from engagement to the bottom is $3.181-2.293=0.888$\,m. Later
+observations test the trajectory after fitting, on the same specimen and
+the clock inferred above.
+
+\clearpage
+\section{IFT drop 4 from engagement through settling}\label{sec:fall}
+\modelplot{.93}{drop-4}{Black shows IFT data, with dots at the measured height frames.
+Shading marks the fitted first excursion. Negative travel is displayed at zero
+in the loops. The Duffing coefficients fit the free trajectory with static
+elongation free. SLS and plain series use a soft
+static constraint. The two recovery laws impose the rating.
+Force ends at 2.14\,s and height at 4.19\,s.\label{fig:first-drop-four}}
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+ & Peak 1 & Time 1 & Peak 2 & $x$ at bottom & \multicolumn{2}{c}{RMS error}\\
+ & kN & ms & kN & m & first force (kN) & later height (mm)\\ \midrule
+Measured          & 8.274 & 122.5 & 2.918 & .888 & --- & ---\\
+Signed SLS        & 7.196 & 100.4 & 1.189 & 0.868 & 1.021 & 304\\
+Plain series      & 7.553 & 103.3 & 2.428 & 0.864 & 0.755 & 219\\
+Linear + recovery & 8.253 & 125.9 & 3.131 & .900 &  .244 &  84\\
+Rust power law    & 8.513 & 117.2 & 3.038 & .908 &  .195 &  67\\
+Duffing           & 9.310 & 148.0 & 2.488 & .923 & .448 & 363\\ \bottomrule
+\end{tabular}
+\end{center}
+The first-force error covers the active pulse through 0.304\,s. Later-height
+error uses every frame after the observed apex. Linear + recovery matches the
+first peak within 0.021\,kN and the early heights to 5.2\,mm RMS, compared
+with 0.239\,kN and 8.5\,mm for the power law. Both predict the first apex
+within 5\,mm of the observed $-2.150$\,m. Their second force peaks arrive at
+1.080 and 1.082\,s respectively, about 40\,ms before the measured 1.120\,s.
+Both predict a higher final hanging position than the observed $-2.756$\,m.
+The shortening-only trajectory fit overshoots the peak by 1.04\,kN.
+Its later height error is 363\,mm, against 67\,mm for Rust.
+Appendix~\ref{app:duffing} compares the two Duffing fitting methods. Appendix~\ref{app:two} fits both catches.
+Section~8 quantifies the change in first-loop shape across all four specimens.
+
+\clearpage
+\section{Where the fall energy goes}
+Work done \emph{on} the rope is $W_{\rm rope}=\int T\,dx=L_0\int T\,d\epsilon$.
+In SI this is in J, and kN times m gives kJ. With recoverable energy $U$
+and cumulative irreversible loss $D$, the material balance is
+$W_{\rm rope}=\Delta U+D$. The mass loses kinetic energy on the catch
+while gravity continues doing work, giving
+$W_{\rm rope}=(m/2)(v_0^2-v^2)+mgx$. Each model supplies a different partition.
+\begin{align*}
+ \text{SLS}\quad U/L_0 &= \tfrac12 K_e\epsilon^2+\tfrac12 K_m(\epsilon-q_m)^2,
+   & \dot D/L_0 &= \eta_m\dot q_m^2,\\
+ \text{Series}\quad U/L_0 &= K a^{p+1}/(p+1)+\tfrac12 K_r z^2,
+   & \dot D/L_0 &= \eta_{\rm eff}\dot z^2,\\
+ \text{Duffing}\quad U/L_0 &= \tfrac12 K_1y^2+\tfrac14 K_3y^4,
+   & \dot D/L_0 &= F_v\dot\epsilon .
+\end{align*}
+Use $\eta_{\rm eff}=\eta_r$ for the plain series model. The series expression
+follows by differentiating $U$ on either branch. The power left after elastic
+storage is $L_0(T-K_rz)\dot z$. A switch also adds
+$L_0(K_{r0}-K_{r1})z_*^2/2$ to $D$, where $z_*$ is strain in the slow branch
+at the crossing. This loss is less than 0.004\,J for either fit because the
+crossing comes early. A softer slow spring matters chiefly through the
+subsequent motion. In the Duffing law $F_v$ and $\dot\epsilon$ have the same
+sign whenever the damper acts, including when total force is limited to zero.
+\modelplot{.96}{energy}{Energy histories for the same five fits as Section~\ref{sec:fall}.
+The Duffing spring stores all the work done on the rope up to the first bottom.
+By then Rust has dissipated 2.070\,kJ.
+A stretched internal spring in a series network can continue to dissipate
+energy during external slack.}
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+First excursion (kJ) & Work in to bottom & Returned to apex & $U$ at apex & $D$ at apex\\ \midrule
+Measured          &4.066& .755& --- & ---\\
+Signed SLS        &4.252& .667& .011&3.575\\
+Plain series      &4.249& .805& .079&3.365\\
+Linear + recovery &4.278& .821& .135&3.322\\
+Rust power law    &4.283& .828& .137&3.318\\
+Duffing           &4.295& .837& .000&3.458\\ \bottomrule
+\end{tabular}
+\end{center}
+Integrals follow each trajectory to its own turning points. The observed mass
+receives back 18.6\% of the loading work. The remaining 3.311\,kJ is the sum
+of losses and any energy still stored. The load cell and height alone cannot
+separate them. The measured 4.066\,kJ loading work is 4.7\% below the ideal
+4.268\,kJ inferred from mass motion. Clock, effective geometry and rig losses
+limit the precision of this comparison. Emri et al.\ discuss experimentally
+distinguishing stored, retrieved and dissipated energy in rope impacts~\cite{emri}.
+
+\clearpage
+\section{Fitted coefficients and their names in Rust}
+For force versus \emph{strain}, every spring coefficient below is in kN.
+For force versus \emph{extension} in m, the coefficient of $x^p$ would be
+$K/L_0^p$. To use the strain-form coefficients in Rust, multiply the tabulated
+forces and stiffnesses by 1000. Each row is an independent fit. The three
+series models use the same coefficient definitions.
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrrr@{}}\toprule
+Series model & $K$ (kN)& $p$ & $K_{r0}$ (kN)& $K_{r1}$ (kN)&$\tau$ (s)&$b$ (s)&$u$\\ \midrule
+Plain series      &40.927&1   &11.241&11.241&0.3737&0    &.215\\
+Linear + recovery &31.029&1   &31.372& 6.579&1.3857&6.124&.503\\
+Rust power law    &48.386&1.25&51.499& 6.942&0.9990&2.479&.697\\ \bottomrule
+\end{tabular}
+\end{center}
+For the SLS, $K_e=12.973$\,kN, $K_m=33.082$\,kN and $\tau_m=0.04616$\,s
+give $\eta_m=1.527$\,kN\,s. The Duffing trajectory fit used in Sections~4, 6 and 7 gives
+$(K_1,K_3,c)=(26.158,0,3.968)$ in kN, kN and kN\,s. Fitting the
+first loading branch separately gives $(26.003,0,3.942)$.
+For the series laws $u$ describes how the \emph{static gauge increment} is
+shared. It does not specify the energy fraction stored in the fast spring
+during a fall. The fitted static elongations are 5.65\% for SLS and
+8.29\% for plain series. These are
+numerical best fits within the search bounds, with no claim of uniqueness.
+
+\textbf{First-loop shape.} Compare forces at 100 equally spaced positive
+extensions shared by the measurement and both free simulations on each branch.
+Averaged over the four ropes, loading/unloading RMS errors fall from
+1.30/1.06 to 0.87/0.84\,kN for signed SLS and from 1.77/0.98 to
+0.85/0.42\,kN for plain series. Both branches improve on every specimen.
+Timing errors remain. On drop 2 the signed SLS trajectory score $J$ rises
+from 27.21 to 29.69.
+
+\textbf{Code map.} The files below are relative to \path{crates/fall-core/src/}.
+Parameters belong to the material. The internal state belongs to each piece
+of rope, so pieces with identical coefficients can have different tensions.
+The numerical energy diagnostic for the series and Duffing laws is in the
+report's \path{code/materials.py}.
+
+{\small\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}\toprule
+Symbol and unit & Field, argument or expression in Rust\\ \midrule
+$K$ (N), $p$ (1) & \path{power_law.rs}, \path{PowerLawRope.force_scale_n} and \path{exponent}.\\
+$\epsilon$, $a$ (1), $T$ (N) & \path{power_law.rs}, \path{tension_n(strain, state)} and \path{elastic_tension_n(elastic_strain)}. Positive part taken in the latter.\\
+$z$ (1), switched flag & \path{power_law.rs}, \path{PowerLawState.retarded_strain} and \path{softened}.\\
+$K_{r0},K_{r1}$ (N), $r$ (1) & \path{power_law/retardation.rs}, \path{stiffness_n} and constructor argument \path{softened_stiffness_n}. The ratio $r=K_{r1}/K_{r0}$ is a fit coordinate.\\
+$\tau,b$ (s), $\dot\epsilon$ (s$^{-1}$) & \path{power_law/retardation.rs}, \path{time_s}, \path{shortening_factor_s} and \path{strain_rate_per_s}. \path{taut_time_s(rate)} returns $\tau/M$. Hence $\eta_{\rm eff}=K_r\tau/M$ (N\,s) is derived.\\
+$T_*$ (N) & \path{power_law/softening.rs}, \path{ImpactSoftening.threshold_n}, with \path{before} and \path{after} holding the two branch materials.\\
+$s,u,A,B$ (1) & \path{ratings.rs}, \path{static_elongation}, \path{static_coefficients(power, share)}, \path{instant_strain_80kg}, \path{retarded_strain_80kg}.\\
+$L_0$ (m), $m$ (kg), $g$ (m/s$^2$) & \path{drop_rig.rs}, \path{rest_length_m}, \path{MASS_KG}, \path{GRAVITY_M_S2}. \path{DropSample} exposes \path{strain}, \path{tension_n}, \path{height_m} and upward-positive \path{velocity_m_s}.\\
+$K_e,K_m$ (N), $\tau_m$ (s), $q_m$ (1) & \path{sls.rs}, \path{equilibrium_stiffness_n}, \path{maxwell_stiffness_n}, \path{relaxation_time_s}, \path{dashpot_strain}.\\ \bottomrule
+\end{tabularx}}
+
+\textbf{Reproducing the figures.} The raw record is
+\path{measurements/4_Report_EN892_Einfachseil_d8,9mm.csv}. The companion
+\path{docs/physics/rope-models/README.md} gives the commands to refit all
+the laws, redraw the plots and repeat the native comparison. Full-precision
+coefficients, residuals and energy balances accompany the report as CSV files.
+
+\clearpage
+\section{What the comparison establishes}
+On this drop, the largest improvement comes when the linear, tension-only
+network gains both shortening-dependent mobility and a change of retarded
+stiffness after impact. First-pulse force RMS drops from 0.755 to 0.244\,kN,
+and later-height RMS from 219 to 84\,mm. Because these two changes entered
+together, their individual contributions are unresolved by this comparison.
+Keeping both mechanisms and setting $p=1.25$ reduces those errors further to
+0.195\,kN and 67\,mm. A linear fast spring remains a credible simpler choice
+for matching the first peak and first rebound on this rope.
+
+The post-impact equilibrium illustrates a limit of both fits. With constant
+hanging force $W$, the series model predicts
+$h_\infty=h_e-L_0[(W/K)^{1/p}+W/K_{r1}]$. It predicts about $-2.67$\,m
+(linear) or $-2.68$\,m (power), while the last twenty measured frames have
+median $-2.756$\,m. This offset persists even after oscillations die away.
+The earlier repository fits used that final hanging position when choosing a
+slow stiffness. Here it is an outcome of fitting the early excursion and the
+initial static rating. The exponent 1.25 was selected in earlier work on the
+four IFT specimens, including this rope. A different drop with a different
+impact speed or a measured rest-and-reload cycle would test how well these
+parameters transfer. The literature also documents effects of moisture and
+specimen condition during dynamic tests. In the wet-rope tests of Nikonov
+et al., greater peak force accompanied lower dissipated energy~\cite{moisture,szust}.
+
+\textbf{Numerical cross-check.} The fits solve the continuous equations with
+adaptive LSODA, splitting at the upward threshold event. Rust uses a
+velocity-first mass step, exact slack recovery at held strain and a
+backward-Euler solve while taut. We ran the two fitted materials in the
+existing native example at its own $L_0=2.60$\,m and matched initial speed
+in Python. Over 1.65\,s, sampled every millisecond, halving the Rust step
+from 100 to 50\,$\mu$s reduces maximum force discrepancies from 29.8 to
+14.8\,N (linear) and from 16.1 to 8.0\,N (power). Maximum height discrepancies
+at the finer step are 0.98 and 0.84\,mm. This checks the implementation
+separately from the experimental agreement. Independent integration of
+work and dissipation closes the drop energy balances within 0.076\,J for
+all five trajectories in Figure~6.
+
+\begingroup\small
+\begin{thebibliography}{9}\setlength{\itemsep}{2pt}
+\bibitem{pavier} M. Pavier (1998). Experimental and theoretical simulations of climbing falls.
+\emph{Sports Engineering} 1, 79--91. \href{https://doi.org/10.1046/j.1460-2687.1999.00010.x}{Publisher article}.
+\bibitem{bedogni} V. Bedogni and A. Manes (2011). A constitutive equation for the behaviour of a mountaineering rope under stretching during a climber's fall.
+\emph{Procedia Engineering} 10, 3353--3358. \href{https://doi.org/10.1016/j.proeng.2011.04.553}{Publisher article}.
+\bibitem{leuth} U. Leuthäusser (2017). The physics of a climbing rope under a heavy dynamic load.
+\emph{Proc. IMechE, Part P: Journal of Sports Engineering and Technology} 231, 125--135. \href{https://doi.org/10.1177/1754337116651184}{Publisher article}.
+\bibitem{leuthnotes} U. Leuthäusser (2015). The physics of a climbing rope, §6, pp.~14--16.
+\href{https://www.sigmadewe.com/fileadmin/user_upload/pdf-Dateien/SEILPHYSIK.pdf}{Author's companion manuscript and oscillator equation}.
+\bibitem{emri} I. Emri, A. Nikonov, B. Zupančič and U. Florjančič (2008).
+Time-dependent behavior of ropes under impact loading: a dynamic analysis.
+\emph{Sports Technology} 1, 208--219. \href{https://doi.org/10.1002/jst.62}{Publisher article}.
+\bibitem{moisture} A. Nikonov, I. Saprunov, B. Zupančič and I. Emri (2011).
+Influence of moisture on functional properties of climbing ropes.
+\emph{International Journal of Impact Engineering} 38, 900--909. \href{https://doi.org/10.1016/j.ijimpeng.2011.06.003}{Publisher article}.
+\bibitem{szust} A. Szust, Z. Banas and A. Zak (2017). Experimental evaluation of climbing ropes under dynamic load.
+\emph{Materials Today: Proceedings} 4, 5963--5968. \href{https://doi.org/10.1016/j.matpr.2017.06.078}{Publisher article}.
+\bibitem{spoerri} M. Spörri (2014). Numerical simulation of a climber's fall.
+\emph{Sports Engineering} 17, 61--72. \href{https://doi.org/10.1007/s12283-013-0128-9}{Publisher article}.
+\end{thebibliography}\endgroup
+\clearpage
+\appendix
+\input{other-drops.tex}
+\input{catalogue.tex}
+\input{duffing.tex}
+\input{two-catches.tex}
+\input{history-methods.tex}
+\end{document}

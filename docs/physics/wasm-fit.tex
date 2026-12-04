@@ -1,0 +1,51 @@
+% !TEX root = physics.tex
+\section*{Fitting the same ratings on native Rust and WebAssembly}
+Give each build just the manufacturer's three numbers. Both invoke
+\path{ratings::fit_single_rope} with calibration \texttt{ift-two-catch-v1}.
+The previous page compared trajectories for known material coefficients.
+Here each build must find its own coefficients using repeated 80\,kg drops.
+This tests whether small numerical differences change the material or the
+choice of fit returned by the bounded search.
+
+The table gives the catalogue input above the reconstructed ratings for
+each case. The signed residual is the reconstruction minus the input.
+An elongation residual of one percentage point means, for example, that
+a rope labelled 32\% is predicted to reach 33\%.
+
+\begin{center}
+\begin{tabular}{llrrr}
+Fit status & & Impact (kN) & Dynamic (\%) & Static (\%)\\
+\hline
+\texttt{Matched}      & Input & 8.000 & 32.000 & 7.000\\
+                       & Wasm  & 8.000 & 32.000 & 7.000\\[3pt]
+\texttt{DynamicMatch} & Input & 8.350 & 32.000 & 2.000\\
+                       & Wasm  & 8.350 & 32.000 & 3.860\\[3pt]
+\texttt{Approximate}  & Input & 9.000 & 40.000 & 6.000\\
+                       & Wasm  & 8.797 & 34.963 & 5.391\\
+\end{tabular}
+\end{center}
+
+For the first rope the six coefficients and all three reconstructed
+ratings agreed exactly across the two builds. For the second, both
+matched the two dynamic ratings and returned a static residual of
+$+1.860$ percentage points. For the third, even the best finite fit
+found in the search fell short of the requested dynamic elongation by
+5.037 percentage points. Both builds flagged the latter two inputs as
+outside the individual rating ranges of the four IFT ropes.
+
+Across the three fits, the largest absolute differences between the two
+builds were about $5.12\times10^{-10}$\,kN for impact force,
+$2.06\times10^{-9}$ percentage points for dynamic elongation and
+$6.55\times10^{-10}$ percentage points for static elongation.
+The largest relative difference in any of the six coefficients was
+$1.53\times10^{-10}$, in the approximate case. Thus the substantial
+shortfall for that rope was reproduced on both targets.
+
+\textbf{Reproduce the check.}
+Run \texttt{node}\ \path{crates/fall-wasm/check-fit.mjs}. It runs both
+fitters, compares status and calibration version, and checks each signed
+residual against the reconstructed rating and original input. The Wasm
+entry point is in \path{crates/fall-wasm/src/ratings.rs}.
+\path{crates/fall-wasm/ratings.mjs} copies the results into named fields
+so a later fit can reuse the Wasm buffer while the caller retains both
+materials.

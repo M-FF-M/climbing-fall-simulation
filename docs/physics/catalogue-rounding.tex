@@ -1,0 +1,52 @@
+% !TEX root = physics.tex
+\section*{How much difference can the last printed digit make?}
+Consider a synthetic single rope labelled \textbf{8.0\,kN impact force,
+32\% dynamic elongation and 7.0\% static elongation}. All three values
+lie inside the individual IFT calibration ranges. We pass the three numbers
+to \path{ratings::fit_single_rope}. It uses the defaults pooled from all
+four IFT ropes (\texttt{ift-two-catch-v1}).
+
+The nominal material has $p=1.25$, $K=29.847$\,kN,
+$K_{r0}=33.405$\,kN, $K_{r1}=4.720$\,kN, $\tau=2.223$\,s and $b=6.594$\,s.
+Its signed residuals (prediction minus input) are $-0.000443$\,N for
+impact force, $-0.00000292$ percentage points for dynamic elongation and
+zero for static elongation. On the 80\,kg rig the first bottom lies
+3.399\,m below the orifice, the first rebound apex lies 2.159\,m below it,
+and the second peak is 3.173\,kN.
+
+Assume rounding to the nearest 0.1\,kN, one percentage point and
+0.1 percentage points, respectively. For each rating use its printed
+value and both limiting half-step values. Refit all $3^3=27$ combinations
+and replay the fall with each returned material. The table gives the
+largest minus smallest value among the sampled fits for each group.
+
+\begin{center}\small
+\begin{tabular}{lrrrrr}
+Input varied & $\tau$ (s) & $b$ (s) & Bottom depth (cm) & Apex height (cm) & Second peak (kN)\\
+\hline
+\input{plots/catalogue-rounding-table.tex}
+\end{tabular}
+\end{center}
+For this rope, rounding the dynamic elongation alone produces a 2.86\,cm
+span in first-bottom depth. Rounding the impact force alone has a smaller
+effect on that depth and a larger effect on the second force peak.
+Across the grid $\tau$ ranges from 1.944 to 2.585\,s and $b$ from 5.294
+to 8.279\,s. All 27 materials pass all three rating checks.
+
+\begin{center}
+\input{plots/catalogue-rounding.tex}
+\end{center}
+{\small\textbf{Figure 24.} Predicted height relative to the nominal
+trajectory at the same time since engagement. The grey band spans the
+27 samples at each instant. Solid blue raises dynamic elongation by
+0.5 percentage points, dashed orange raises impact force by 0.05\,kN,
+and dotted black raises static elongation by 0.05 percentage points.
+Each line varies just that one input. All replays use one 2.60\,m active span,
+50\,$\mu$s steps and instantaneous output every 1\,ms. The band describes
+rounding sensitivity for this label, rig and calibration.}\par
+
+Changing the dynamic rating and restoring it in the same process gave
+bit-identical material coefficients. A fresh process also reproduced the
+nominal fit and all 4,501 exported samples through 4.5\,s.
+Run \path{docs/physics/plots/catalogue_rounding.py} to regenerate the figure,
+table and full-precision \path{plots/catalogue-rounding.csv}.

@@ -1,0 +1,63 @@
+% !TEX root = physics.tex
+\section*{Returning a material when the ratings disagree}
+The native function \texttt{ratings::fit\_single\_rope} takes the impact
+force in kN and the two elongations in percent. It returns a material
+that the simulation can use directly, its reconstructed ratings and their
+signed errors (prediction minus input). The calibration version
+\texttt{ift-two-catch-v1} identifies the pooled defaults.
+
+A \texttt{Matched} material passes both dynamic tolerances on page~18 and
+has an absolute static error of at most 0.0001 percentage points (pp).
+\texttt{DynamicMatch} reports a larger remaining static error. When the
+bounded searches find no dynamic match, \texttt{Approximate} returns the
+finite trial with the smallest observed value of
+\[
+ E=\sqrt{\left(\frac{P-P_{\rm rated}}{100\,\mathrm{N}}\right)^2+
+          \left(\frac{d-d_{\rm rated}}{0.01}\right)^2}.
+\]
+One unit on either axis represents 0.1\,kN or one percentage point.
+Static elongation affects the material and both predictions. Its signed
+residual is reported separately.
+
+At each time cap, keep the best replay from the fixed-gauge and fixed-time
+searches. If these miss the dynamic pair, probe intermediate recovery
+times and the lower time bound. At each time refit the share and gauge.
+Around the best time, try doubling and halving $\tau$, then halve the
+logarithmic spacing after unsuccessful rounds. A new dynamic match can
+resume the static refinement on page~18. A replay samples peaks every
+1\,ms for 0.45\,s and accepts peaks bracketed by adjacent samples. Near the end of that window the
+integration step can affect whether a peak is bracketed.
+
+\begin{center}\small
+\begin{tabular}{lrrrrrr}
+& \multicolumn{3}{c}{Catalogue inputs} & \multicolumn{3}{c}{Signed Rust residuals}\\
+Status & $P$ (kN) & $d$ (\%) & $s$ (\%) &
+  $\Delta P$ (kN) & $\Delta d$ (pp) & $\Delta s$ (pp)\\
+\hline
+Matched      & 8.35 & 32 & 8.5 & 0.000 & 0.000 & 0.000\\
+DynamicMatch & 8.35 & 32 & 2.0 & 0.000 & 0.000 & $+1.860$\\
+Approximate  & 9.00 & 40 & 6.0 & $-0.203$ & $-5.037$ & $-0.609$\\
+Approximate  & 4.00 &  8 & 6.0 & $+0.325$ & $+2.972$ & $+34.000$
+\end{tabular}
+\end{center}
+These synthetic inputs exercise different outcomes. For the last two,
+an independent three-variable SciPy fit agreed within 0.0002\,kN and
+0.002\,pp of the Rust dynamic predictions. The last fit reached the
+40\% trial-gauge bound at $\tau=0.875$\,s.
+
+\begin{center}
+  \input{plots/catalogue-fit.tex}
+\end{center}
+{\small\textbf{Figure 20.} For the 9.00\,kN case, hold $u=0.995$ and
+$\tau=15$\,s at their fitted values and vary the trial gauge below 6\%.
+Dashed orange and dotted black are the absolute scaled force and dynamic
+elongation errors from adaptive Python replays. Solid blue is $E$.
+The dot is the returned Rust fit, at 5.391\% static elongation.}\par
+
+The result flags an input when any rating falls outside the observed
+range for that quantity across the four IFT ropes, even if the fit succeeds.
+
+\texttt{NumericallyInconclusive} means the search yielded no usable replay.
+\texttt{InvalidInput} identifies an inadmissible field.
+The interface is in \path{crates/fall-core/src/ratings/catalogue.rs}.
+Run \path{docs/physics/plots/catalogue_fit.py} to reproduce the comparison.

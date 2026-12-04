@@ -1,0 +1,59 @@
+% !TEX root = physics.tex
+\section*{Matching the fall ratings with a free static elongation}
+With static elongation fixed at 8.50\%, the synthetic rope on page~16
+fell short of both its 8.35\,kN peak and its 32.00\% dynamic elongation.
+How much agreement can we recover by allowing the static gauge to move?
+Keep all three catalogue inputs for comparison. At each prescribed
+recovery time $\tau$, vary the instantaneous share $u$
+of the gauge equation and the trial gauge elongation
+$s_\ast=(L_{80}-L_5)/L_5$. All elongations in the equations are fractions.
+
+On the initial branch, $A$ and $B$ are the extensions per unit unloaded
+length in the fast and slow springs under the 80\,kg load $W$. Write
+$q=5/80$, $p$ for the power-law exponent and $\rho$ for the calibrated
+softening fraction. The gauge split on page~10 and the softening law give
+\[
+ A=\frac{u s_\ast}{1-(1+s_\ast)q^{1/p}},\qquad
+ B=\frac{(1-u)s_\ast}{1-(1+s_\ast)q},\qquad
+ K_{\mathrm r,1}=\frac{W}{B+\rho\,d_{\rm rated}(1+A+B)} .
+\]
+Changing $s_\ast$ changes both spring stiffnesses and the hanging length
+$L_{80}=L_0(1+A+B)$ used to measure dynamic elongation. The catalogue
+dynamic rating $d_{\rm rated}$ still supplies the softening estimate.
+
+Start each search at the share from the exact-static fit and the rated
+static elongation, clipped to the trial range if needed. With
+$0.005\le u\le0.995$ and $0.001\le s_\ast\le0.40$, the bounded solver
+on page~15 seeks $P=P_{\rm rated}$ and $d=d_{\rm rated}$. It uses the two
+scaled residuals and matching threshold on page~16. The reported static
+error is $100(s_{\rm predicted}-s_{\rm rated})$ in percentage points (pp).
+
+\begin{center}\small
+\begin{tabular}{lrrrrr}
+Rust trial & $\tau$ (s) & $u$ & $P$ (kN) & $d$ (\%) & $s$ (\%)\\
+\hline
+Catalogue target & & & 8.3500 & 32.0000 & 8.5000\\
+Fixed static & 5.0 & 0.62975 & 8.3157 & 31.4837 & 8.5000\\
+Free static & 0.1 & 0.99500 & 3.7921 & 57.2405 & 0.1000\\
+Free static & 1.0 & 0.99500 & 8.2631 & 30.1561 & 3.0848\\
+Free static & 5.0 & 0.66570 & 8.3500 & 32.0000 & 8.0183
+\end{tabular}
+\end{center}
+At 0.1\,s and 1\,s both solvers reach the upper share bound. At 5\,s
+Rust matches both dynamic ratings in 13 additional evaluations with
+50\,$\mu$s steps and 1\,ms samples. Its static error is $-0.48173$\,pp.
+The independent adaptive Python fit gives 8.01701\% static at the same
+dynamic ratings. Other recovery times can give different static errors.
+
+\begin{center}
+  \input{plots/fixed-time-trials.tex}
+\end{center}
+{\small\textbf{Figure 18.} At $\tau=5$\,s the two Rust endpoints (dots)
+span the move from the fixed static gauge to the dynamic match. Between
+them, $u$ and $s_\ast$ are interpolated linearly and each material is
+replayed in Python. Solid blue shows the force shortfall in units of
+100\,N. Dashed orange shows the dynamic elongation shortfall in pp.}\par
+
+\texttt{fixed\_time\_trials} is in \path{crates/fall-core/src/ratings/fixed_time.rs}.
+The script \path{docs/physics/plots/fixed_time_trials.py} reproduces the
+figure and the Rust and Python results.

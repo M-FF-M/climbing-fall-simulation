@@ -1,0 +1,48 @@
+\clearpage
+\fancyfoot[L]{\small Rope mechanics \enspace/\enspace Fitting measurement histories}
+\section{How the measurement histories enter a fit}\label{app:history-methods}
+Each specimen supplies one release with several catches. A curve can be drawn
+to the final camera frame even when only the first catch determined its
+coefficients. The comparisons below use three different fitting windows.
+
+\textbf{Force and height over one or two catches.} Section~5 reconstructs
+the camera clock and identifies engagement. Start one free simulation at the
+observed engagement height and incident speed, and carry the material state
+continuously through each rebound. Sections~6--7 and Appendices A--C fit
+through the first rebound apex. Appendix~\ref{app:two} repeats the fit
+through the second apex. Compare force every 5\,ms and height at each camera
+frame. Each channel ends at its own last observation. Minimize the sum of
+the two mean squared errors, scaling force by 0.25\,kN and height by
+0.025\,m. This keeps the more frequent force samples from outweighing height.
+
+The recovery laws impose static elongation, fix the exponent and switch
+threshold, and fit the stiffness split, recovery time, softening ratio and
+shortening coefficient. Signed SLS and plain series also replay the
+measured strain path and score loading and unloading separately, with a
+soft static residual. For Duffing, the loading fit first regresses the two
+nonnegative spring coefficients on measured descent strain and then fits
+viscosity. The trajectory fit varies all three together. The reported fits
+use bounded least squares with multiple starts. The two-catch search
+includes the one-catch solution among its starts. Later heights in these
+comparisons test how the fitted law continues the same fall.
+
+\textbf{Through the last recorded samples.} The separate whole-record
+fit in \path{measurements/drop_fit/models.py} uses the earlier power-law
+spring with shortening-dependent recovery and a single retarded stiffness.
+It fits each rope's complete post-engagement force and height records.
+The first-excursion estimate provides a starting point and the exponent
+is fixed at 1.25. Both stiffnesses, the recovery time and the shortening
+coefficient vary independently. The final hanging position influences
+these estimates through the measured heights.
+
+Split force at the end of the first pulse and height at the first rebound
+apex. Each of the four resulting blocks contributes one mean squared error
+on the scales above. Add one squared force residual for each of the first
+two peaks. For the second peak, take the maximum within 0.18\,s either side
+of the measured second bottom. Select the lower-cost fit from two starts
+in log-coordinates. This gives the first catch, later motion and short
+force peaks weight even on records with a long quiet tail. The coefficients
+in \path{measurements/drop_fit/whole-record.csv} describe an in-sample
+replay. Appendix~\ref{app:catalogue} instead transfers defaults from the
+other ropes' Appendix~\ref{app:two} fits, leaving the target's waveform
+available to test the prediction.

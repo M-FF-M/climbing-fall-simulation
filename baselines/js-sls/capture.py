@@ -12,7 +12,7 @@ from ratings import ratings
 
 HERE = Path(__file__).resolve().parent
 CASES = ("uiaa-fall", "uiaa-hanging", "static-elongation", "default-fall",
-         "staggered", "staggered-frictionless", "free-ends")
+         "staggered", "staggered-frictionless", "free-ends", "tabletop", "tabletop-random")
 
 
 def capture(case):
@@ -21,7 +21,10 @@ def capture(case):
     with tempfile.TemporaryDirectory(dir=HERE, prefix=".capture-") as work:
         work = Path(work).resolve()
         assert work.parent == HERE
-        script = "static.cjs" if case == "static-elongation" else "capture.cjs"
+        if case.startswith("tabletop"):
+            script = "tabletop.cjs"
+        else:
+            script = "static.cjs" if case == "static-elongation" else "capture.cjs"
         subprocess.run(["node", str(HERE / script), case, str(work)], check=True)
         run = json.loads((work / "run.json").read_text())
         if case == "static-elongation":

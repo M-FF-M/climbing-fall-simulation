@@ -1,0 +1,80 @@
+% The quantities and units are those in the drop-4 table in Section 6.
+\newcommand{\dropscores}[1]{%
+  \begin{center}\small
+  \begin{tabular}{@{}lrrrrrr@{}}\toprule
+   & Peak 1 & Time 1 & Peak 2 & $x$ at bottom & \multicolumn{2}{c}{RMS error}\\
+   & kN & ms & kN & m & first force (kN) & later height (mm)\\ \midrule
+  #1\bottomrule
+  \end{tabular}
+  \end{center}}
+
+\fancyfoot[L]{\small Rope mechanics \enspace/\enspace IFT Stuttgart drop 1}
+\section{IFT drop 1 \texorpdfstring{---}{--} the largest extension}\label{sec:drop-one}
+\modelplot{.94}{drop-1}{First fall on the 9.2\,mm single rope. All curves use
+the shaded first excursion to 0.747\,s. The static-constrained fits use 8.70\%.
+Black shows the measurements. Force ends at 3.56\,s and height at 4.18\,s.}
+\dropscores{
+Measured          & 7.167 & 174.5 & 2.468 & 1.281 & ---   & ---\\
+Signed SLS        & 5.646 & 146.1 & 1.157 & 1.226 & 1.030 & 418\\
+Plain series      & 5.731 & 143.4 & 1.740 & 1.211 & 0.961 & 349\\
+Linear + recovery & 6.967 & 199.6 & 2.871 & 1.289 &  .227 &  51\\
+Rust power law    & 7.021 & 179.4 & 2.784 & 1.298 &  .150 &  91\\
+Duffing           & 7.329 & 203.0 & 1.203 & 1.297 & .157 & 560\\}
+The first catch extends this rope by 1.281\,m, nearly 40\,cm farther than
+drop~4, at a lower peak force. The force peaks 25\,ms before the bottom.
+The power law reproduces that interval (24\,ms). The linear model with
+recovery puts the two events only 5\,ms apart, although its bottom and
+first rebound apex are both within 9\,mm of the measurements. The two
+models overpredict the second peak by 0.32 and 0.40\,kN, respectively.
+For later height the linear model gives the smallest error, 51\,mm RMS.
+Shortening-only Duffing nearly ties Rust on first-pulse error (.157 versus
+.150\,kN). Its second peak is only 1.20\,kN against 2.47\,kN measured.
+
+\clearpage
+\fancyfoot[L]{\small Rope mechanics \enspace/\enspace IFT Stuttgart drop 2}
+\section{IFT drop 2 \texorpdfstring{---}{--} a peak close to the bottom}\label{sec:drop-two}
+\modelplot{.96}{drop-2}{First fall on the 8.7\,mm single rope, with 6.70\%
+static elongation. The shaded fit interval ends at the measured apex at
+0.750\,s. The force recorder covers the second catch through 1.64\,s.
+The height frames continue to 4.15\,s.}
+\dropscores{
+Measured          & 8.103 & 161.3 & 2.949 & 1.103 & ---   & ---\\
+Signed SLS        & 6.160 & 128.0 & 1.360 & 1.057 & 1.249 & 376\\
+Plain series      & 6.520 & 128.1 & 2.339 & 1.039 & 0.990 & 269\\
+Linear + recovery & 7.787 & 174.2 & 3.519 & 1.105 &  .237 &  61\\
+Rust power law    & 7.913 & 158.4 & 3.383 & 1.116 &  .177 &  71\\
+Duffing           & 8.241 & 176.5 & 2.398 & 1.114 & .170 & 429\\}
+Only about 10\,ms separate the measured first force peak from the bottom,
+compared with 27\,ms on drop~4. The Duffing trajectory fit gives the
+smallest first-pulse force error (.170\,kN versus .177\,kN for Rust).
+Its peak is 15\,ms late and its later height error reaches 429\,mm.
+The power law places the peak within 3\,ms. The linear model with recovery predicts
+the maximum extension within 2\,mm and has a slight advantage in later
+height (61 versus 71\,mm RMS). Both models make the second catch too
+strong, by 0.57\,kN for linear and 0.43\,kN for power. The linear fit
+reaches the common upper bound of 60\,s on the shortening factor $b$.
+
+\clearpage
+\fancyfoot[L]{\small Rope mechanics \enspace/\enspace IFT Stuttgart drop 3}
+\section{IFT drop 3 \texorpdfstring{---}{--} first-catch accuracy and later height}\label{sec:drop-three}
+\modelplot{.96}{drop-3}{First fall on the 9.8\,mm single rope, with 6.00\%
+static elongation. The fit ends at the measured apex at 0.730\,s. The load
+cell records the second peak but stops during that rebound at 1.46\,s.
+Later motion can be checked against the height frames through 3.69\,s.}
+\dropscores{
+Measured          & 8.374 & 155.0 & 3.051 & 1.118 & ---   & ---\\
+Signed SLS        & 6.182 & 129.9 & 1.383 & 1.057 & 1.360 & 373\\
+Plain series      & 6.506 & 128.8 & 2.373 & 1.037 & 1.114 & 263\\
+Linear + recovery & 7.762 & 174.5 & 3.560 & 1.102 &  .332 &  80\\
+Rust power law    & 8.152 & 164.8 & 3.567 & 1.122 &  .142 & 114\\
+Duffing           & 8.539 & 176.0 & 2.428 & 1.122 & .173 & 407\\}
+The power law gives its clearest improvement over linear + recovery on the
+first catch here. It more than halves the force error (0.332 to 0.142\,kN RMS)
+and halves the early height error (11.4 to 5.7\,mm RMS). The advantage
+does not carry through the second catch. Both predict about 3.56\,kN against
+3.05\,kN measured, with their peaks 38--43\,ms late. As on drops~1 and~2,
+linear + recovery follows the later heights more closely, here by 34\,mm
+RMS. Across all four specimens Rust and the Duffing trajectory fit give
+similar early height errors (7.3 and 7.1\,mm on average). Rust gives lower
+first-pulse force error on three ropes and much lower later height error on
+all four (86 versus 440\,mm averaged across specimens).

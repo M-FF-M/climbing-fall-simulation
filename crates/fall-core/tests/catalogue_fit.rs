@@ -1,0 +1,178 @@
+use fall_core::ratings::{
+    CalibrationDefaults, CatalogueFit, CatalogueFitError, CatalogueFitStatus, RatingError,
+    SingleRopeRatings, fit_single_rope,
+};
+
+const DEFAULTS: CalibrationDefaults = CalibrationDefaults::IFT_TWO_CATCH_V1;
+
+#[test]
+fn editing_then_restoring_catalogue_ratings_reproduces_the_material() {
+    let fit = || fit_single_rope(8.0, 32.0, 7.0).unwrap();
+    let material_bits = |f: &CatalogueFit| {
+        let m = &f.material;
+        [
+            m.exponent,
+            m.initial.force_scale_n,
+            m.initial.retarded_stiffness_n,
+            m.initial.instant_strain_80kg,
+            m.initial.retarded_strain_80kg,
+            m.softened_stiffness_n,
+            m.recovery_time_s,
+            m.shortening_factor_s,
+        ]
+        .map(f64::to_bits)
+    };
+    let first = fit();
+    let edited = fit_single_rope(8.0, 32.5, 7.0).unwrap();
+    assert_ne!(material_bits(&first), material_bits(&edited));
+    let restored = fit();
+    assert_eq!(material_bits(&first), material_bits(&restored));
+    assert_eq!(restored.status, CatalogueFitStatus::Matched);
+    let target = SingleRopeRatings::from_catalogue(8.0, 32.0, 7.0).unwrap();
+    verify_returned_material(&restored, &target);
+}
+
+fn verify_returned_material(fit: &CatalogueFit, target: &SingleRopeRatings) {
+    let m = &fit.material;
+    let p = m.predict_ratings(20).unwrap();
+    assert_eq!(fit.prediction.impact_force_n, p.impact_force_n);
+    assert_eq!(fit.prediction.dynamic_elongation, p.dynamic_elongation);
+    assert_eq!(fit.prediction.static_elongation, p.static_elongation);
+    assert_eq!(
+        fit.residuals.impact_force_n,
+        p.impact_force_n - target.impact_force_n()
+    );
+    assert_eq!(
+        fit.residuals.dynamic_elongation,
+        p.dynamic_elongation - target.dynamic_elongation()
+    );
+    assert_eq!(
+        fit.residuals.static_elongation,
+        p.static_elongation - target.static_elongation()
+    );
+    assert_eq!(
+        m.shortening_factor_s,
+        DEFAULTS.shortening_factor_s(m.recovery_time_s)
+    );
+    assert_eq!(fit.calibration_version, DEFAULTS.version);
+}
+
+#[test]
+fn returned_coefficients_reproduce_all_signed_errors_across_fit_modes() {
+    for (peak, dynamic, gauge, status, outside) in [
+        (8.35, 32.0, 8.5, CatalogueFitStatus::Matched, false),
+        (8.35, 32.0, 2.0, CatalogueFitStatus::DynamicMatch, true),
+        (9.0, 40.0, 6.0, CatalogueFitStatus::Approximate, true),
+    ] {
+        let target = SingleRopeRatings::from_catalogue(peak, dynamic, gauge).unwrap();
+        let fit = fit_single_rope(peak, dynamic, gauge).unwrap();
+        verify_returned_material(&fit, &target);
+        assert_eq!(fit.status, status);
+        assert_eq!(fit.outside_ift_rating_ranges, outside);
+        if status == CatalogueFitStatus::Approximate {
+            // Independent, three-coordinate SciPy fit to the same scaled errors.
+            assert!((fit.prediction.impact_force_n - 8797.06).abs() < 0.4);
+            assert!((100.0 * fit.prediction.dynamic_elongation - 34.96154).abs() < 0.004);
+            assert!((100.0 * fit.prediction.static_elongation - 5.39113).abs() < 0.003);
+        } else {
+            assert!(fit.residuals.impact_force_n.abs() < 0.001);
+            assert!(fit.residuals.dynamic_elongation.abs() < 1e-7);
+            assert_eq!(
+                fit.residuals.static_elongation.abs() <= 1e-6,
+                status == CatalogueFitStatus::Matched
+            );
+        }
+    }
+}
+
+#[test]
+fn an_interior_time_improves_the_dynamic_pair_over_the_reference_starts() {
+    let target = SingleRopeRatings::from_catalogue(4.0, 8.0, 6.0).unwrap();
+    let fit = fit_single_rope(4.0, 8.0, 6.0).unwrap();
+    verify_returned_material(&fit, &target);
+    assert_eq!(fit.status, CatalogueFitStatus::Approximate);
+    assert!((fit.material.recovery_time_s - 0.87456).abs() < 0.002);
+    let norm = |p: fall_core::ratings::PredictedRatings| {
+        ((p.impact_force_n - 4000.0) / 100.0).hypot((p.dynamic_elongation - 0.08) / 0.01)
+    };
+    let exact = target.fit_exact_static(&DEFAULTS, 20, 270).unwrap().trial;
+    let final_error = norm(fit.prediction);
+    assert!(final_error < norm(exact.prediction));
+    for cap in [5.0, 15.0] {
+        for start in target
+            .fixed_time_trials(&DEFAULTS, exact.share, cap, 20, 270)
+            .into_iter()
+            .flatten()
+        {
+            assert!(final_error < norm(start.trial.prediction));
+        }
+    }
+}
+
+#[test]
+fn invalid_input_and_a_missing_finite_replay_are_distinct() {
+    for (peak, dynamic, gauge, field) in [
+        (f64::NAN, 32.0, 6.0, RatingError::ImpactForce),
+        (8.35, 41.0, 6.0, RatingError::DynamicElongation),
+        (8.35, 32.0, 11.0, RatingError::StaticElongation),
+    ] {
+        assert_eq!(
+            fit_single_rope(peak, dynamic, gauge).unwrap_err(),
+            CatalogueFitError::InvalidInput(field)
+        );
+    }
+    // This positive dynamic rating passes input validation. The softening
+    // increment rounds away in every candidate material on this grid.
+    assert_eq!(
+        fit_single_rope(8.35, 1e-250, 6.0).unwrap_err(),
+        CatalogueFitError::NumericallyInconclusive
+    );
+    let target = SingleRopeRatings::from_catalogue(8.35, 32.0, 6.0).unwrap();
+    for (steps, allowance) in [(0, 270), (20, 0)] {
+        assert_eq!(
+            target
+                .fit_with_defaults(&DEFAULTS, steps, allowance)
+                .unwrap_err(),
+            CatalogueFitError::NumericallyInconclusive
+        );
+    }
+}
+
+#[test]
+fn explicit_defaults_keep_their_own_version() {
+    let target = SingleRopeRatings::from_catalogue(8.35, 32.0, 6.0).unwrap();
+    let defaults = CalibrationDefaults {
+        version: "validation fixture",
+        ..DEFAULTS
+    };
+    assert_eq!(
+        target
+            .fit_with_defaults(&defaults, 20, 270)
+            .unwrap()
+            .calibration_version,
+        defaults.version
+    );
+}
+
+#[test]
+fn finite_limited_trials_are_returned_and_a_recovered_dynamic_match_has_priority() {
+    let target = SingleRopeRatings::from_catalogue(6.0, 5.0, 6.0).unwrap();
+    let limited = target.fit_with_defaults(&DEFAULTS, 20, 1).unwrap();
+    assert_eq!(limited.status, CatalogueFitStatus::Approximate);
+    verify_returned_material(&limited, &target);
+    let exact = target.fit_exact_static(&DEFAULTS, 20, 270).unwrap();
+    for cap in [5.0, 15.0] {
+        assert!(
+            target
+                .fixed_time_trials(&DEFAULTS, exact.trial.share, cap, 20, 270)
+                .into_iter()
+                .flatten()
+                .all(|f| f.stop != fall_core::ratings::FitStop::Matched)
+        );
+    }
+    let recovered = fit_single_rope(6.0, 5.0, 6.0).unwrap();
+    assert_eq!(recovered.status, CatalogueFitStatus::DynamicMatch);
+    verify_returned_material(&recovered, &target);
+    assert!(recovered.residuals.impact_force_n.abs() < 0.001);
+    assert!(recovered.residuals.dynamic_elongation.abs() < 1e-7);
+}

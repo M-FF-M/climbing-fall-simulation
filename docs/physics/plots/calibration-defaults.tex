@@ -1,0 +1,22 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (10.02, 3.02);
+    \draw[sectionblue,line width=1.2pt] (0, 0) -- (3.752, 0) -- (9.767, 2.78);
+  \end{scope}
+  \node[circle,fill=black,minimum width=4pt,inner sep=0pt] at (9.181, 2.317) {};
+  \node[circle,fill=black,minimum width=4pt,inner sep=0pt] at (6.816, 1.212) {};
+  \node[circle,fill=black,minimum width=4pt,inner sep=0pt] at (8.718, 2.598) {};
+  \node[circle,fill=black,minimum width=4pt,inner sep=0pt] at (5.432, 0.867) {};
+  \draw[->] (-0.20, 0.00) -- (10.40, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 3.40);
+  \draw (2.33, 0.10) -- (2.33, -0.10) node[below] {$0.5$};
+  \draw (4.65, 0.10) -- (4.65, -0.10) node[below] {$1$};
+  \draw (6.98, 0.10) -- (6.98, -0.10) node[below] {$1.5$};
+  \draw (9.30, 0.10) -- (9.30, -0.10) node[below] {$2$};
+  \draw (0.10, 0.00) -- (-0.10, 0.00) node[left=0.05cm] {$0$};
+  \draw (0.10, 0.92) -- (-0.10, 0.92) node[left] {$2$};
+  \draw (0.10, 1.85) -- (-0.10, 1.85) node[left] {$4$};
+  \draw (0.10, 2.77) -- (-0.10, 2.77) node[left] {$6$};
+  \node[right] at (10.40, 0.00) {$\tau$ (s)};
+  \node[above] at (0.00, 3.40) {$b$ (s)};
+\end{tikzpicture}

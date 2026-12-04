@@ -1,0 +1,61 @@
+% !TEX root = physics.tex
+\section*{Fitting the first catch at fixed static elongation}
+How much can the two dynamic ratings tell us once the measured static
+elongation fixes the gauge equation? For each trial share $u$, the
+equilibrium calculation on page~10 sets both spring stiffnesses. The fitter
+can then vary $u$ and the recovery time $\tau$ while preserving
+$(L_{80}-L_5)/L_5$. Every trial replays the first catch and measures the
+peak tension $P$ and dynamic elongation $d$ as on page~14.
+
+Start at the quarter-sine estimate and repeat the correction on page~15,
+reusing the accepted replay. Appendix D uses $10^{-3}$ in scaled units
+to decide whether to try another start, then checks $10^{-5}$ before
+accepting the fit at the exact static rating. Rust uses the tighter check
+directly. A match requires $|P-P_{\rm rated}|<0.001\,\mathrm{N}$ and
+$|d-d_{\rm rated}|<10^{-7}$ (0.00001 percentage points). These tolerances
+describe agreement on the chosen time grid. Experimental uncertainty and
+integration error can exceed either threshold.
+
+If a start stalls or uses its allowance, try $(u,\tau)=(0.2,0.07\,\mathrm{s})$
+and then $(0.65,0.55\,\mathrm{s})$. Rust allows up to 90 trial evaluations
+per start, subject to a caller-supplied total. Each attempted evaluation
+counts, including sensitivity probes, shortened steps and failed trials.
+SciPy's per-start limit excludes numerical derivative probes.
+If the search ends without a match, Rust returns the finite trial with
+the smallest $\sqrt{r_1^2+r_2^2}$ seen across all starts, where
+$r_1=(P-P_{\rm rated})/(100\,\mathrm{N})$ and $r_2=(d-d_{\rm rated})/0.01$.
+It reports whether it matched, spent the total allowance or exhausted the
+starts. A search with no finite trial returns no fit.
+
+\begin{center}
+  \input{plots/exact-static-fit.tex}
+\end{center}
+{\small\textbf{Figure 17.} Each point shows the larger absolute scaled error
+returned for IFT rope~3 at the indicated evaluation budget. The dashed line
+marks the final matching threshold. Evaluation 1 is the quarter-sine estimate.
+The sixteenth evaluation passes the looser check and the nineteenth passes
+the final one.}\par
+
+\begin{center}\small
+\begin{tabular}{lrrrrr}
+& $u$ & $\tau$ (s) & $P$ (kN) & $d$ (\%) & $s$ (\%)\\
+\hline
+IFT rope 3, rated  & & & 8.35000 & 32.03000 & 6.00\\
+Rust               & 0.76760 & 2.48790 & 8.35000 & 32.03000 & 6.00\\
+Python             & 0.76767 & 2.48857 & 8.35000 & 32.03000 & 6.00\\[2pt]
+Synthetic, target  & & & 8.35000 & 32.00000 & 8.50\\
+Rust               & 0.62975 & 5.00000 & 8.31568 & 31.48374 & 8.50\\
+Python             & 0.62975 & 5.00000 & 8.31559 & 31.48238 & 8.50
+\end{tabular}
+\end{center}
+IFT rope~3 uses defaults trained on ropes 1, 2 and 4. The synthetic triple
+uses the all-four defaults. Both solvers reach the 5\,s upper bound for
+that triple, with the predicted dynamic elongation about 0.52 percentage
+points short. Rust used all three starts and 237 evaluations. The Rust
+replay uses 50\,$\mu$s steps, while the independent Python fit integrates
+adaptively. Both sample every 1\,ms.
+
+The method \texttt{fit\_exact\_static} is in
+\path{crates/fall-core/src/ratings/exact_static.rs}.\par
+Run \path{docs/physics/plots/exact_static_fit.py} to reproduce the figure,
+table values and per-budget CSV.

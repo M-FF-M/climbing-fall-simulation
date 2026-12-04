@@ -1,0 +1,63 @@
+% !TEX root = physics.tex
+\section*{Choosing the closest static elongation after matching the fall}
+The stiffness share $u$, recovery time $\tau$ and trial gauge elongation
+$s_\ast$ give three adjustable coordinates. The first catch supplies two
+constraints. Several materials can therefore predict the same impact force
+$P$ and dynamic elongation $d$. The static rating picks a point from this
+family. With the 5\,kg and 80\,kg equilibrium lengths of the replayed
+material, the fitting problem is
+\[
+ \min\ \left| (L_{80}-L_5)/L_5-s_{\rm rated}\right|,
+ \qquad P=P_{\rm rated},\quad d=d_{\rm rated}.
+\]
+Rust admits a material when the absolute force error is below 0.001\,N
+and the absolute dynamic elongation error is below 0.00001 percentage
+points. These numerical tolerances apply to the simulated first catch.
+
+Appendix D of the rope-model report solves the constrained problem with
+SciPy's sequential quadratic programming method. Rust uses the gauge
+equation to attempt the target $s_\ast$ directly. From each starting
+material that already matches both dynamic ratings, hold the new gauge
+fixed and adjust $u$ and $\log(\tau/1\,\mathrm{s})$ to recover the match.
+If the correction fails, try the gauge halfway between the retained
+match and the failed trial. Continue from each success until the target is
+reached or the interval is at most $10^{-8}$ in fractional strain.
+Each failed solve narrows the search from that start. Other starting
+materials can reach a different branch.
+
+First allow $0.01\le\tau\le5$\,s. If the best static error exceeds
+$10^{-6}$ in strain (0.0001 percentage points), widen the upper bound to
+15\,s, carrying forward the best material as a candidate and a starting
+point. Rust also tries the wider range if the first search found no
+dynamic match. All comparisons use the gauge reconstructed from the
+material's two equilibrium lengths.
+
+\begin{center}
+  \input{plots/closest-static.tex}
+\end{center}
+{\small\textbf{Figure 19.} Blue points are Rust materials that match
+8.35\,kN and 32.00\% dynamic elongation at prescribed recovery times.
+The orange line is the synthetic 8.50\% static rating. Black dots are
+the report fitter's selections with the 5\,s and 15\,s caps.}\par
+
+\begin{center}\small
+\begin{tabular}{rrrrr}
+Rated $s$ (\%) & Rust $s$, 5\,s cap (\%) & Rust $s$, 15\,s cap (\%) &
+Rust $\tau$ (s), final & Python $s$, final (\%)\\
+\hline
+8.50  & 8.01828 & 8.50000 & 6.36585  & 8.50000\\
+2.00  & 3.86017 & 3.86017 & 1.43321  & 3.86090\\
+10.00 & 8.01828 & 9.60748 & 15.00000 & 9.60594
+\end{tabular}
+\end{center}
+The 8.50\% case reaches its target inside the wider interval. Halving
+the Rust substep from 50 to 25\,$\mu$s moves $\tau$ from 6.36585 to
+6.36820\,s, closer to the adaptive Python value of 6.37056\,s.
+The 2.00\% case is limited by the upper share bound ($u\simeq0.995$).
+For the 10.00\% case the fitted time lies within 5\,$\mu$s of the 15\,s cap.
+All rows use the same dynamic targets and pooled calibration defaults.
+
+\texttt{closest\_static\_fit} is in
+\path{crates/fall-core/src/ratings/closest_static.rs}.\par
+Run \path{docs/physics/plots/closest_static.py} to reproduce the figure,
+both solvers' results and the substep comparison.

@@ -20,7 +20,7 @@ cargo build -p fall-core --target wasm32-unknown-unknown --locked --offline
 cargo tree -p fall-core --target all --edges all --locked --offline
 ```
 
-The Wasm build produces `target/wasm32-unknown-unknown/debug/libfall_core.rlib` for the future browser adapter. Open `index.html` to run the existing JavaScript simulator.
+The core build produces `target/wasm32-unknown-unknown/debug/libfall_core.rlib`. The headless Wasm adapter below links the core into a runnable module. Open `index.html` to run the existing JavaScript simulator.
 
 ### Run the 80 kg reference drop
 
@@ -30,7 +30,27 @@ Run the native example from the repository root. This PowerShell command saves t
 cargo run --quiet --locked --offline -p fall-core --example single_mass_drop | Set-Content -Encoding ascii fall.csv
 ```
 
-The CSV includes the initial conditions and one row per step. Height in metres and velocity in m/s are positive upwards, with zero height at the orifice. Strain is a fraction of unloaded rope length and tension is in newtons. To change the step, duration or fitted coefficients, append arguments after `--` on the Cargo command. Run `cargo run --quiet --offline -p fall-core --example single_mass_drop -- --help` for the units and argument order. [Rig implementation](crates/fall-core/src/drop_rig.rs) · [Comparison with the Python fitter](docs/physics/plots/drop_rig.py)
+The CSV includes the initial conditions and, by default, one row per step. Height in metres and velocity in m/s are positive upwards, with zero height at the orifice. Strain is a fraction of unloaded rope length and tension is in newtons. To change the step, duration, output interval or fitted coefficients, append arguments after `--` on the Cargo command. For example, `--step-us 50 --sample-us 1000` advances the fall every 50 µs and writes one sample per millisecond, including the final state. Run `cargo run --quiet --offline -p fall-core --example single_mass_drop -- --help` for the units and argument order. [Rig implementation](crates/fall-core/src/drop_rig.rs) · [Comparison with the Python fitter](docs/physics/plots/drop_rig.py)
+
+### Compare the native and WebAssembly drops
+
+With Node.js and the pinned Rust toolchain on your path, run this from the repository root.
+
+```sh
+node crates/fall-wasm/check-drop.mjs
+```
+
+The script builds the native example and the standalone `fall_wasm.wasm` offline, instantiates the module in Node and runs the same 80 kg drop on both targets. It reads the saved coefficients for the synthetic 8.0 kN / 32% / 7.0% rope. It compares all five sample fields every millisecond through 4.5 s and prints the largest absolute differences. The module needs no JavaScript packages or host imports. [Wasm entry points](crates/fall-wasm/src/lib.rs) · [Comparison script](crates/fall-wasm/check-drop.mjs) · [Archived material](docs/physics/plots/catalogue-rounding.csv)
+
+### Fit a rope from its three manufacturer ratings in WebAssembly
+
+The headless JavaScript function `fitSingleRope(instance.exports, 8.0, 32, 7.0)` takes impact force in kN followed by dynamic and static elongation in percent. It returns the six material coefficients, reconstructed ratings, signed residuals, fit status, calibration version and a flag for ratings outside the four-rope IFT sample. Invalid input identifies the offending field. A search that produces no usable material returns `NumericallyInconclusive`. [JavaScript function](crates/fall-wasm/ratings.mjs) · [Rust adapter](crates/fall-wasm/src/ratings.rs)
+
+To compare the fit with native Rust for all three successful result types, run this from the repository root.
+
+```sh
+node crates/fall-wasm/check-fit.mjs
+```
 
 ## License
 

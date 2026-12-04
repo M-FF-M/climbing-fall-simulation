@@ -1,0 +1,51 @@
+% !TEX root = physics.tex
+\section*{Does the same drop reproduce in WebAssembly?}
+Take the nominal rope from the rounding experiment on page~24. Compile
+\path{fall-core} for native x64 Windows and for WebAssembly, then supply
+both builds with the same six archived material coefficients. Each starts
+at engagement with an 80\,kg mass, one 2.60\,m active span and fresh material.
+This keeps the initial velocity, strain and softening history equal.
+
+Both builds call \texttt{SingleMassDrop::step} with $\Delta t=50\,\mu$s.
+The native harness writes a CSV row every millisecond. In WebAssembly,
+\path{fall_drop_advance} takes a count of whole steps. A call with zero
+steps reads the initial state, and each subsequent call with 20 steps
+advances the same mass and material history by one millisecond. Both
+samples use the tension at the end of the last accepted step. Forces are
+instantaneous, heights are relative to the orifice and velocity is
+positive upwards.
+
+For each channel $q$, compare paired samples directly on the common grid,
+\[
+ E_q=\max_{0\leq i\leq4500}
+ \big|q_{\rm Wasm}(t_i)-q_{\rm native\,CSV}(t_i)\big|,
+ \qquad t_i=i\times 1\,\mathrm{ms}.
+\]
+This covers the first arrest, rebound, subsequent catches and late motion
+through 4.5\,s. The driver checks both clocks against $t_i$ as well.
+
+\begin{center}
+\begin{tabular}{lrr}
+Quantity & Observed $E_q$ & Acceptance limit \\
+\hline
+Time (s)             & $3.818\times10^{-12}$ & $10^{-10}$ \\
+Height (m)           & $5.014\times10^{-13}$ & $10^{-9}$ \\
+Velocity (m/s)       & $5.119\times10^{-13}$ & $10^{-8}$ \\
+Strain               & $5.005\times10^{-13}$ & $10^{-9}$ \\
+Tension (N)          & $5.102\times10^{-10}$ & $10^{-5}$ \\
+\end{tabular}
+\end{center}
+The native CSV rounds time and force to nine decimal places and the
+other channels to twelve. WebAssembly returns binary double precision.
+The discrepancies in the four mechanical channels are close to half the
+last printed decimal place. These differences measure agreement between
+builds at a fixed step size. Page~9 separately tests the error from
+choosing a finite integration step.
+
+\textbf{Reproduce the check.}
+Run \texttt{node}\ \path{crates/fall-wasm/check-drop.mjs} at the repository root.
+The driver also advances 1,024 steps in one call and again in two calls
+of 512 after restarting. Both paths give identical WebAssembly sample
+values. \path{crates/fall-wasm/src/lib.rs} owns the active drop and the
+five-value sample buffer. All motion and material updates are in
+\path{crates/fall-core/src/drop_rig.rs} and its core dependencies.

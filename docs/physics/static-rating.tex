@@ -1,0 +1,58 @@
+% !TEX root = physics.tex
+\section*{What the static elongation rating tells us}
+The first input to the single-rope fitter is the reported impact force, the
+filtered peak in the first arrest of the 80\,kg mass. The second is dynamic
+elongation, the extra length at the first bottom relative to the 80\,kg
+hanging length. The third is static elongation, the increase in gauge length
+from a 5\,kg load to an 80\,kg load, relative to the 5\,kg reading.
+The catalogue interface takes kN and percent and converts them to N and
+strain fractions. As in the Python fitter, the peak must exceed
+0.784532\,kN, dynamic elongation lies in $(0,40]\%$ and static in $(0,10]\%$.
+
+\textbf{The gauge equation.}
+Approximate the two roughly 60\,s holds by equilibrium on the initial
+material branch. Both springs carry the applied load $F$ and the dashpot
+is stationary. Write $W=80g$ for the heavy load in newtons and $q=5/80$.
+Let $A$ and $B$ be the instantaneous and retarded strains at $W$.
+At load $F$ their sum is $\epsilon(F)=A(F/W)^{1/p}+BF/W$.
+For an unloaded gauge of length $L_0$, the reading is $L_0[1+\epsilon(F)]$.
+Thus the indicated static elongation $s$ satisfies
+\[
+  1+s=\frac{L_{80}}{L_5}
+      =\frac{1+A+B}{1+Aq^{1/p}+Bq}.
+\]
+One rating leaves a choice of two stiffnesses even when $p$ is known.
+Multiplying out gives $A[1-(1+s)q^{1/p}]+B[1-(1+s)q]=s$.
+Assign fractions $u$ and $1-u$ of the right-hand side to the two terms.
+For each trial $0<u<1$ with positive denominators this fixes
+\[
+ A=\frac{us}{1-(1+s)q^{1/p}},\qquad
+ B=\frac{(1-u)s}{1-(1+s)q},\qquad
+ K=\frac{W}{A^p},\qquad K_r=\frac{W}{B}.
+\]
+Strain is dimensionless, so both coefficients are in newtons and can be
+used at any rope length. The dynamic ratings
+will help choose among these trial splits.
+
+\begin{center}
+  \input{plots/static-rating.tex}
+\end{center}
+{\small\textbf{Figure 11.} Equilibrium extension for IFT rope~2 using the
+archived initial stiffnesses. The solid line gives total strain, the
+dashed line the instantaneous spring's contribution and the gap the slow
+element's contribution. Dots mark the modelled 5\,kg and 80\,kg readings.}\par
+
+\textbf{Check against IFT rope 2.}
+Use its triple $(8.10\,\mathrm{kN},33.24\%,6.70\%)$, $p=1.25$ and the
+archived trial share $u=0.760753423$. The equation gives $K=27.763$\,kN
+and $K_r=45.679$\,kN. For a gauge 1\,m long when unloaded, the calculated
+readings are 1.007349\,m and 1.074841\,m. Their ratio gives the reported
+6.70\%. A gauge marked at 1\,m under 5\,kg would therefore read 1.067\,m
+under 80\,kg.
+
+\textbf{Trace the calculation.}
+The Rust module \path{crates/fall-core/src/ratings.rs} validates catalogue
+inputs in \texttt{from\_catalogue} and solves the gauge equation in
+\texttt{static\_coefficients}. The integration test in
+\path{crates/fall-core/tests/ratings.rs} compares both stiffnesses with
+the fit for drop~2 in \path{measurements/drop_fit/rating-fits.csv}.

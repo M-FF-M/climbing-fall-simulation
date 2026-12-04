@@ -6,5 +6,6 @@
 pub mod drop_rig;
 pub mod motion;
 pub mod power_law;
+pub mod ratings;
 pub mod sls;
 pub mod spring;

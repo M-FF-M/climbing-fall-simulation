@@ -1,0 +1,27 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (8.02, 3.02);
+    \draw[sectionblue,line width=1.2pt] (0, 1.722) -- (0.741, 1.602) -- (1.482, 1.47) -- (2.223, 1.327) -- (2.965, 1.173) -- (3.706, 1.007) -- (4.447, 0.83) -- (5.188, 0.641) -- (5.929, 0.441) -- (6.67, 0.229) -- (7.411, 0.006);
+  \end{scope}
+  \node[circle,fill=black,minimum width=4pt,inner sep=0pt] at (0.000, 1.716) {};
+  \node[circle,fill=black,minimum width=4pt,inner sep=0pt] at (7.411, 0.000) {};
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (8.02, 3.02);
+    \draw[tumOrange,line width=1.2pt,dashed] (0, 2.587) -- (1.112, 2.154) -- (2.223, 1.736) -- (3.335, 1.335) -- (4.447, 0.951) -- (5.558, 0.583) -- (6.67, 0.231) -- (7.411, 0.006);
+  \end{scope}
+  \node[circle,fill=black,minimum width=4pt,inner sep=0pt] at (0.000, 2.581) {};
+  \node[circle,fill=black,minimum width=4pt,inner sep=0pt] at (7.411, 0.000) {};
+  \draw[->] (-0.20, 0.00) -- (8.40, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 3.40);
+  \draw (1.54, 0.10) -- (1.54, -0.10) node[below] {$0.1$};
+  \draw (3.08, 0.10) -- (3.08, -0.10) node[below] {$0.2$};
+  \draw (4.62, 0.10) -- (4.62, -0.10) node[below] {$0.3$};
+  \draw (6.15, 0.10) -- (6.15, -0.10) node[below] {$0.4$};
+  \draw (7.69, 0.10) -- (7.69, -0.10) node[below] {$0.5$};
+  \draw (0.10, 0.00) -- (-0.10, 0.00) node[left=0.05cm] {$0$};
+  \draw (0.10, 1.00) -- (-0.10, 1.00) node[left] {$0.2$};
+  \draw (0.10, 2.00) -- (-0.10, 2.00) node[left] {$0.4$};
+  \draw (0.10, 3.00) -- (-0.10, 3.00) node[left] {$0.6$};
+  \node[right] at (8.40, 0.00) {Static shortfall (pp)};
+  \node[above] at (0.00, 3.40) {Scaled dynamic shortfall};
+\end{tikzpicture}

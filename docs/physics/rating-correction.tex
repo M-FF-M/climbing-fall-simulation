@@ -1,0 +1,59 @@
+% !TEX root = physics.tex
+\section*{Correcting the two dynamic ratings after one replay}
+Changing the share $u$ redistributes the static extension between the two
+springs. Recomputing both stiffnesses from the gauge equation preserves
+the reported static rating. Changing $\tau$ alters how much slow extension
+develops during the catch. Both changes affect peak force $P$ and dynamic
+elongation $d$. To estimate the effect of varying them together, use
+coordinates $x=(u,\ln(\tau/1\,\mathrm{s}))$ and the signed residuals
+\[
+   r_1=\frac{P-P_{\rm rated}}{100\,\mathrm{N}},\qquad
+   r_2=\frac{d-d_{\rm rated}}{0.01}.
+\]
+A unit error means 0.1\,kN or one percentage point of elongation. Estimate
+each column of the sensitivity matrix $J$ from a fresh replay perturbing
+just one coordinate. The relative perturbation is $0.0002$, with a minimum
+absolute perturbation of $0.000002$ so that $\tau=1$\,s also has a probe.
+Try the other side if the probe is unavailable.
+
+\textbf{Solving for one change.}
+Linearizing gives $r(x+\Delta x)\approx r+J\Delta x$. Write $g=J^Tr$ and
+let $v_i$ be the distance to the bound in the downhill direction $-g_i$.
+Use $0.005\le u\le0.995$ and $0.01\le\tau\le5$\,s. The local update solves
+\[
+  \left[J^TJ+\operatorname{diag}(|g_i|/v_i)\right]\Delta x=-g .
+\]
+This bound scaling penalizes movement near a limiting value. A coordinate
+already at its downhill bound stays there. A zero gradient adds no penalty.
+If the matrix is nearly singular, use its diagonal for the step. Rust clips
+the proposal to the bounds, replays it, and accepts it if $\|r\|_2$ falls.
+If needed, halve the step, for up to twelve proposals in total. Keep the
+starting trial if none improves it. The report's SciPy solver uses a
+reflective trust region. For rope~3 its first step lies inside the bounds
+and uses the same local equations.
+
+\begin{center}
+  \input{plots/rating-correction.tex}
+\end{center}
+{\small\textbf{Figure 16.} Signed errors along the first correction for
+IFT rope~3. The adaptive Python replay gives the force error in solid blue
+and elongation error in dashed orange. Dots show the Rust replays at the
+two ends, using 50\,$\mu$s substeps and 1\,ms samples.}\par
+
+\begin{center}\small
+\begin{tabular}{lrrrrr}
+Trial & $u$ & $\tau$ (s) & $P-P_{\rm rated}$ (kN) & $d-d_{\rm rated}$ (pp) & $\|r\|_2$ \\
+\hline
+Rust starting estimate & 0.61802 & 1.46542 & $-0.23628$ & $-2.93565$ & 3.76841 \\
+Rust first correction & 0.72557 & 1.96971 & $-0.14283$ & $-0.69938$ & 1.59035 \\
+SciPy first correction & 0.72567 & 1.97010 & $-0.14291$ & $-0.69878$ & 1.59080
+\end{tabular}
+\end{center}
+The target was 8.35\,kN, 32.03\% dynamic and 6.00\% static, using defaults
+trained on ropes 1, 2 and 4. Static elongation stayed at 6.00\% in every
+replay. At both Rust parameter pairs the independent Python predictions
+agreed within 0.00010\,kN and 0.0022 percentage points.
+
+\texttt{correct\_once} in \path{crates/fall-core/src/ratings/correction.rs}
+implements the update. The script \path{docs/physics/plots/rating_correction.py}
+reproduces the figure and the comparison with Python.

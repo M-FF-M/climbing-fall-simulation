@@ -1,0 +1,38 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.01, -0.01) rectangle (8.01, 2.81);
+    \draw[black,line width=0.6pt] (1.778, 1.741) -- (1.778, 2.083);
+  \end{scope}
+  \node[circle,fill=sectionblue,minimum width=5pt,inner sep=0pt] at (1.778, 1.741) {};
+  \node[regular polygon,regular polygon sides=4,fill=black,minimum width=5pt,inner sep=0pt] at (1.778, 2.083) {};
+  \begin{scope}
+    \clip (-0.01, -0.01) rectangle (8.01, 2.81);
+    \draw[black,line width=0.6pt] (3.556, 2.044) -- (3.556, 2.367);
+  \end{scope}
+  \node[circle,fill=sectionblue,minimum width=5pt,inner sep=0pt] at (3.556, 2.044) {};
+  \node[regular polygon,regular polygon sides=4,fill=black,minimum width=5pt,inner sep=0pt] at (3.556, 2.367) {};
+  \begin{scope}
+    \clip (-0.01, -0.01) rectangle (8.01, 2.81);
+    \draw[black,line width=0.6pt] (5.333, 1.923) -- (5.333, 2.388);
+  \end{scope}
+  \node[circle,fill=sectionblue,minimum width=5pt,inner sep=0pt] at (5.333, 1.923) {};
+  \node[regular polygon,regular polygon sides=4,fill=black,minimum width=5pt,inner sep=0pt] at (5.333, 2.388) {};
+  \begin{scope}
+    \clip (-0.01, -0.01) rectangle (8.01, 2.81);
+    \draw[black,line width=0.6pt] (7.111, 2.416) -- (7.111, 1.89);
+  \end{scope}
+  \node[circle,fill=sectionblue,minimum width=5pt,inner sep=0pt] at (7.111, 2.416) {};
+  \node[regular polygon,regular polygon sides=4,fill=black,minimum width=5pt,inner sep=0pt] at (7.111, 1.890) {};
+  \draw[->] (-0.20, 0.00) -- (8.40, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 3.20);
+  \draw (1.78, 0.10) -- (1.78, -0.10) node[below] {$1$};
+  \draw (3.56, 0.10) -- (3.56, -0.10) node[below] {$2$};
+  \draw (5.33, 0.10) -- (5.33, -0.10) node[below] {$3$};
+  \draw (7.11, 0.10) -- (7.11, -0.10) node[below] {$4$};
+  \draw (0.10, 0.00) -- (-0.10, 0.00) node[left=0.05cm] {$0$};
+  \draw (0.10, 0.78) -- (-0.10, 0.78) node[left] {$25$};
+  \draw (0.10, 1.56) -- (-0.10, 1.56) node[left] {$50$};
+  \draw (0.10, 2.33) -- (-0.10, 2.33) node[left] {$75$};
+  \node[right] at (8.40, 0.00) {IFT rope};
+  \node[above] at (0.00, 3.20) {Static gauge share $u$ (\%)};
+\end{tikzpicture}

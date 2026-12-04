@@ -275,6 +275,10 @@ class LatexPlot:
   def tex_height(self, height: float) -> None:
     self._height = height
 
+  def tex_axes_at_lower_bounds(self) -> None:
+    """Draw the axes along the bottom and left of a cropped panel, in its original units."""
+    self._axes_at_lower_bounds = True
+
   # set the title of the plot
   # tex_title: use a different title only for the LaTeX plot
   def title(self, title: str, tex_title: str = None) -> None:
@@ -803,8 +807,8 @@ class LatexPlot:
     squiggle_above = False
     squiggle_left = False
     squiggle_right = False
-    x_axis_texy = (- ymin) * self._yscale
-    y_axis_texx = (- xmin) * self._xscale
+    x_axis_texy = 0 if self._axes_at_lower_bounds else (-ymin) * self._yscale
+    y_axis_texx = 0 if self._axes_at_lower_bounds else (-xmin) * self._xscale
     # xmin, xmax, ymin, ymax in LaTeX coordinates
     maxlinewidth *= 1.2
     xmin_sc = min(0, y_axis_texx) - maxlinewidth
@@ -1178,29 +1182,29 @@ class LatexPlot:
           else:
             ends = (y_axis_texx - tick_size / 2, pos, y_axis_texx + tick_size / 2, pos)
           latexstr += '\\draw%s (%.2f, %.2f) -- (%.2f, %.2f);\n' % ((tickp,) + ends)
+    above = ymax <= 0 and not self._axes_at_lower_bounds
+    right = xmax <= 0 and not self._axes_at_lower_bounds
     for x in self._xticks:
       xlabnum = (_log_label(self._log_axes['x'][0], x + self._log_axes['x'][1])
                  if 'x' in self._log_axes else '%.5g' % (x / xbase))
       xtex = (x - xmin) * self._xscale
-      above = ymax <= 0
       delta = tick_size if above else -tick_size
-      node = tick_label(xlabnum, 'above' if above else 'below', xtex - y_axis_texx, above or ymin >= 0)
+      node = tick_label(xlabnum, 'above' if above else 'below', xtex - y_axis_texx, above or ymin >= 0 or self._axes_at_lower_bounds)
       latexstr += '\\draw%s (%.2f, %.2f) -- (%.2f, %.2f) %s;\n' % (tickp, xtex, x_axis_texy-delta, xtex, x_axis_texy+delta, node)
     for y in self._yticks:
       ylabnum = (_log_label(self._log_axes['y'][0], y + self._log_axes['y'][1])
                  if 'y' in self._log_axes else '%.5g' % (y / ybase))
       ytex = (y - ymin) * self._yscale
-      right = xmax <= 0
       delta = tick_size if right else -tick_size
-      node = tick_label(ylabnum, 'right' if right else 'left', ytex - x_axis_texy, right or xmin >= 0)
+      node = tick_label(ylabnum, 'right' if right else 'left', ytex - x_axis_texy, right or xmin >= 0 or self._axes_at_lower_bounds)
       latexstr += '\\draw%s (%.2f, %.2f) -- (%.2f, %.2f) %s;\n' % (tickp, y_axis_texx-delta, ytex, y_axis_texx+delta, ytex, node)
     for side, title in (('right', self._tex_pltxlab), ('above', self._tex_pltylab)):
       if title is not None:
         latexstr += '\\node[%s] at %s {%s};\n' % (side, title_at[side], title)
     if xpower != 0:
-      latexstr += '\\node[%s=3mm] at (%.2f, %.2f) {$\\cdot 10^{%d}$};\n' % (('below' if ymax > 0 else 'above'), xend + arrow_extra, x_axis_texy, xpower)
+      latexstr += '\\node[%s=3mm] at (%.2f, %.2f) {$\\cdot 10^{%d}$};\n' % (('above' if above else 'below'), xend + arrow_extra, x_axis_texy, xpower)
     if ypower != 0:
-      latexstr += '\\node[%s=5mm] at (%.2f, %.2f) {$\\cdot 10^{%d}$};\n' % (('left' if xmax > 0 else 'right'), y_axis_texx, yend + arrow_extra, ypower)
+      latexstr += '\\node[%s=5mm] at (%.2f, %.2f) {$\\cdot 10^{%d}$};\n' % (('right' if right else 'left'), y_axis_texx, yend + arrow_extra, ypower)
     # draw squiggly lines indicating that axes are further away from plot
     xtex_sq = 0
     ytex_sq = 0
@@ -1585,6 +1589,7 @@ class LatexPlot:
   # reset the current plot
   def reset(self) -> None:
     self._axis_modes = {}
+    self._axes_at_lower_bounds = False
     self._log_axes = {}
     self._plots = []
     self._savetotexfile = None

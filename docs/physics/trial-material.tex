@@ -1,0 +1,49 @@
+% !TEX root = physics.tex
+\section*{Constructing a trial rope from its ratings}
+Choose a trial stiffness share $u$ and recovery time $\tau$. The static
+gauge equation (page~10) gives the instantaneous and retarded strains
+$A$ and $B$ at the hanging weight $W=80g$. This fixes the initial
+coefficients $K=W/A^p$ and $K_{r0}=W/B$. To construct a rope for a fall
+simulation we also need the retarded stiffness after softening.
+
+\textbf{From rated extension to stiffness.}
+The recovered rope of unloaded length $L_0$ hangs at
+$L_{80}=L_0(1+A+B)$. A dynamic rating $d$ corresponds to an extra
+length $dL_{80}$ at the first bottom. In the trial material, the training
+fraction $\rho$ assigns part of this length to the increase in equilibrium
+extension after impact. The extra retarded strain at $W$ fixes the new
+stiffness through the equilibrium equation
+\[
+   \Delta z_W=\rho\,d(1+A+B),\qquad
+   K_{r1}=\frac{W}{B+\Delta z_W}.
+\]
+Both stiffnesses are in newtons per unit strain. The first rising crossing
+of $2W$ switches from $K_{r0}$ to $K_{r1}$. The retarded strain and
+tension are continuous at that instant. The extra extension develops
+over time. Both branches use the same trial $\tau$ and its corresponding
+shortening coefficient $b(\tau)$ from page~11.
+
+\begin{center}
+  \input{plots/trial-material.tex}
+\end{center}
+{\small\textbf{Figure 13.} Calculated equilibrium strain
+$(F/K)^{1/p}+F/K_r$ for the Appendix~D fit to rope~2. The solid line is
+for fresh material and the dashed line is for material that previously
+crossed $2W$. The dots show the two equilibria at 80\,kg, separated by
+$\Delta z_W$.}\par
+
+\textbf{Check against the held-out rope.}
+For drop~2 the three other ropes give $\rho=0.418772$. Recover the trial
+share from the archived instantaneous stiffness using
+$u=A[1-(1+s)(5/80)^{1/p}]/s$, where $s=0.0670$. At $u=0.760733$,
+$d=0.3324$ and the archived $\tau=2.883386$\,s, Rust obtains
+$K_{r0}=45.675$\,kN, $K_{r1}=4.704$\,kN and $b=9.531576$\,s.
+This tests construction at a known trial. Selecting $u$ and $\tau$ from
+the dynamic ratings is the next stage of fitting.
+
+\textbf{Trace the calculation.}
+In \path{crates/fall-core/src/ratings/trial.rs}, \texttt{trial\_material}
+computes the coefficients and \texttt{material\_law} builds the two
+laws used by the drop rig. The integration test in
+\path{crates/fall-core/tests/trial_material.rs} checks the first crossing
+at 1569.064\,N and compares a 0.45\,s replay with the archived material.

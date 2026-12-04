@@ -37,11 +37,13 @@ def drop_two_fit():
     return calibration, coefficients
 
 
-def rust_drop(step_us, duration_ms, coefficients):
+def rust_drop(step_us, duration_ms, coefficients, sample_us=None):
     """Run the native example with the specified fit and read its SI-unit samples."""
     command = ["cargo", "run", "--quiet", "--offline", "--locked", "-p", "fall-core",
                "--example", "single_mass_drop", "--", "--step-us", str(step_us),
                "--duration-ms", str(duration_ms), "--material", *map(str, coefficients)]
+    if sample_us is not None:
+        command.extend(["--sample-us", str(sample_us)])
     run = subprocess.run(command, cwd=ROOT, check=True, text=True, stdout=subprocess.PIPE)
     return np.genfromtxt(StringIO(run.stdout), delimiter=",", names=True)
 

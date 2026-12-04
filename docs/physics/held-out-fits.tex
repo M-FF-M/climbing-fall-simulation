@@ -1,0 +1,96 @@
+% !TEX root = physics.tex
+\section*{Can three catalogue ratings predict an unseen drop?}
+For each IFT specimen we give the native fitter its published impact force
+$P$, dynamic elongation $d$ and static elongation $s$. We estimate the
+softening fraction, recovery-time seed and shortening rule from the other
+three specimens' two-catch fits (rope-model report, Appendix F). The held-out
+force and camera records enter only when checking the resulting trajectory.
+The exponent is $p=1.25$ in all four fits.
+
+\begin{center}\small
+\begin{tabular}{crrr@{\hspace{1.7em}}rrrrr}
+& \multicolumn{3}{c}{Ratings} & \multicolumn{5}{c}{Rust material, 50\,$\mu$s step}\\
+IFT & $P$ (kN) & $d$ (\%) & $s$ (\%) &
+ $K$ (kN) & $K_{r0}$ (kN) & $K_{r1}$ (kN) & $\tau$ (s) & $b$ (s)\\
+\hline
+1 & 7.18 & 34.74 & 8.70 & 23.430 & 25.423 & 4.203 & 2.068 & 6.450\\
+2 & 8.10 & 33.24 & 6.70 & 27.766 & 45.663 & 4.703 & 2.882 & 9.528\\
+3 & 8.35 & 32.03 & 6.00 & 31.548 & 52.536 & 4.964 & 2.488 & 6.971\\
+4 & 8.33 & 27.09 & 4.70 & 57.479 & 39.731 & 5.757 & 0.947 & 0.000
+\end{tabular}
+\end{center}
+Here $K$ multiplies the fast elastic strain raised to $p$, and $K_{r0}$
+and $K_{r1}$ are the retarded spring stiffnesses before and after the
+tension first reaches twice the test weight. They carry units of force because strain is dimensionless.
+The time $\tau$ controls recovery, and
+$b$ increases mobility during taut shortening. Drop 4 reaches the
+training rule's lower bound $b=0$ in both implementations.
+
+Both Rust and Appendix D reproduce every rating to the displayed precision.
+The largest Rust residuals at the default step are below 0.0001\,N for
+impact force and 0.000001 percentage points for either elongation. This
+agreement checks the three quantities used to construct the fit. The full
+trajectories provide a separate check.
+
+\begin{center}\small
+\begin{tabular}{crrrrr}
+& \multicolumn{1}{c}{Coefficient} &
+  \multicolumn{2}{c}{Maximum $|T_{\rm Rust}-T_{\rm Python}|$ (N)} &
+  \multicolumn{2}{c}{Maximum $|h_{\rm Rust}-h_{\rm Python}|$ (mm)}\\
+IFT & difference (\%) & 50\,$\mu$s & 25\,$\mu$s & 50\,$\mu$s & 25\,$\mu$s\\
+\hline
+1 & 0.037 & 4.09 & 1.96 & 0.609 & 0.304\\
+2 & 0.043 & 6.46 & 3.33 & 0.820 & 0.410\\
+3 & 0.039 & 6.47 & 3.20 & 0.826 & 0.413\\
+4 & 0.031 & 1.45 & 0.73 & 0.128 & 0.065
+\end{tabular}
+\end{center}
+The first column after the specimen number gives the largest relative
+difference from a nonzero Appendix D coefficient at 50\,$\mu$s. For each
+step we refit the material, replay it with its own $b$, and compare with
+the adaptive Python trajectory from the archived Appendix D coefficients.
+The comparison uses instantaneous samples every 1\,ms from engagement
+through 4.5\,s. Halving the step approximately halves the largest force
+and height differences for every rope.
+
+Figure 21 shows why a match on the ratings can coexist with a discrepancy
+in the measured fall. For drop 3 the dynamic rating is 32.03\% in both
+the model and the experiment. Its denominator is the rope length under
+80\,kg. The model puts the hanging mass about 3\,cm shallower than the
+measured depth of 2.504\,m, and the first bottom about 4\,cm shallower
+than the measured 3.402\,m. Both depths enter the dynamic percentage.
+Drop 2 follows both branches of the first force loop closely. In drops
+1--3 the predicted mass keeps oscillating after the measured motion has
+largely died away. Drop 4 settles quickly in both traces.
+
+\textbf{Reproduction.} \path{docs/physics/plots/held_out_fits.py} rebuilds the
+calibration for each training group and calls \texttt{SingleRopeRatings::fit\_with\_defaults}
+and the native \texttt{single\_mass\_drop} example. See
+\path{plots/held-out-fits.csv} for both implementations' full-precision values.
+
+\clearpage
+\section*{Measured and predicted motion for the four IFT ropes}
+The left panels follow the first catch through the first rebound apex
+of each trace. Black is measured force, blue dashed is Rust. The right
+panels follow the mass until the last camera frame. Black dots are
+measurements, the blue line is the same Rust fall.
+
+\begin{center}\small
+\tikzset{every picture/.append style={baseline=(current bounding box.center)}}
+\begin{tabular}{@{}c@{\hspace{0.25cm}}c@{\hspace{0.3cm}}c@{}}
+IFT & Force (kN) vs.\ travel from engagement (m) & Height (m) vs.\ time from engagement (s)\\[4pt]
+\input{plots/held-out-overlays.tex}
+\end{tabular}
+\end{center}
+{\small\textbf{Figure 21.} The simulation uses one massless 2.60\,m active
+span, a frictionless redirect and an 80\,kg mass. Its 50\,$\mu$s solver
+steps start at nominal engagement, at height $-2.30$\,m relative to the
+orifice. Blue curves are instantaneous samples at 1\,ms intervals.
+The measured camera clock uses the report's offset and frame interval
+from matching the height curvature to the force around the first two catches.
+Time zero is the measured force onset. Measured force has its tare removed
+and a zero-phase Gaussian filter of 3\,ms standard deviation. For the left
+panels we interpolate camera heights onto the force clock, measure travel
+from each trace's own engagement and display negative travel at zero.
+The right panels retain absolute height. Every second frame and the first
+three turning points are shown.}\par

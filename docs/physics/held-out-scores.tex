@@ -1,0 +1,56 @@
+% !TEX root = physics.tex
+\section*{Errors through the second catch and settling}
+Each row below uses the held-out material from page~20 and the measured
+force-onset alignment from Figure~21. A signed error is prediction minus
+measurement. The first column of scores is the root-mean-square (RMS)
+force error on a 1\,ms grid from engagement through the first pulse. The
+pulse ends at the beginning of the first 20\,ms interval after the measured
+bottom with force continuously below 0.1\,kN.
+
+\begin{center}\small
+\begin{tabular}{lrrrrrr}
+IFT & First force & First apex & Second peak & Travel at 1.5\,kN & Rest height & Tail RMS\\
+ & RMS (kN) & $\Delta h$ (cm) & $\Delta T$ (kN) & $\Delta x$ (cm) &
+ $\Delta h_\infty$ (cm) & $\Delta A$ (cm)\\
+\hline
+\input{plots/held-out-scores-table.tex}
+\end{tabular}
+\end{center}
+The first four rows use 50\,$\mu$s steps. The bottom three give equal weight
+to each rope, averaging its first-pulse RMS and the absolute values of its
+other five errors. At the finer step the mean second-peak error is
+0.30847\,kN, compared with 0.30811\,kN for the adaptive Appendix D replay.
+
+The apex comparison uses each trajectory's first rebound height above the
+orifice. The second force peak is the first peak of at least 0.2\,kN
+prominence after the predicted apex. Its laboratory counterpart is the
+maximum measured force within 0.18\,s either side of the second measured
+bottom. All four predicted second peaks exceed the measurements.
+
+\begin{center}\small
+\begin{tabular}{@{}c@{\hspace{0.6cm}}c@{}}
+Travel at 1.5\,kN on reloading (cm) & Centred RMS height in the tail (cm)\\
+\input{plots/held-out-crossings.tex} & \input{plots/held-out-tail.tex}\\[-2pt]
+IFT drop & IFT drop
+\end{tabular}
+\end{center}
+{\small\textbf{Figure 22.} Black squares are IFT measurements and blue
+circles are the 50\,$\mu$s Rust replay. Left, travel from each trace's own
+engagement at the next rising crossing of 1.5\,kN after the measured apex.
+We interpolate between the two force samples bracketing the crossing.
+The same model crossing falls on its own second descent for every rope.
+The report's published second-loop figure uses first-excursion history
+fits. Here the catalogue-only materials give a mean absolute travel error
+of 5.87\,cm at the same measured crossings.}\par
+
+The tail amplitude $A$ is the RMS height about each trace's own mean on
+the camera frames from 2.0 to 3.5\,s. We interpolate the model height onto
+those frames. Rest-height bias compares the predicted equilibrium
+under body weight on the softened spring with the median of the final 20
+measured frames. For drop~2 the equilibrium agrees within 0.05\,cm,
+yet the predicted tail amplitude is 5.22\,cm against 1.39\,cm measured.
+Drop~4 has slightly less residual motion than measured. Across all four,
+the mean absolute tail-amplitude error is 2.89\,cm.
+
+Run \path{docs/physics/plots/held_out_scores.py} to reproduce the scores
+from the C6 coefficients, the raw IFT records and the native drop example.

@@ -1,0 +1,127 @@
+\clearpage
+\fancyfoot[L]{\small Rope mechanics \enspace/\enspace Two-catch fits}
+\section{Fitting the first two catches together}\label{app:two}
+One release of the 80\,kg mass produces several catches. Here one simulation
+runs continuously from first engagement through the apex following the
+\emph{second} catch. Force and height throughout both descents, unloadings
+and intervening flight enter the fit. The recovered material state and mass
+velocity from the first excursion supply the initial conditions for the second.
+
+Use the first frame of the first prominent height maximum after the second
+bottom (at least 5\,cm prominence). The four windows end at 1.645, 1.654,
+1.620 and 1.464\,s after engagement. Force is sampled every 5\,ms up to the
+earlier of the apex or the end of the load-cell recording. On drops 2 and 3
+force ends at 1.640 and 1.459\,s. All camera frames through the apex enter
+each height fit. The original force and height clocks and engagement geometry
+apply throughout. Later height frames are reserved for prediction.
+
+The objective is the sum of the mean squared force and height residuals
+divided by $(0.25\,\mathrm{kN})^2$ and $(0.025\,\mathrm{m})^2$ respectively,
+as for the first excursion alone. This assigns equal weight to samples
+within each channel. Both catches therefore influence each coefficient.
+For Duffing, fit $K_1,K_3$ and the shortening viscosity directly from the
+trajectory, leaving static elongation free. SLS and plain series
+also score loading and unloading on measured strain throughout this longer
+window and use the same soft static residual as the one-catch fits. The five
+fits use the same material equations as before. The exponent and switch
+threshold stay fixed. Multiple starting points include the first-catch
+fit for each law.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+ & First pulse & Second force & Second height & Later height\\
+Two-catch fit & kN RMS & kN RMS & cm RMS & cm RMS\\ \midrule
+Signed SLS & 1.565 & .985 & 29.82 & 31.74\\
+Plain series & .897 & .287 & 9.30 & 12.04\\
+Linear + recovery & .358 & .190 & 2.60 & 5.47\\
+Rust power law & .265 & .146 & 2.05 & 4.14\\
+Duffing & 1.896 & .252 & 6.03 & 20.76\\ \bottomrule
+\end{tabular}
+\end{center}
+Each cell is the equally weighted mean of four specimen RMS errors.
+The first column scores the active first force pulse. The next two cover
+the whole interval between observed rebound apices, using each channel
+only where it was recorded. The last column covers heights strictly after
+the second apex. These windows are also used to score the archived
+one-catch coefficients in \path{two-catches.csv}.
+
+Extending the Rust fit lowers its second-excursion force error from 0.380
+to 0.146\,kN, and its height error from 8.72 to 2.05\,cm. Its first-pulse
+force error rises from 0.166 to 0.265\,kN. For trajectory-only Duffing,
+second-excursion height improves from 35.49 to 6.03\,cm, while first-pulse
+force error rises from 0.237 to 1.896\,kN. Its inferred static elongations
+now range from 8.44 to 15.88\%. A single spring curve has to account for
+the initial loading and the later reloading at a different extension.
+Rust's internal strain allows these two loading branches to differ.
+
+\clearpage
+\subsection{Drop 1}
+\modelplot{.98}{two-catches-1}{Two-catch fits on the 9.2\,mm rope. Each upper
+panel ends at the observed apex of the corresponding rebound. The shaded
+interval in the lower panels is used in fitting. Dots are the original
+height frames. The unshaded height trace tests the later motion.}
+This specimen has the largest first arrest travel, 1.281\,m. The Duffing
+trajectory fit closely reproduces that first excursion in
+Appendix~\ref{sec:drop-one}. When the
+second rebound is also fitted, the trajectory fit reduces its
+second-excursion height error from 48.8 to 5.2\,cm. The price is visible
+on the first loop. Its first-pulse force error rises from 0.157 to
+2.000\,kN and its predicted static elongation reaches 15.88\% (IFT 8.70\%).
+
+For Rust, fitting both catches increases the post-impact retarded
+stiffness from 3.02 to 3.69\,kN and shortens the free recovery time from
+3.20 to 1.97\,s. The second height error falls from 10.1 to 2.3\,cm,
+with a first-pulse force error of 0.221\,kN. Heights after the shaded
+interval have 4.5\,cm RMS error.
+
+\clearpage
+\subsection{Drop 2}
+\modelplot{.98}{two-catches-2}{Two-catch fits on the 8.7\,mm rope. The force
+record ends 14\,ms before the second apex. The upper right panel includes
+only recorded force--elongation pairs. The camera covers both rebounds.}
+The first-catch Duffing trajectory fit had a small advantage over Rust on
+the first pulse (0.170 versus 0.177\,kN). When both excursions enter,
+the Rust and Duffing first-pulse errors rise to 0.353 and 1.741\,kN
+respectively. Rust gives 2.0\,cm RMS height error over the second excursion
+and 3.3\,cm on the later frames. Duffing gives 5.8 and 21.5\,cm.
+
+The linear model with recovery also benefits from the second excursion.
+Its fitted recovery time changes from 14.0 to 1.88\,s and its shortening
+factor from the 60\,s upper bound to 4.92\,s. The first catch alone
+allowed a much slower recovery coupled to a larger shortening factor.
+
+\clearpage
+\subsection{Drop 3}
+\modelplot{.98}{two-catches-3}{Two-catch fits on the 9.8\,mm rope. The load
+cell stops during the second rebound, about 161\,ms before the apex. All
+remaining height frames up to the apex still enter the fit.}
+Drop 3 has the largest second-excursion height error for the original
+Rust fit (12.1\,cm). Fitting that excursion reduces it to 2.9\,cm and
+the corresponding force error from 0.590 to 0.140\,kN. The post-impact
+retarded stiffness rises from 3.99 to 5.21\,kN. At a given tension this
+reduces the retained equilibrium strain and shifts the reloading branch
+toward smaller extensions. The fitted shorter recovery time also changes
+the transient strain, so both parameters influence the displacement.
+
+Later heights still carry a 6.9\,cm RMS error for Rust, the largest among
+its four two-catch fits. The free Duffing fit gives 5.5\,cm on the fitted
+second excursion and 21.5\,cm on later frames.
+
+\clearpage
+\subsection{Drop 4}
+\modelplot{.98}{two-catches-4}{Two-catch fits on the 8.9\,mm rope used in the
+main text. Compare Figure~\ref{fig:first-drop-four} for the first-catch
+fits to these same force samples and height frames.}
+The second excursion improves the Rust fit here with little cost on the
+first pulse. First-pulse force error moves from 0.195 to 0.204\,kN.
+Second-excursion height error falls from 4.6 to 1.0\,cm and later height
+error from 7.2 to 1.9\,cm. The post-impact retarded stiffness falls
+from 6.94 to 5.84\,kN, consistent with the earlier fit placing the
+hanging weight too high.
+
+For the Duffing trajectory fit, the first-catch-only solution is practically
+linear. The two-catch fit shifts to $K_1=7.19$\,kN and
+$K_3=161.12$\,kN. This improves the second-excursion height error from
+29.0 to 7.7\,cm, but the first force error grows to 2.236\,kN. These
+fits support using both catches to test a material law while retaining
+a separate score for the first force pulse.

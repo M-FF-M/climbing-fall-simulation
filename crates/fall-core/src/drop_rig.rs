@@ -10,8 +10,14 @@ use crate::power_law::{ImpactSoftening, PowerLawRope, PowerLawState};
 pub const MASS_KG: f64 = 80.0;
 /// Downward acceleration due to gravity, expressed as a positive magnitude.
 pub const GRAVITY_M_S2: f64 = 9.80665;
-const FIXED_SIDE_M: f64 = 0.30;
+pub(crate) const FIXED_SIDE_M: f64 = 0.30;
 const RELEASE_HEIGHT_M: f64 = 2.30;
+
+/// Speed (m/s) after free fall from release until a span of this length engages.
+pub(crate) fn engagement_speed_m_s(rest_length_m: f64) -> f64 {
+    let free_fall_m = RELEASE_HEIGHT_M + (rest_length_m - FIXED_SIDE_M);
+    (2.0 * GRAVITY_M_S2).sqrt() * free_fall_m.sqrt()
+}
 
 /// Instantaneous quantities measured at the same accepted time.
 pub struct DropSample {
@@ -53,8 +59,6 @@ impl SingleMassDrop {
         softening: ImpactSoftening,
     ) -> Self {
         assert!(rest_length_m.is_finite() && rest_length_m > FIXED_SIDE_M);
-        let free_fall_m = RELEASE_HEIGHT_M + (rest_length_m - FIXED_SIDE_M);
-        let engagement_speed_m_s = (2.0 * GRAVITY_M_S2).sqrt() * free_fall_m.sqrt();
         Self {
             rope,
             softening,
@@ -62,7 +66,7 @@ impl SingleMassDrop {
             mass: PointMass1D {
                 mass_kg: MASS_KG,
                 position_m: 0.0,
-                velocity_m_s: engagement_speed_m_s,
+                velocity_m_s: engagement_speed_m_s(rest_length_m),
             },
             rest_length_m,
             time_s: 0.0,

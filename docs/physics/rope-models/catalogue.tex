@@ -1,0 +1,355 @@
+\clearpage
+\fancyfoot[L]{\small Rope mechanics \enspace/\enspace Catalogue ratings and recovery}
+\section{What three manufacturer ratings can predict}\label{app:catalogue}
+\subsection{Five models given the same three numbers}
+An owner of a new rope can enter its first impact force $P$, dynamic
+elongation $d$ and static elongation $s$. How much of the fall can the
+simulator then predict? Here each specimen takes a turn as the unknown rope.
+Its fit sees only the three header values below. The other three specimens supply the defaults through their two-catch
+fits in Appendix~\ref{app:two}. Only after calibration do we reveal the
+target force and height histories. Sections~\ref{sec:fall} and
+Appendices~\ref{sec:drop-one}--\ref{sec:drop-three} address the separate
+question of what can be learned when those histories enter the fit.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+IFT single-rope specimen & 1 & 2 & 3 & 4\\ \midrule
+$P$, filtered first impact force (kN) & 7.18 & 8.10 & 8.35 & 8.33\\
+$d$, dynamic elongation (\%) & 34.74 & 33.24 & 32.03 & 27.09\\
+$s$, static elongation (\%) & 8.70 & 6.70 & 6.00 & 4.70\\ \bottomrule
+\end{tabular}
+\end{center}
+Use the common nominal 80\,kg rig with $L_0=2.60$\,m, $h_e=-2.30$\,m,
+and $v_0=\sqrt{2g(4.60\,\mathrm{m})}$. The 80\,kg equilibrium strain before
+impact, $\epsilon_{80}$, gives the reference length for $d$.
+First fit the largest loading force $P$ and
+$d=(1+\epsilon_{\rm bottom})/(1+\epsilon_{80})-1$.
+If both can match, use $s=(1+\epsilon_{80})/(1+\epsilon_5)-1$ to choose the
+closest static rating among the solutions found. If the dynamic pair is
+unattainable, minimize its squared residuals in units of 0.1\,kN and
+one percentage point. A small static residual cannot buy a worse dynamic fit.
+Model time starts at its own engagement. The observed engagement defines
+time zero for scoring. Absolute heights, incident speed, motion and peak
+times all remain predictions.
+
+\textbf{Signed SLS and plain series.} Fit the fast spring's static share
+$u$ and the free-recovery time $\tau$ by replaying the first 0.45\,s.
+Start with Phase C's exact-static trial ($0.005\leq u\leq0.995$,
+$0.01\leq\tau\leq5$\,s). If it misses $P,d$, release the static rating.
+Locate exact dynamic pairs at several fixed times, then minimize the
+static residual subject to those two equalities. Allow up to 15\,s
+when the 5\,s cap limits the static fit. The cap bounds the equilibrium
+approximation for the roughly 60\,s static holds.
+The signed SLS uses the equivalent coefficients of Section~2. Both
+networks stay tensile down to the first bottom and therefore have the
+same catalogue ratings. Their rebound forces can differ considerably.
+
+\textbf{Linear + recovery and Rust power law.} Repeat the same fit with
+$p=1$ and $p=1.25$ respectively, as in Appendix~\ref{app:two}.
+For each training rope compute the extra equilibrium strain under the
+hanging load $W$ from the fitted slow stiffnesses,
+$\Delta\epsilon_{80}=W/K_{r1}-W/K_{r0}$. Divide it by that rope's
+rated dynamic extension in strain units, $d(1+\epsilon_{80})$.
+For each law take the median of these three ratios, $\rho$, and use
+$\rho d(1+\epsilon_{80})$ for the unknown rope's extra equilibrium strain.
+Fit a straight line to the three $(\tau,b)$ pairs of the same law, then
+use its value at the target's fitted $\tau$, bounded below by zero.
+The three training times also supply the median starting guess for $\tau$,
+including for plain series. The target ratings determine the final time.
+The shortening coefficient $b$ first acts after the bottom.
+
+\textbf{Duffing.} During descent its spring stores all the work. Equating
+$L_0(K_1\epsilon^2/2+K_3\epsilon^4/4)$ to $mv_0^2/2+mgL_0\epsilon$
+determines the first bottom. Search both spring coefficients by varying
+peak force and the cubic share of that force from zero to one. Include
+the pure linear and cubic springs. For these four rating pairs the
+minimum joint dynamic error occurs at the linear limit. Appendix~\ref{app:duffing-bound}
+derives the exact-peak lower bound. The shortening viscosity $c$ drops
+out of both ratings. Use the median Duffing $c$
+from the other three ropes' two-catch trajectory fits. The CSV
+\path{catalogue-defaults.csv} records the training ropes and coefficients
+used for each prediction.
+
+\clearpage
+\subsection{Catalogue agreement and the first force loop}
+\modelplot{.89}{catalogue-first-loops}{First loading and unloading for the five
+fits shown per specimen. Duffing uses a one-way dashpot and a freely fitted static
+elongation. Black is the IFT measurement. Elongation is measured
+from each trace's own engagement. Each predicted path ends at its first
+rebound apex or at 4.5\,s if it approaches equilibrium without an apex.
+Negative travel is displayed at zero, and signed axial force is preserved.\label{fig:catalogue-loop}}
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+ & \multicolumn{3}{c}{Largest absolute rating residual} & First-pulse force\\
+Model & $P$ (kN) & $d$ (pp) & $s$ (pp) & mean RMS error (kN)\\ \midrule
+Signed SLS        & $<.001$ & $<.001$ & .31 & 1.567\\
+Plain series      & $<.001$ & $<.001$ & .31 & 1.558\\
+Linear + recovery & $<.001$ & $<.001$ & .85 &  .460\\
+Rust power law    & $<.001$ & $<.001$ & $<.001$ & .436\\
+Duffing           & .308 & 7.38 & 4.09 & .664\\ \bottomrule
+\end{tabular}
+\end{center}
+The $d$ column is $\max_{i=1,\ldots,4}100\,|d_{{\rm model},i}-d_{{\rm header},i}|$
+in percentage points (pp), with $d$ a fraction inside the formula. Each
+model predicts its own pre-drop hanging length and first bottom. The header
+uses the measured pair. On drop 4 one-way Duffing gives 34.474\% against
+27.09\%, hence 7.384 points. The horizontal axis above is travel since
+engagement in metres. For the $s$ column, compute $s_{\rm model}=(L_{80}-L_5)/L_5$
+using the model's recovered equilibrium lengths at both loads. Report the largest
+absolute difference from the four header static ratings in percentage points.
+
+All four network laws reproduce both dynamic targets. On drop 2, SLS and
+plain series predict 6.39\% static elongation (IFT 6.70\%) and linear +
+recovery gives 5.85\%. Linear + recovery matches all three on drop 1 at
+$\tau=7.72$\,s. With the original 5\,s cap its largest static discrepancy
+is 1.99 points. For one-way Duffing the loading law itself limits the fit.
+
+\textbf{First-pulse force RMS, averaged over the four ropes (kN).}
+The history fits use each specimen's measured engagement and speed.
+The catalogue predictions use nominal geometry.
+\begin{center}\small
+\begin{tabular}{@{}lrr@{}}\toprule
+Inputs used in fitting & Rust power law & Duffing\\ \midrule
+First excursion & .166 & .237\\
+First two excursions (Appendix~\ref{app:two}) & .265 & 1.896\\
+Three catalogue ratings & .436 & .664\\ \bottomrule
+\end{tabular}
+\end{center}
+
+\clearpage
+\subsubsection*{Reconstructing the IFT percentage and the plotted elongation}
+The first column of every specimen CSV contains a pair labelled
+\texttt{H0 / Hmax}. Convert the signed heights in millimetres to positive
+depths in metres below the orifice. $H_0$ is the pre-drop depth with the
+80\,kg mass hanging, and $H_{\max}$ is the greatest depth during the first
+catch. The 0.300\,m fixed-side span enters the reference length. Substitution
+into the following expression reproduces every header to its last decimal
+place. The first minimum in each height record independently agrees with
+its header's $H_{\max}$ to within 1\,mm.
+\[
+ d_{\rm IFT}=\frac{H_{\max}-H_0}{H_0+0.300},\qquad
+ x_{\rm bottom}=H_{\max}-H_e,\qquad
+ H_{\max}=H_0+d_{\rm IFT}(H_0+0.300).
+\]
+Here $H_e$ is the depth at first sustained force rise. The percentage uses
+the hanging span as its gauge. Figure~\ref{fig:catalogue-loop} measures
+additional travel from engagement. See also the
+\href{https://cdn.standards.iteh.ai/samples/58441/ac0bf9cfd25a40039b06ed46834704cb/SIST-EN-892-2012-oprA1-2015.pdf}{2015 CEN draft amendment, clauses 5.6.3--4}.
+
+\textbf{Where the model gets $H_0$.} In the nominal rig take the unloaded
+span $L_0=2.60$\,m. Solve the recovered material's equilibrium equation at
+$W=80g$, before softening. For the Rust law the two spring strains add,
+$\epsilon_{80}=(W/K)^{1/p}+W/K_{r0}$. The stretched rope length is
+$L_{80}=L_0(1+\epsilon_{80})$, so $H_0=L_{80}-0.300$\,m. The hanging
+depth is calculated independently of the fall trajectory. Static elongation
+$s=(L_{80}-L_5)/L_5$ links the 80\,kg and 5\,kg equilibria. An absolute
+$L_5$ in this rig would give $H_0=(1+s)L_5-0.300$\,m directly.
+A catalogue percentage alone leaves the absolute 5\,kg gauge length unknown.
+The static test marks a separate length under 5\,kg, as illustrated in
+\href{https://edelrid.com/040-downloads/Seilfibel_EN_ANSICHT-2.pdf\#page=16}{Edelrid's rope handbook}.
+Using $s$ in the drop rig assumes the same recovered material response.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrrr@{}}\toprule
+ & \multicolumn{2}{c}{IFT depths (m)} & \multicolumn{2}{c}{$d$ (\%)} &
+ \multicolumn{3}{c}{First catch from engagement (m)}\\
+ & $H_0$ & $H_{\max}$ & Calculated & Header & IFT $H_e$ & IFT $x_{\rm bottom}$ & Rust $x_{\rm bottom}$\\ \midrule
+Drop 1 & 2.581 & 3.582 & 34.7449 & 34.74 & 2.301 & 1.281 & 1.243\\
+Drop 2 & 2.483 & 3.408 & 33.2375 & 33.24 & 2.305 & 1.103 & 1.124\\
+Drop 3 & 2.504 & 3.402 & 32.0257 & 32.03 & 2.284 & 1.118 & 1.063\\
+Drop 4 & 2.439 & 3.181 & 27.0902 & 27.09 & 2.293 &  .888 &  .876\\ \bottomrule
+\end{tabular}
+\end{center}
+For drop 3 the Rust law predicts $H_0=2.474$\,m. This is 3.0\,cm shallower
+than measured. At the same $d$, the predicted bottom is therefore about
+$1.3203\times3.0=4.0$\,cm shallower (3.363\,m). Nominal engagement at
+2.300\,m is another 1.6\,cm deeper than observed. Together these account
+for the 5.5\,cm difference at the right edge of the loop, even though the
+Rust fit also reproduces the 6.00\% static rating. Drop 4 illustrates
+a different discrepancy. Its loop travels only 1.2\,cm too little, yet its
+force peaks 17\,ms early. Matching two extrema leaves the path between
+them and the unloading branch undetermined.
+
+\textbf{Choice of alignment.} I would keep the force-onset alignment for
+testing the dynamics. It marks a measurable event and allows absolute
+heights and the width of the catch to test the prediction. A supplementary
+plot against $(H-H_0)/(H_0+0.300)$ would be appropriate for comparing
+catalogue ratings. It would put the bottoms at the rated fractions by
+construction. Translating a trace to align its bottom would conceal the
+absolute height error and could not repair the force timing or unloading.
+In a laboratory replay an independently measured just-taut length could
+improve the initial geometry and incident speed together. The catalogue
+user does not have that measurement. The pre-drop hanging position, the
+moving mass's first crossing of body-weight tension, and the post-impact
+rest position are three different physical states.
+
+\clearpage
+\subsection{The trajectory after fitting the ratings}
+\modelplot{.88}{catalogue-histories}{The five catalogue predictions from Figure~\ref{fig:catalogue-loop} in time. Black shows
+the force data and individual height frames. The force axes show the common
+first 2.7\,s, with the measurement ending sooner where the recording does.
+The height axes extend to each specimen's last frame. Negative signed SLS
+forces and large free rebounds of the plain series law are included.}
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+ & \multicolumn{4}{c}{Mean absolute error across specimens}\\
+Model & First apex (cm)& Second peak (kN)& Rest height (cm)& Tail amplitude (cm)\\ \midrule
+Signed SLS        & 52.4 & 3.40 & 40.4 & 38.89\\
+Plain series      &335.5 & 4.07 & 40.4 &127.41\\
+Linear + recovery &  14.5 &  .72 &  5.3 &  4.13\\
+Rust power law    &  4.6 &  .31 &  2.7 &  2.89\\
+Duffing & 8.9 & $.79^{*}$ & 47.9 & .95\\ \bottomrule
+\end{tabular}
+\end{center}
+$^{*}$Duffing's second-peak error averages drops 2--4. Drop 1 has no
+second peak meeting the 0.2\,kN prominence threshold. Its absence is
+also visible in the force history. All other means cover four specimens.
+Duffing predicts the first apex too low on drops 1--3 and too high on
+drop 4. The Rust law's largest first-apex error is 9.6\,cm, on drop 1.
+Rest height uses
+the last 20 measured frames. Tail amplitude is the RMS motion about each
+trace's own mean on the height frames from 2.0 to 3.5\,s.
+
+\clearpage
+\subsection{Why the report's later force loops move horizontally}
+Compare the power-law fits in Section~\ref{sec:fall} and
+Appendices~\ref{sec:drop-one}--\ref{sec:drop-three} with the earlier
+\path{measurements/drop_fit/drop-1.png} through \path{drop-4.png}.
+Both use the same clocks, engagement height and incident speed. The earlier
+fits also used the last 20 height frames' median to fix the hanging
+equilibrium. The separate \path{whole-record.png} also fits the later waveforms.
+
+The report fits use the static rating before impact, then allow $K_r$ to
+change once during loading. They infer the post-impact stiffness $K_{r1}$
+from the first excursion without using the final frames. At any positive
+force $F$, and then specifically at rest, the equations give
+\[
+ x(F)=L_0\!\left[z+(F/K)^{1/p}\right],\qquad
+ h_\infty=h_e-L_0\!\left[W/K_{r1}+(W/K)^{1/p}\right].
+\]
+A larger retained $z$ moves the reloading curve to the right at equal force.
+A lower $K_{r1}$ also lets the weight hang lower at equilibrium. The current
+fit on drops 1--3 gives a softer post-impact spring than needed for the
+observed hanging depth. Drop 4 gives a stiffer one. The fast spring
+coefficients change little between the two historical fits.
+\modelplot{.89}{second-catch-shift}{Second catch on the same clocks and initial geometry.
+The horizontal line marks 1.5\,kN. In the dotted diagnostic only $K_{r1}$ of
+the report fit was changed, just enough to recover the observed final hanging
+height. All other coefficients and the initial state were kept fixed. This
+diagnostic uses a laboratory outcome unavailable from a catalogue.}
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Error in cm, in specimen order & 1 & 2 & 3 & 4\\ \midrule
+Rest height, report fit (positive is higher) & $-12.8$ & $-5.7$ & $-9.1$ & $+7.4$\\
+Second rising 1.5\,kN crossing, earlier fit (positive is right) & $-1.3$ & $+5.5$ & $+6.1$ & $+0.6$\\
+Same crossing, report fit & $+9.7$ & $+10.4$ & $+15.2$ & $-5.3$\\
+Same crossing, only rest height imposed & $+3.5$ & $+7.3$ & $+10.8$ & $+1.7$\\ \bottomrule
+\end{tabular}
+\end{center}
+Imposing the correct rest height removes part of the shift. The remaining
+offset also depends on transient recovery. The strain $z$ on the second descent
+depends on how the material loaded and unloaded on the first. Even the earlier fit with
+exact equilibrium was still about 6\,cm too far right on drop 3.
+
+\clearpage
+\subsection{Why the hanging height and oscillation size behave differently}
+The equilibrium formula explains the sign of the height error. The damping
+depends on the \emph{response about} that equilibrium. In the report fits the
+free-recovery times on drops 1--4 are 3.20, 2.95, 4.88 and 1.00\,s.
+Their post-impact spring coefficients are 3.02, 4.20, 3.99 and 6.94\,kN.
+The fourth fit combines a faster internal recovery with a stiffer slow
+spring. It can put the mass too high while damping its oscillations quickly.
+
+This distinction can also be evaluated locally. Write $k_t=pK(W/K)^{(p-1)/p}$
+for the tangent of the fast spring at the hanging load and
+$\omega_0^2=k_t/(mL_0)$ in SI units. For small displacements about the
+taut, softened equilibrium, modes proportional to $e^{\lambda t}$ obey
+\[
+ \tau\lambda^3+(1+k_t/K_{r1})\lambda^2+
+       \tau\omega_0^2\lambda+\omega_0^2=0.
+\]
+This follows by linearizing the mass equation and
+$\tau\dot z=M(T/K_{r1}-z)$. The bracket vanishes at equilibrium, so the
+velocity-dependent part of $M$ contributes only at higher order. The
+oscillatory mode has an amplitude decay time $-1/\Re\lambda$ of
+1.42, 1.46, 2.39 and 0.53\,s, respectively. These are model predictions
+near rest. The first large rebound still depends strongly on $b$.
+\modelplot{.95}{tail-motion}{Each trace is centred on its own mean over the
+displayed interval. The vertical scale is identical for all specimens.
+Removing the height bias exposes the excess motion on drops 1--3.}
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Centred RMS height in cm, 2.0--3.5\,s & 1 & 2 & 3 & 4\\ \midrule
+Measured & 1.00 & 1.39 & .87 & .65\\
+Earlier Python fit & 3.75 & 5.24 & 6.10 & 1.05\\
+Report fit & 4.75 & 6.19 & 7.88 & .84\\
+Only rest height imposed & 8.22 & 8.45 & 12.20 & .22\\ \bottomrule
+\end{tabular}
+\end{center}
+Even with the measured equilibrium imposed, the extra oscillation on the
+first three ropes persists. Its sign and size are consistent with inadequate
+low-amplitude dissipation in the fitted rig model. The recordings combine
+rope, knots and fixture motion. They cannot assign the missing dissipation
+to one of those mechanisms.
+
+\clearpage
+\subsection{Implications for Phase C}
+\textbf{Keep the power-law fit as the catalogue baseline.} The median
+post-impact set inferred from other ropes improves the equilibrium estimate
+substantially. Compare the power-law height errors from catalogue inputs
+($+8.0,+0.0,+1.2,+1.8$\,cm, rounded) with the unconstrained early-waveform
+fits on the preceding pages. The apparently stronger early-waveform data
+contain little information about the long-term stiffness. The catalogue
+method happens to include better information about it through the training
+ropes. A future fitter could use this as a soft constraint, with uncertainty,
+when early waveforms are available as well.
+
+\textbf{Test damping against motion about the correct centre.} The Phase C
+plan already separates rest-height bias and tail motion. Here the power-law
+catalogue baseline gives a first-pulse RMS error of 0.44\,kN averaged over
+the four ropes, a 4.6\,cm mean absolute first-apex error, and a 0.31\,kN
+mean absolute second-peak error. The centred tail amplitudes on drops 1--3
+are still 3.70, 5.21 and 5.66\,cm. Faster decay alone is an inadequate
+selection rule because it can also suppress the first rebound.
+
+We tested one concrete change to the shared unloading rule. On three training
+ropes, compare multipliers $0.75,1,1.25,1.5,2$ on the usual $b(\tau)$.
+Allow the training means of first-pulse RMS, absolute first-apex error and
+absolute second-peak error to worsen by at most 0.10\,kN, 2.5\,cm and
+0.10\,kN respectively over the baseline. Among eligible multipliers choose
+the one with the smallest mean absolute tail-amplitude error. Freeze it
+before seeing the fourth rope's waveform. These practical margins are an
+exploratory choice motivated by the existing error scales.
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Power law, held-out ropes & First force & First apex & Second peak & Tail amplitude\\
+ & RMS (kN) & MAE (cm) & MAE (kN) & MAE (cm)\\ \midrule
+Baseline $b(\tau)$ & .436 & 4.6 & .308 & 2.89\\
+Training-selected multiplier & .496 & 9.1 & .127 & 1.78\\
+Always double $b$ & .643 & 11.9 & .414 & 1.19\\ \bottomrule
+\end{tabular}
+\end{center}
+Training selected multipliers 1, 1.25, 1.5 and 1 when holding out drops
+1--4. It traded a closer second peak and quieter tail for first-apex errors
+of $-8.7$ and $-13.4$\,cm on drops 2 and 3. Changing $b$ preserves the
+three ratings because it first acts on shortening. I would retain the
+baseline under the project's first-rebound priority. For C6a--C6c, use
+both the centred tail score and the second-loading displacement at a fixed
+force, and reject changes that degrade the held-out first apex. A targeted
+next experiment would measure small load--unload cycles around body weight
+after a drop. Those data could test a separate low-amplitude loss mechanism
+without asking three first-drop ratings to identify another coefficient.
+The four folds test transfer within one rig and rope class. The choice of
+model family was informed by earlier work on these same four specimens.
+
+\textbf{Status in the literature.} My reading is that the three-element SLS
+is the best-established simple viscoelastic reference for climbing falls.
+Pavier applied its series form to climbing falls and Spörri used a
+three-parameter viscoelastic rope calibrated from product data~\cite{pavier,spoerri}.
+The literature supports several equations for severe loading and unloading.
+Bedogni and Manes fitted a nonlinear rate-dependent law to mountaineering
+rope tests. Leuthäusser's comparison with experiments motivated strain hardening and delayed
+friction~\cite{bedogni,leuth}. Those results support including hysteresis
+and testing rebound. They do not establish any one nonlinear law, including
+the Rust law, as a consensus model for dynamic ropes.

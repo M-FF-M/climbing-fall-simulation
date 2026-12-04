@@ -1,0 +1,22 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (9.52, 3.22);
+    \draw[sectionblue,line width=1.2pt] (0, 0) -- (0.146, 0.028) -- (0.585, 0.088) -- (1.388, 0.182) -- (2.631, 0.31) -- (4.385, 0.477) -- (6.723, 0.685) -- (9.5, 0.919);
+    \draw[tumOrange,line width=1.2pt,dashed] (0, 0) -- (0.146, 0.059) -- (0.585, 0.21) -- (1.388, 0.472) -- (2.631, 0.86) -- (4.458, 1.415) -- (6.869, 2.132) -- (9.5, 2.902);
+    \draw[black,dotted] (5.733, 0.599) -- (5.733, 1.796);
+  \end{scope}
+  \node[circle,fill=black,minimum width=4pt,inner sep=0pt] at (5.733, 0.599) {};
+  \node[circle,fill=black,minimum width=4pt,inner sep=0pt] at (5.733, 1.796) {};
+  \draw[->] (-0.20, 0.00) -- (9.90, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 3.60);
+  \draw (2.92, 0.10) -- (2.92, -0.10) node[below] {$0.4$};
+  \draw (5.85, 0.10) -- (5.85, -0.10) node[below] {$0.8$};
+  \draw (8.77, 0.10) -- (8.77, -0.10) node[below] {$1.2$};
+  \draw (0.10, 0.00) -- (-0.10, 0.00) node[left=0.05cm] {$0$};
+  \draw (0.10, 0.80) -- (-0.10, 0.80) node[left] {$10$};
+  \draw (0.10, 1.60) -- (-0.10, 1.60) node[left] {$20$};
+  \draw (0.10, 2.40) -- (-0.10, 2.40) node[left] {$30$};
+  \draw (0.10, 3.20) -- (-0.10, 3.20) node[left] {$40$};
+  \node[right] at (9.90, 0.00) {Load (kN)};
+  \node[above] at (0.00, 3.60) {Total strain (\%)};
+\end{tikzpicture}

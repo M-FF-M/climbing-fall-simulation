@@ -39,9 +39,9 @@ function configuration(overrides = {}) {
 }
 
 // Jitter affects setup only. The recorder also saves the resolved coordinates.
-function seededSetup(fn) {
+function seededSetup(fn, seed = 61793) {
   const original = Math.random;
-  let state = 61793;
+  let state = seed;
   Math.random = () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state / 4294967296;
