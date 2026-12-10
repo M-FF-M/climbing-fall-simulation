@@ -1,0 +1,38 @@
+\section*{What a playback frame can tell us about the catch}
+The first native replay uses the default UI fall. A 70\,kg climber starts
+at 6\,m, one metre above the last draw. The 70\,kg belayer starts on the
+floor. Both ends are tied to the signed SLS rope. The same three fixed
+draws, wall, gravity, slack and resolved endpoint coordinates are available
+in the archived JavaScript fall. The initial Rust mesh divides each straight
+strand into equal pieces and shares the guide node between neighbouring
+strands. As the belayer rises close to the first draw, the short strand
+requires finer integration to resolve its light moving nodes. This preview
+uses $h=0.625\,\mu$s. The default $10\,\mu$s step failed during this approach.
+
+\begin{center}\input{plots/world-recording.tex}\end{center}
+{\small Climber height (solid blue) and belayer height (dashed orange),
+sampled every 10\,ms. The low point after the first rebound is deeper than
+the first catch. Halving $h$ changed the climber height by at most 2.8\,cm
+at the 401 common frames.}
+
+\paragraph{Loads between frames.}
+For integration step $k$ starting at $kh$, a contact at solver offset
+$\delta$ is recorded at $kh+\delta$. A smooth tensile peak is the greatest
+sampled value of $\max(0,F_{\rm material}+F_{\rm axial\ damper})$ across
+pieces and integration steps, including the initial preload. Its timestamp
+is the observation time. For a rigid sling catch the solver measures an
+impulse $J$ in N\,s. The step mean is $J/h$ in N and depends on $h$.
+In a regression fixture a 1\,kg mass moving at 1\,m/s takes up a sling at
+15\,ms. The 10\,ms step ending at 20\,ms reports 100\,N. Saving frames
+every 30\,ms misses the pulse entirely, yet both recorders retain its
+time, impulse and step mean.
+
+\paragraph{Reproducing the observation.}
+\texttt{world/recording.rs} samples the accepted bodies, spatial rope meshes,
+ordered guide visits and sling centrelines. The body generation distinguishes
+an old handle from a new occupant of the same slot. A rope-end event retains
+the identity of the eye even after its visit disappears from the route.
+\texttt{examples/default\_replay.rs} computes the UI's additional 50\,ms
+force averages and \texttt{captures/rust-default/generate.py} writes the
+legacy file. Run \texttt{plots/world\_recording.py} to regenerate the figure
+from that file.

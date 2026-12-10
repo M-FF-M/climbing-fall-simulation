@@ -1,0 +1,118 @@
+% !TEX root = physics.tex
+\section*{How a short bend stores energy}
+A stationary rope bent into an arc can exert a moment on the hands
+holding it. Write $M=B\kappa$ for the moment magnitude (N\,m) needed
+to hold a smooth, unstretched rope at curvature $\kappa=1/R$ (m$^{-1}$).
+The effective flexural rigidity $B$ has units N\,m$^2$. For a homogeneous
+beam $B=EI$, with Young's modulus $E$ and second moment of area $I$.
+For a braided rope we treat $B$ as a property of the assembled rope.
+The three tensile ratings leave it undetermined.
+
+We use the naturally straight, isotropic bending term of the Kirchhoff
+rod. It assigns the same energy to a bend in any plane and gives the
+centreline a straight stress-free shape. We represent axial extension
+with the law on page~31; the bending strain measures turn per unit
+\emph{unloaded} length $s_0$. With negligible stretch this gives the
+usual bending energy $\tfrac12\int B\kappa^2\,ds_0$. At appreciable stretch,
+our choice keeps the energy of a fixed material turn independent of uniform
+elongation. Twist, preferred curvature and internal friction in bending
+lie outside this elastic term.
+
+\begin{center}
+\begin{tikzpicture}[x=1.2cm,y=1cm,>=Stealth,font=\small]
+  \draw[very thick,sectionblue] (0,0) -- (2,0) -- (3.45,1.58);
+  \draw[gray,dashed] (2,0) -- (3.4,0);
+  \draw[->,tumOrange,thick] (2.68,0) arc[start angle=0,end angle=42,radius=.82cm];
+  \node at (2.95,.35) {$\theta$};
+  \draw[->,thick] (.6,.17) -- (1.45,.17) node[midway,above] {$\mathbf u$};
+  \draw[->,thick] (2.46,.75) -- (2.98,1.32) node[midway,above left] {$\mathbf v$};
+  \foreach \x/\y/\label in {0/0/A,2/0/J,3.45/1.58/C}
+    \fill (\x,\y) circle (1.6pt) node[below right] {\label};
+\end{tikzpicture}
+\end{center}
+{\small\textbf{Figure 30.} $\mathbf u$ and $\mathbf v$ follow the rope
+through an interior joint J. Each joint represents half of each neighbouring
+unloaded piece, a total material length $d$ (m). At a freely hinged end
+there is no prescribed end tangent.}\par
+
+\textbf{Discrete energy and loads.}
+Following Bergou et al., define the vector $\mathbf q$ along the bending
+axis, with magnitude $2\tan(\theta/2)$. Dividing it by $d$ approximates
+material curvature. Integration over the joint's share of rope gives
+\[
+ \mathbf q=\frac{2\mathbf u\times\mathbf v}{1+\mathbf u\cdot\mathbf v},
+ \qquad U_J=\frac{B}{2d}\|\mathbf q\|^2,\qquad
+ \mathbf m_J=\frac{B}{d}\mathbf q\left(1+\frac{\|\mathbf q\|^2}{4}\right).
+\]
+The magnitude of $\mathbf m_J$ is $dU_J/d\theta$. Taking the negative
+position gradient gives $\mathbf F_A=\mathbf u\times\mathbf m_J/\ell_A$
+and $\mathbf F_C=\mathbf v\times\mathbf m_J/\ell_C$, where $\ell_A,\ell_C$
+are the current edge lengths. The middle node receives
+$-(\mathbf F_A+\mathbf F_C)$. These three loads balance in both force and
+torque. A straight joint stores zero energy. At an exact $180^\circ$ reversal
+this discrete energy diverges; the core rejects the trial. A smooth hairpin
+can be represented by spreading its turn over several joints.
+
+\textbf{Trace the calculation.} Under \path{crates/fall-core/src},
+\path{world/bending.rs} evaluates $U_J$ and its forces. \path{SegmentedRope::bend_sample}
+reports the accepted joint values. The JS \path{bendDamping} term opposes
+transverse relative velocity and vanishes at rest. The signed SLS comparison
+therefore defaults to freely hinged joints. See
+\href{https://doi.org/10.1145/1360612.1360662}{Bergou et al., \emph{Discrete Elastic Rods} (2008), \S4}.
+
+\textbf{Time resolution.} In a fine, nearly straight mesh, moving a joint
+sideways by $y$ changes the turning angle by order $y/d$. Its bending force
+therefore scales as $By/d^3$. With local mass $\mu d$ for linear density $\mu$
+(kg/m), the shortest bending timescale is of order $d^2\sqrt{\mu/B}$.
+Halving piece length can thus require roughly four times as many explicit
+steps per second to resolve the shortest bending waves.
+
+\clearpage
+\section*{Choosing and checking the bending rigidity}
+Sabater et al.\ report $B=0.0004$ N\,m$^2$ for an 8 mm braided climbing
+rope exhibiting inelastic behaviour. We use this as an adjustable reference
+value for the fitted 3D law. The IFT ropes have no corresponding bending
+measurement in this repository. For scale, holding a smooth bend of radius
+10 cm at this rigidity takes a moment of $0.004$ N\,m. Set a rope-specific
+value with \path{RopeMaterial::with_bending_rigidity}. The experimental
+value comes from \href{https://doi.org/10.1016/j.jmps.2026.106628}{Sabater
+et al., \emph{Frictional sliding strength of knotted and capstan configurations
+along the axis of a cylinder} (2026), \S3}.
+
+\textbf{A measurement on a particular rope.}
+Rest the rope on two freely rotating supports a distance $L$ apart, with
+room for the ends to slide and negligible axial tension. Apply a small
+transverse force $F$ at the centre and measure the incremental midpoint
+deflection $\delta$. For a straight, simply supported beam the reaction is
+$F/2$ at each end. Integrating the curvature $Fx/(2B)$ on the left half,
+using symmetry at midspan, gives
+\[
+  \delta=\frac{FL^3}{48B},\qquad B=\frac{L^3}{48}\,\frac{\Delta F}{\Delta\delta}.
+\]
+Use a span long compared with the diameter, small deflections and a small
+initial sag. Account for self-weight. Record loading and unloading to see
+how much the effective slope depends on inter-fibre friction.
+\begin{center}
+  \input{plots/rope-bending.tex}
+\end{center}
+{\small\textbf{Figure 31.} Analytic small-deflection curves for a 10 cm
+span. At the reference rigidity a 1 mm deflection requires 19.2 mN. A
+64-piece Rust check imposed the analytic shape at 0.1 mm deflection.
+Using its bending energy and $U=F\delta/2$ recovered $B=0.000399805$ N\,m$^2$.}\par
+
+\textbf{Does a finer mesh change the energy?}
+A quarter-circle of radius $R=0.10$ m has continuum energy
+$B\pi/(4R)=3.14159$ mJ. The test divides the same material interval into
+$N$ joints with $\theta=\pi/(2N)$ and $d=R\theta$. The polygon extends
+half a piece past either end of the interval so that the summed joint
+lengths always cover the entire quarter-circle. The discrete-to-continuum
+energy ratio is $[2\tan(\theta/2)/\theta]^2$.
+\begin{center}\small
+\begin{tabular}{r|rrrr}
+Joints & 4 & 8 & 16 & 64 \\
+Rust energy (mJ) & 3.22414 & 3.16189 & 3.14665 & 3.14191\\
+Error (\%)       & 2.628 & 0.646 & 0.161 & 0.010
+\end{tabular}
+\end{center}
+Run \verb|cargo test -p fall-core --test rope_bending -- --nocapture|
+to reproduce the values and the checks against numerical energy gradients.

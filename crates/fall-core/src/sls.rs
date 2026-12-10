@@ -5,6 +5,7 @@
 /// Material coefficients shared by segments of the same rope.
 /// The stiffnesses relate axial force in newtons to *strain*. Dividing by the
 /// segment's unloaded length gives its stiffness in N/m.
+#[derive(PartialEq)]
 pub struct StandardLinearSolid {
     equilibrium_stiffness_n: f64,
     maxwell_stiffness_n: f64,
@@ -12,11 +13,17 @@ pub struct StandardLinearSolid {
 }
 
 /// History of one piece of material. Strain is extension divided by unloaded length.
+#[derive(Clone, Copy)]
 pub struct SlsState {
     dashpot_strain: f64,
 }
 
 impl SlsState {
+    /// Signed strain of the Maxwell dashpot, relative to unloaded material length.
+    pub fn dashpot_strain(&self) -> f64 {
+        self.dashpot_strain
+    }
+
     /// Initialize at a strain held long enough for the Maxwell spring to relax.
     /// This matches the JS constructor, including when a segment starts stretched.
     ///

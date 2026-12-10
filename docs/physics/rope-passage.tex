@@ -1,0 +1,112 @@
+% !TEX root = physics.tex
+\section*{Rope passage through a frictionless carabiner}
+Let $q$ (m) count unloaded rope that has passed a guide, positive from
+the incoming span $-$ towards the outgoing span $+$. The current piece
+on each side has unloaded length $r_\pm$ (m), geometric length
+$\ell_\pm$ (m), stretch $\lambda_\pm=\ell_\pm/r_\pm$ and mass $m_\pm$ (kg).
+An increment $\Delta q>0$ shortens $r_-$ by $\Delta q$ and lengthens
+$r_+$ by the same amount. The carabiner can move while this happens.
+The speed $u=\dot q$ (m/s) is relative to the carabiner and measured in
+unloaded metres. Equal strand tensions give zero acceleration, so a moving
+rope can continue to feed through an ideal guide.
+
+\textbf{Local sliding inertia.}
+The two tensile pulls from page~46 act in opposite directions along the
+material. As a discrete approximation, assign half of each adjoining
+piece's mass to motion through the guide and freeze the mean stretch
+during one step. The spatial acceleration along the rope is then
+$\bar\lambda\,\dot u$. The velocity-first update for a step of $h$ seconds is
+\[
+ m_g=\tfrac12(m_-+m_+),\quad \bar\lambda=\tfrac12(\lambda_-+\lambda_+),
+ \qquad
+ u_{n+1}=u_n+h\,\frac{T_+-T_-}{m_g\bar\lambda},
+ \qquad \Delta q=h\,u_{n+1}.
+\]
+This gives a finite response time without a fitted slip coefficient. The
+sliding mass is a mesh approximation drawn from the existing rope mass.
+The guide body still receives the vector load from page~46. This local
+rule omits acceleration coupling between guide and sliding material and
+the momentum flux from redirecting a fast-running rope. A mesh refinement
+and a measured sliding experiment would test those approximations.
+
+\textbf{Where the mass goes.}
+Let $d$ denote the donor piece. A fraction $|\Delta q|/r_d$ of its mass
+travels with the rope. For line density $\rho=m_d/r_d$ (kg/m), the amount
+is $\Delta m=\rho|\Delta q|$. Only the two pieces touching the guide
+exchange material. Each piece carries a share on the guide and a share
+on its outer node. The guide share stays on the common physical body. The
+outer share moves between the two outer nodes, carrying its donor velocity.
+For a moving receiver of new total mass $M'$, one incoming outer share
+$\delta m$ changes its velocity by
+$\delta m(\mathbf v_d-\mathbf v_r)/M'$. Both velocities include the smooth
+force kick. This conserves the linear momentum represented by the moving
+nodes. Mixing material at different velocities can reduce their discrete
+kinetic energy. A prescribed receiver reports the absorbed relative
+momentum in its constraint impulse. Contact and sling constraints use
+the reassigned masses.
+
+\textbf{Strain and material history.}
+For $\epsilon=\ell/r-1$, differentiation gives
+$r\dot\epsilon=\dot\ell-\lambda\dot r$. This is the speed used by the
+optional stretch damper. At a contact part-way through a step, material
+relaxation uses the fraction of unloaded length transferred by that time.
+The history follows ordered intervals of material through the guide
+(page~\pageref{sec:material-transport}). When a guide needs material
+farther along its span, nearby mesh boundaries move (page~\pageref{sec:guide-remesh}).
+Withdrawals must leave positive length up to the next attachment. A zero-duration sample
+preserves the accepted passage, mass distribution and material history.
+
+\clearpage
+\section*{A reversal with a calculable reference}
+Two initially equal pieces have unloaded length $L=1$ m each and line
+density $\rho=0.064$ kg/m. Their material is exactly elastic with
+$T=K(\ell/r-1)$ while taut, $K=800$ N. A fixed guide turns the rope
+through $90^\circ$. Both outer supports are prescribed, gravity and damping
+are off, and both strands start at 100 N. Drive their distances from the
+guide as $\ell_\pm=1.125\,\mathrm m\,(1\pm b)$, with
+$b=0.005\sin(\Omega t)$. The outgoing strand first lengthens, then
+shortens, while the incoming strand does the opposite.
+
+Substituting $r_\pm=L\pm q$ into the strand tensions and mean stretch
+reduces the guide dynamics to a single equation,
+\[
+ \ddot q=\omega_0^2\,\frac{Lb-q}{1-bq/L},
+ \qquad \omega_0^2=\frac{2K}{\rho L^2},\qquad \Omega=\omega_0/2.
+\]
+Both strands stay taut. The drive period is 79.477 ms. The reference solves
+this equation from $q(0)=\dot q(0)=0$ with fourth-order Runge--Kutta.
+Doubling its 6,400 steps changes the reference displacement by less than
+$10^{-12}$ m. The Rust calculation uses the world step and computes forces
+and material exchange from the two individual pieces.
+
+\begin{center}\small
+  \input{plots/rope-passage-length.tex}\hfill
+  \input{plots/rope-passage-pull.tex}
+\end{center}
+{\small\textbf{Figure 46.} Left, signed material passage at the guide.
+The line is the scalar reference and the dots sample the Rust calculation
+at a 99.346 $\mu$s step. The right panel shows the instantaneous Rust
+pull difference $T_+-T_-$. At 19.87 ms this difference is already
+$-3.00$ N while the rope still moves forwards at $0.529$ m/s.
+An opposing pull first slows the rope before reversing it.}\par
+
+\begin{center}\small
+\begin{tabular}{rrrr}
+World step ($\mu$s) & Minimum $q$ (mm) & Maximum $q$ (mm) &
+Largest error in $q$ ($\mu$m)\\ \hline
+397.384 & $-8.65755$ & 8.66109 & 6.8956\\
+198.692 & $-8.65934$ & 8.66044 & 1.7229\\
+99.346  & $-8.65983$ & 8.66026 & 0.4307
+\end{tabular}
+\end{center}
+At every sample each piece has unloaded length $L\pm q$ to within
+$10^{-13}$ m and mass $\rho(L\pm q)$ to within $10^{-14}$ kg. Peak
+positive passage moved 0.554 g of material to the outgoing span. The two
+directions exercise the same transfer rule.
+
+\path{World::transfer_at_guide} in \path{world/passage.rs} implements the
+update. \path{RopePath::passage} returns cumulative displacement and
+speed, and \path{World::segment_sample} returns current unloaded length
+and mass. Run \path{plots/rope_passage.py} to regenerate the figure and
+table from the native example. The \path{rope_passage} integration tests
+also exercise moving receivers, shared donor pieces and rollback.

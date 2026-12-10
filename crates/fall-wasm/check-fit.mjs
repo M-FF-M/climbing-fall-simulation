@@ -1,6 +1,7 @@
 // Compare the public three-number operation on both targets. The native
 // example also replays the returned material before it writes its CSV record.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { loadWasm, nativeExample } from "./headless.mjs";
 import { fitSingleRope } from "./ratings.mjs";
 
@@ -70,7 +71,11 @@ const activeSample = dropSample(1000);
 compare([9.0, 40, 6.0], "Approximate", true);
 compare([8.35, 32, 2.0], "DynamicMatch", true);
 
+// The native research capture can use this measured 43.74% elongation.
+// The browser's manufacturer entry point still accepts at most 40%.
+const sls = JSON.parse(readFileSync(new URL("../../baselines/js-sls/ratings.json", import.meta.url), "utf8"));
 for (const [ratings, field] of [
+    [[sls.impactForce_kN, sls.dynamicElongation_percent, sls.staticElongation_percent], "dynamicPercent"],
     [[NaN, 32, 7], "impactForceKN"], [[8, 41, 7], "dynamicPercent"], [[8, 32, 11], "staticPercent"],
 ]) {
     assert.deepEqual(fitSingleRope(wasm, ...ratings), { status: "InvalidInput", field });

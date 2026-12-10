@@ -3,6 +3,7 @@
 use super::{ImpactSoftening, PowerLawRope, PowerLawState};
 
 /// Coefficients of the recovering spring and dashpot, shared by pieces of rope.
+#[derive(PartialEq)]
 pub struct Retardation {
     pub(super) stiffness_n: f64,
     time_s: f64,

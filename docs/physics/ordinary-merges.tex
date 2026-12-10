@@ -1,0 +1,107 @@
+% !TEX root = physics.tex
+\section*{When can a short piece give up its interior node?}
+Let $a$ be a strand's nominal unloaded piece length. Inspect a piece when
+its unloaded length drops below $0.5a$. Its two neighbours offer different
+choices of which node to remove. A smooth, slowly moving pair can usually
+share a single material history. A node at a bend, a contact, or a sharp
+change in strain can carry information that its neighbours cannot represent.
+
+Write $r_1,r_2$ for the unloaded lengths, $\ell_1,\ell_2$ for the chord
+lengths, $R=r_1+r_2$, and $d$ for the distance between the outer nodes.
+If $R\le1.30a$ and $d\le1.70a$, try replacing the pair by one chord.
+For a larger pair, try moving the common boundary to its unloaded midpoint.
+Split the longer piece there, then join the short piece with the adjacent
+fragment. The far fragment retains its history. Each resulting unloaded
+piece must lie between $0.65a$ and $1.30a$, and $d$ must be at most $3.40a$.
+The separate split triggers ($1.5a$ unloaded or $2a$ stretched) leave
+headroom before the new geometry needs another edit.
+
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+Quantity compared across the original pair & Maximum allowed for an ordinary edit\\ \hline
+Turning angle $\theta$ and lost contour & $1-\cos\theta\le0.015$, \quad
+  $\ell_1+\ell_2-d\le0.002a$\\
+Geometric and internal strains & $|\epsilon_1-\epsilon_2|\le0.02$,
+  \quad $\max z-\min z\le0.01$\\
+Loading history & All portions on the same softening branch\\
+Relative speed along either edge (full vector norm) & $0.25$\,m/s\\
+Predicted chord force versus each old axial force $F$ & $1$\,N $+\,0.02|F|$\\
+\end{tabular}
+\end{center}
+
+These are tolerances of the spatial approximation. Rank eligible neighbours
+by their largest fraction of any numerical allowance in the table and try
+the smaller score first. Protect named points, attachments, and moving
+points in contact, including a node resting on a plane with zero impulse.
+Routes registered with a splice between different axial laws retain ordered
+material portions and use splits alone along that route. Other ropes in the
+same world can still coarsen.
+
+When material from a merged donor passes the eye, its original piece label
+has already been lost. The receiver combines consecutive unlabelled parcels
+of the same law and softening branch if their internal strains differ by at
+most 0.01. Weighting by unloaded length preserves their internal extension
+and avoids storing a separate portion for every step of continuous slip.
+
+Stage a candidate in a copy of the world. Check the actual change in stored
+axial and bending energy over the affected patch, including the two outer
+bending joints. Require $|\Delta U|\le0.001\,\mathrm J+0.02U_{\rm old}$.
+At each guide check the vector load, both strand forces and each strand's
+tension against the same absolute-plus-relative force allowance. This
+catches changes in damping forces caused by redistributing nodal mass
+and velocity. Adopt an accepted edit with its support impulses. A failed
+trial leaves the original handles, histories and reactions available.
+
+\path{world/coarsening.rs} implements this selection. The solver inspects
+the first accepted positive step and then approximately every millisecond
+of simulated time. It accepts at most one pair per strand per inspection.
+Copying the world and sampling its guides costs more than a local score, so
+only candidates that pass the local tests reach that stage. Ordinary edits
+may leave a very short piece in place when its removal would alter the fall.
+
+\clearpage
+\section*{Does the mesh grow on every reversal?}
+Repeat the marked-rope drive three times around the fixed frictionless eye.
+Both strands start with eight pieces, $a=0.25$\,m, and the same prescribed
+support motion in every run. The signed SLS carries the initial 6\%, 14\%
+and 10\% internal strains of the earlier experiment. Its $10^{12}$\,s
+relaxation time isolates transport and merging over the 4.8\,s drive.
+
+\begin{center}
+\input{plots/ordinary-merge-counts.tex}\par
+\input{plots/ordinary-merge-lengths.tex}
+\end{center}
+{\small Splits alone (dotted black) and splits with ordinary merges and
+boundary redistribution (solid blue), both at a 100\,$\mu$s step. The upper
+panel counts pieces across both strands. The lower panel tracks the shortest
+\emph{unloaded} piece at each instant.}
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrr@{}}
+Mode and step & Final & Merges & Redistributions & Min.\ $r$ & Peak load & Edit jump\\ \hline
+Splits, 100\,$\mu$s    & 35 &  0 & 0 & 4.92\,cm & 138.93\,N & ---\\
+Ordinary, 100\,$\mu$s & 18 & 22 & 4 & 8.97\,cm & 138.93\,N & 2.14\,N\\
+Ordinary, 50\,$\mu$s  & 18 & 22 & 1 & 8.98\,cm & 138.72\,N & 2.48\,N\\
+\end{tabular}
+\end{center}
+
+The minimum and peak include every accepted step, without force averaging.
+To isolate the pull on the eye caused by a mesh edit, repeat each step that
+retires a node from the same starting state with splits alone. The last
+column is the largest norm of the resulting guide-force vector difference.
+Over the full trajectories the 100 and 50\,$\mu$s ordinary runs differ by
+up to 18.81\,N in instantaneous guide-force magnitude on their common
+4\,ms sample grid. Agreement in their peak value does not imply agreement
+in the timing of the force fluctuations.
+
+At both step sizes, ordinary merging holds the final count close to the
+original 16. The shortest lifetime of a newly inserted node that was later
+retired was 313\,ms at 100\,$\mu$s and 375\,ms at 50\,$\mu$s, far longer
+than an inspection interval. The driver checks the 4\,m unloaded length,
+0.256\,kg of rope and 0.4\,m of integrated dashpot extension throughout.
+This reversal exercises ordinary coarsening. A fast fall with a short,
+highly strained piece also needs a separate time-step stability check.
+
+Run the following command at the repository root to reproduce both graphs
+and the table from the native example \path{ordinary_merges}.
+\begin{center}\texttt{python -B docs/physics/plots/ordinary\_merges.py}\end{center}

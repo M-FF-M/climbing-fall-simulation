@@ -1,0 +1,116 @@
+% !TEX root = physics.tex
+\section*{The final micrometres before tied-end contact}
+At $t_0=1.922800$\,s the full fall has $R=7.86845\,\mu$m of unloaded rope
+between the belayer and the first eye. The geometric distance is
+$9.55964\,\mu$m and decreases at $0.79842$\,m/s. The guide withdraws
+$0.65690$ unloaded m/s. The tie-in also moves sideways relative to the
+eye at $0.11963$\,m/s. Forking the world at this instant retains the
+actual sling, other guides, material memory and endpoint momenta for both
+time steps. The clocks in the figures start at this common state.
+
+\begin{center}
+\input{plots/terminal-contact-rest.tex}\hfill
+\input{plots/terminal-contact-load.tex}
+\end{center}
+{\small Remaining unloaded length (left) and magnitude of the transverse
+damper force (right). Dashed orange uses $0.625\,\mu$s, solid blue
+$0.3125\,\mu$s. Each dot is the last accepted nominal step. The peak
+between samples is unknown.}\par
+
+The axial and transverse damping forces for one piece are
+\[
+ F_s=\frac{c_s}{R}(\dot d-\lambda\dot R),\qquad
+ \boldsymbol F_\perp=\frac{c_t}{R}\boldsymbol v_\perp,\qquad
+ \lambda=d/R .
+\]
+Here $d$ is the endpoint distance, $\dot R$ is negative under withdrawal,
+and $\boldsymbol v_\perp$ is the transverse velocity of the second end
+relative to the first. The expressions give the force on the first end
+along the piece and across it, respectively. The coefficients are
+$c_s=0.1$ and $c_t=0.02$ N\,s. Although the elastic axial force stays
+near 0.64\,kN, the last accepted transverse force reaches 5.15 and
+15.89\,kN on the two grids. These instantaneous values depend strongly
+on the sampling time.
+
+\paragraph{Separate the subdivision rule from the contact rule.}
+The adaptive run stops before seating on both grids. Starting from each
+last accepted state, a diagnostic copy uses fixed mesh for one interval.
+Bisecting the prediction horizon finds the first interval that actually
+exhausts the tail. The existing contact rule transfers the material and
+applies the normal impulse. Restore adaptive stepping immediately and
+allow natural separation. The times below are relative to $t_0$.
+
+\begin{center}\small
+\begin{tabular}{r r r r r}
+Step & Last accepted $R$ & Seat time & Impulse magnitude & First returned $R$\\
+($\mu$s) & ($\mu$m) & ($\mu$s) & (N\,s) & (nm)\\ \hline
+0.625  & 0.6108 & 12.266 & 0.03177 & 10.13\\
+0.3125 & 0.2343 & 12.289 & 0.03030 & 5.88
+\end{tabular}
+\end{center}
+Both seats have zero tail length. Total unloaded length varies by less
+than $2\times10^{-15}$\,m from the checkpoint. The first step away from
+contact returns the amounts shown, measured after different physical
+durations. The next step is rejected on both grids. The diagnostic
+impulses differ by about 5\% in magnitude and $13^\circ$ in direction.
+They locate the scale of the transfer. An accurate impact direction
+still requires refinement with the corrected solver.
+
+\clearpage
+\section*{A one-eye control and a proposed short-span treatment}
+Two collinear rope pieces join a moving tie-in, a moving eye on a vertical
+20\,cm sling and a fixed far end. One preparation step establishes the
+measured terminal length, gap, radial closing speed, guide feed and body
+masses. The fixture uses the fitted tensile coefficients, both dampers and
+the adjacent piece's measured mass and unloaded length. It starts with
+fresh material, straightens the route and omits the other hardware and
+gravity. Its initial elastic force is 2.54\,kN versus 0.636\,kN in the full
+fall. Its purpose is to isolate a last piece that has no bending joint.
+
+\paragraph{Why the nominal step is rejected.}
+The guard in \path{world/stability.rs} estimates a bending contribution
+$8B/d^2$ to the tangent force per unit strain. A one-piece span has no
+interior joint. The eye is a free hinge between spans, so this term is
+physically zero here. If the event candidate freezes guide feed, the
+dimensionless bending and damping contributions to the estimated kick are
+\[
+ Q_B=\frac{8h^2B}{R d^2}\left(\frac1{m_b}+\frac1{m_e}\right),
+ \qquad
+ Q_c=\frac{2h c_s}{R}\left(\frac1{m_b}+\frac1{m_e}\right).
+\]
+Here $h$ is the event interval, and $m_b,m_e$ include the rope mass
+carried by the belayer and the eye. At the two full-world states in the
+table, the guard would assign $Q_B$ about $2.3\times10^5$ and
+$6.8\times10^5$ respectively, with acceptance requiring a total below
+one. Removing this contribution still leaves $Q_c$ about 7.8 and 8.3.
+During ordinary guide feed the extra sliding inverse mass further tightens
+the bound. The physical damping time also tends to zero with $R$.
+
+The one-eye experiment independently varies only $B$. Setting it to zero
+leaves the physical forces at identical states unchanged. The adaptive
+approach then reaches $0.0689\,\mu$m on both grids before rejection.
+The isolated event transfers about $0.03373$\,N\,s on both grids.
+Under gentle natural separation the first new piece still stalls.
+A separate 10\,kN opening load on the two bodies, equal and opposite
+for $0.625\,\mu$s, returns material more quickly. With $B=0$ both
+grids advance through the pulse. With the reference $B$ both stop
+after the first opening step. The pulse is applied only in this control.
+
+\paragraph{Proposed numerical change.}
+First restrict the bending estimate to pieces belonging to an actual
+joint. For the remaining stiff terminal mode, couple the two endpoint
+velocities and guide feed in a local implicit force update. Evaluate
+the dampers from the new relative velocity and feed. Keep the elastic
+law, signed compression and capstan stick/slip conditions. Bracket
+material exhaustion with the same update used to advance the interval.
+At exhaustion, transfer the parcel once, apply the unilateral seat
+impulse, then use the same local update as material returns. This avoids
+an arbitrary minimum rope length. An end with positive material that
+merely passes near an eye must remain threaded in its current state.
+The approach and opening tests should check vector impulse, damping work,
+total material, momentum and sensitivity to the step size before a new replay.
+
+{\small\textbf{Reproduction.} The commands and both traces are in
+\path{captures/rust-default/README.md} under \emph{Terminal contact at the
+lowest eye}. The native fixtures are \path{examples/fixtures/terminal_contact.rs}
+and \path{examples/fixtures/one_eye.rs} in the core crate.}

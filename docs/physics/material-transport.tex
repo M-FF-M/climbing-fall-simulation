@@ -1,0 +1,121 @@
+% !TEX root = physics.tex
+\section*{Following material through a carabiner}
+\phantomsection\label{sec:material-transport}
+A rope that has already caught a fall can respond differently on reloading.
+To follow that change around a draw, label a section by its original span
+and piece. Record its unloaded length $r_j$ (m), mass (kg), axial law,
+dashpot strain $z_j$ (dimensionless) and softening state. A spatial
+element between two point masses can contain several such sections in
+rope order. The same label can occur on both sides of the carabiner.
+
+\textbf{Cutting and joining.}
+For positive passage, take the required metres from the end of the incoming
+element and place them at the start of the outgoing element. For negative
+passage, reverse this operation. If the guide cuts a section, each part
+inherits its $z_j$ and softening state and takes its proportional share
+of each nodal mass. A transfer can cross several material boundaries in
+one step. All withdrawals take place before any deposits, including when
+two guides share an element.
+
+\begin{center}\small
+\begin{tikzpicture}[x=1.1cm,y=0.85cm]
+  \fill[black!8] (0,0) rectangle (9,0.30);
+  \fill[sectionblue!35] (3.25,0) rectangle (5.1,0.30);
+  \draw (0,0) rectangle (9,0.30);
+  \foreach \x in {3.25,5.1} \draw[sectionblue] (\x,0) -- (\x,0.30);
+  \draw[thick] (4.4,-0.13) -- (4.4,0.45) node[above] {guide};
+  \node[below] at (1.7,-0.05) {incoming element};
+  \node[below] at (7.2,-0.05) {outgoing element};
+\end{tikzpicture}\\
+One softened interval (blue) straddles the guide. Its two portions
+retain the same original label.
+\end{center}
+
+Adjacent portions of the same original piece can rejoin when they have
+the same softening state. The new value
+\[
+   z_{\rm join}=\frac{r_1z_1+r_2z_2}{r_1+r_2}
+\]
+preserves the total dashpot extension $r_1z_1+r_2z_2$ in metres. This
+averaging can smooth a gradient in $z$ and change the stored energy.
+A boundary between softened and fresh rope survives a reversal, even
+when both parts started in the same piece.
+
+\textbf{How the history affects the pull.}
+The two-node spatial element interpolates displacement linearly. This
+gives all its material sections the same geometric strain
+$\epsilon=\ell/R-1$, with $R=\sum_j r_j$ and node separation $\ell$.
+For fixed histories its axial energy and signed elastic force are
+\[
+ U=\sum_j U_j(\epsilon,z_j,r_j),\qquad
+ F=\frac{\partial U}{\partial\ell}
+   =\sum_j\frac{r_j}{R}F_j(\epsilon,z_j).
+\]
+Thus even a short section contributes to the nodal pull with its own
+axial law. Finer spatial elements can resolve strain variations that this
+uniform-strain approximation averages over. Bending rigidity and optional
+velocity damping still belong to the span.
+
+The world evaluates strand forces at the start of the step, assigns the
+transferred material to its receiver, then evolves each section with its
+element's strain history through the drift and any contact events. This
+ordering approximates the residence time of material crossing during the
+step. On entry into a differently strained element, $z$ stays continuous.
+If the change in elastic tension crosses the softening threshold upwards,
+the affected section switches branch. All histories and cuts become visible
+together when the step succeeds.
+
+\path{SegmentedRope::material_sections} exposes the ordered sections.
+\path{world/sections.rs} handles cuts and joins, \path{world/passage.rs}
+transports them and \path{world/axial.rs} computes their response.
+\path{SegmentSample::history} samples the unloaded midpoint of an element.
+The spatial nodes keep their identities throughout this calculation.
+
+\clearpage
+\section*{A marked section passes the guide twice}
+Two 1 m elements meet at a fixed right-angle guide. They carry 60 g
+and 90 g, respectively. Using different line densities makes it possible
+to detect a transfer that takes the wrong mass. Both elements use the
+fitted law with $K=1000$ N, $p=1$, $\tau=0.10$ s and $b=0$ s. On an
+upward crossing of 200 N the retarded stiffness drops from 3000 N to
+1500 N. The supports are prescribed, gravity is off and the optional
+velocity damping is zero.
+
+The outgoing element is initially stretched by 7\% and draws in fresh
+rope. Between 9 and 10 ms its outer support moves from 1.07 m to
+1.36 m from the guide, then back to 1 m by 11 ms. The overload softens a
+short part of the rope that started on the incoming side. We use that
+part as the mark. The subsequent pulls return the whole mark to the
+incoming side and then send it through again.
+
+\begin{center}\input{plots/marked-rope.tex}\end{center}
+{\small\textbf{Figure 47.} Unloaded length of marked rope on the outgoing
+side (solid blue) and the incoming side (dashed orange), from the end of
+the pulse onward. Each plateau at zero means the entire mark has crossed.
+The world step is 50 $\mu$s.}\par
+
+\textbf{Independent position check.}
+Measure unloaded distance from the rope's incoming end. With initial
+span length $L=1$ m, the softened mark occupies $[L-w,L]$, where $w$ is
+its measured width at 11 ms. For signed passage $q$ the guide lies at
+$L-q$. The intersection of the marked interval with the outgoing span
+therefore has length $\min(w,\max(0,q))$. At every sample after 11 ms,
+the sum of outgoing marked section lengths agrees with this expression
+within $10^{-13}$ m. The two spans retain 2 m of unloaded rope and
+150 g of mass throughout.
+
+\begin{center}\small
+\begin{tabular}{rrrr}
+Step ($\mu$s) & Mark width (mm) & Wholly incoming (ms) & Wholly outgoing again (ms)\\ \hline
+100.0 & 39.423 & 22.100 & 46.300\\
+50.0  & 38.892 & 22.050 & 46.300\\
+25.0  & 38.628 & 22.025 & 46.250\\
+12.5  & 38.593 & 22.000 & 46.250
+\end{tabular}
+\end{center}
+These times are the first saved step endpoints with the whole mark on the
+indicated side. The computed width also depends on the step because the
+guide is moving during the threshold crossing. Run
+\texttt{python -B} \path{docs/physics/plots/marked_rope.py} from the repository root
+for the figure, table and coordinate check. The \path{material_transport}
+tests also check force, energy, distinct axial laws and rollback.

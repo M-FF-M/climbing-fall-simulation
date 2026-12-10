@@ -1,0 +1,107 @@
+% !TEX root = physics.tex
+\section*{How a sling and a wall share a load}
+A loaded carabiner rests against a smooth vertical wall. Its 20 cm sling
+runs to a fixed hanger 12 cm out from the wall and 16 cm above the
+carabiner. The sling can pull along its axis and the wall can push
+perpendicularly outwards. Both act on the same point.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth,font=\small]
+  \fill[gray!18] (-.23,-1.1) rectangle (0,2.4);
+  \draw[thick] (0,-1.1) -- (0,2.4);
+  \draw[gray,thick] (0,1.76) -- (1.32,1.76);
+  \draw[sectionblue,very thick] (0,0) -- (1.32,1.76);
+  \fill (1.32,1.76) circle (2pt) node[right] {fixed hanger};
+  \draw (0,0) circle (3pt) node[right=3pt] {carabiner};
+  \node[anchor=north] at (.6,-1.17) {Side view};
+  \begin{scope}[xshift=6.9cm]
+    \draw[->,thick,sectionblue] (0,0) -- (1.125,1.5) node[above] {sling $T$};
+    \draw[->,thick,tumOrange] (0,0) -- (.9,0) node[right] {wall $R$};
+    \draw[->,thick] (0,0) -- (-2.025,0) node[above] {27 N};
+    \draw[->,thick] (0,0) -- (0,-1.5) node[right] {20 N};
+    \fill (0,0) circle (2pt);
+    \node[anchor=north] at (0,-1.68) {Forces on the carabiner};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+{\small\textbf{Figure 41.} A 2 kg point carries a 20 N weight in a test
+gravity of 10 m/s$^2$ and is pulled horizontally towards the wall by 27 N.
+The sling points along $(0.6,0.8,0)$ from the point to the hanger.}\par
+
+Vertical equilibrium requires $0.8T=20$ N, hence $T=25$ N. The sling
+already supplies 15 N outwards, leaving the wall to supply $R=27-15=12$ N.
+For a step of duration $h$ seconds the support impulses have magnitudes
+$25h$ and $12h$ N\,s. Removing the 27 N pull leaves a net outward force
+at contact. The carabiner swings away with the sling still taut.
+
+\begin{center}\small
+\begin{tabular}{rrrrr}
+&\multicolumn{4}{c}{Greatest error over 50 successive loaded steps}\\
+Step (ms) & Wall penetration (m) & Sling length (m) & $T$ (N) & $R$ (N)\\\hline
+20 & 0 & $5.55\times10^{-17}$ & $3.55\times10^{-13}$ & $2.11\times10^{-13}$\\
+10 & 0 & 0 & $3.55\times10^{-13}$ & $2.11\times10^{-13}$\\
+5  & 0 & $2.78\times10^{-17}$ & $3.55\times10^{-13}$ & $2.11\times10^{-13}$
+\end{tabular}
+\end{center}
+The table gives the penetration $\max(0,-x)$ and the absolute error
+$|\ell-0.20|$ in the sling length, both in metres.
+Both forces are the accepted impulse divided by the individual physics
+step. No running average is applied. The force on the fixed hanger is
+$(-15,-20,0)$ N. The moving point receives a combined constraint force
+of $(27,20,0)$ N, balancing both applied loads.
+
+The following command reproduces the table and checks that the wall impulse
+vanishes in the first step after the inward pull is removed.
+\begin{center}\small
+\verb|cargo test -p fall-core --test coupled_constraints -- --nocapture|
+\end{center}
+
+\clearpage
+\section*{Solving the two constraints together}
+The unconstrained step predicts positions $x_i^*$ (m) and velocities
+$v_i^*$ (m/s) under smooth forces. First choose feasible positions that
+minimize $\tfrac12\sum_i m_i\|x_i-x_i^*\|^2$ over moving masses (kg).
+The gaps must satisfy $g_{\rm wall}=(x-p)\cdot n\ge0$ and
+$g_{\rm sling}=L-\|x_b-x_a\|\ge0$. Here $p$ lies on the plane, $n$ is
+its outward unit normal and $L$ is the sling length. Both regions are convex. Each
+projection moves the endpoints in inverse proportion to their masses.
+Prescribed endpoints keep their specified positions.
+
+Simply applying the wall after the sling can leave a correction on a sling
+that the wall has just made slack. Dykstra's method stores each constraint's
+own position correction. On the next visit it takes that correction back and
+recalculates it with the other constraints' changes in place. At convergence,
+each nonzero correction opens the gap along the final normal at contact.
+Position repair contributes zero reported impulse.
+\href{https://doi.org/10.1007/978-1-4613-9940-7_3}{Boyle and Dykstra (1986).}
+
+Now fix the converged geometry. Let $u=\dot g$ be the opening speed
+(m/s) of a touching constraint, $J$ its accumulated impulse magnitude
+(N\,s), and $m_*=(1/m_a+1/m_b)^{-1}$ the effective mass. A fixed endpoint
+contributes zero inverse mass. For a plane $m_*$ is the moving point's mass.
+Projected Gauss--Seidel revisits each constraint using
+\[
+  J_{\rm new}=\max(0,J-m_*u),\qquad \Delta J=J_{\rm new}-J .
+\]
+Apply only $\Delta J$ along the opening normal. A negative increment can
+return an earlier impulse. At convergence $u\ge0$, $J\ge0$ and $Ju=0$.
+Separated constraints carry zero impulse. This gives a frictionless,
+inelastic response and allows tangential motion.
+\href{https://box2d.org/posts/2024/02/solver2d/}{Catto (2024), projected Gauss--Seidel.}
+
+\begin{center}
+  \input{plots/coupled-constraints.tex}
+\end{center}
+{\small\textbf{Figure 42.} Sling tension (solid blue) and wall reaction
+(dashed orange) for the fixed directions of Figure~41. Starting from zero,
+each sweep gives
+$T_{k+1}=\max(0,32.2-0.6R_k)$ and $R_{k+1}=\max(0,27-0.6T_{k+1})$.
+The first sling estimate is too high and later sweeps reduce it towards
+25 N. All sweeps belong to the same physics step.}\par
+
+In \path{world/constraints.rs}, \path{Constraint::position} and
+\path{Constraint::velocity} implement the two projections.
+\path{World::iterate_constraints} checks every constraint on the resulting
+state. Each solve allows up to 128 sweeps. A step that misses its
+roundoff-scaled tolerances returns an error and preserves the last accepted
+state and loads. Page~44 shows where these solves take place within the step.

@@ -1,0 +1,33 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (10.22, 3.92);
+    \draw[gray,line width=0.8pt,dotted] (2.49, 0) -- (2.49, 3.9);
+    \draw[tumOrange,line width=1.2pt,dashed] (0, 0.135) -- (2.49, 1.083) -- (6.693, 1.708) -- (7.86, 1.897) -- (8.871, 2.076) -- (9.805, 2.255) -- (9.961, 2.286);
+  \end{scope}
+  \node[circle,fill=tumOrange,minimum width=3pt,inner sep=0pt] at (0.000, 0.135) {};
+  \node[circle,fill=tumOrange,minimum width=3pt,inner sep=0pt] at (2.490, 1.083) {};
+  \node[circle,fill=tumOrange,minimum width=3pt,inner sep=0pt] at (4.980, 1.449) {};
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (10.22, 3.92);
+    \draw[sectionblue,line width=1.2pt] (0, 1.083) -- (2.49, 1.083) -- (5.37, 2.258) -- (5.836, 2.428) -- (6.226, 2.556) -- (6.615, 2.672) -- (7.004, 2.774) -- (7.393, 2.861) -- (7.782, 2.932) -- (8.171, 2.988) -- (8.56, 3.027) -- (8.949, 3.051) -- (9.338, 3.057) -- (9.727, 3.047) -- (9.961, 3.034);
+  \end{scope}
+  \node[circle,fill=sectionblue,minimum width=3pt,inner sep=0pt] at (0.000, 1.083) {};
+  \node[circle,fill=sectionblue,minimum width=3pt,inner sep=0pt] at (2.490, 1.083) {};
+  \node[circle,fill=sectionblue,minimum width=3pt,inner sep=0pt] at (4.980, 2.104) {};
+  \draw[->] (-0.20, 0.00) -- (10.60, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 4.30);
+  \draw (0.00, 0.10) -- (0.00, -0.10) node[below=0.05cm] {$0$};
+  \draw (1.59, 0.10) -- (1.59, -0.10) node[below] {$10$};
+  \draw (3.19, 0.10) -- (3.19, -0.10) node[below] {$20$};
+  \draw (4.78, 0.10) -- (4.78, -0.10) node[below] {$30$};
+  \draw (6.38, 0.10) -- (6.38, -0.10) node[below] {$40$};
+  \draw (7.97, 0.10) -- (7.97, -0.10) node[below] {$50$};
+  \draw (9.56, 0.10) -- (9.56, -0.10) node[below] {$60$};
+  \draw (0.10, 0.22) -- (-0.10, 0.22) node[left] {$-100$};
+  \draw (0.10, 1.08) -- (-0.10, 1.08) node[left] {$0$};
+  \draw (0.10, 1.95) -- (-0.10, 1.95) node[left] {$100$};
+  \draw (0.10, 2.82) -- (-0.10, 2.82) node[left] {$200$};
+  \draw (0.10, 3.68) -- (-0.10, 3.68) node[left] {$300$};
+  \node[right] at (10.60, 0.00) {$t$ (ms)};
+  \node[above] at (0.00, 4.30) {Tip position (mm)};
+\end{tikzpicture}

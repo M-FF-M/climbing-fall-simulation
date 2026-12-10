@@ -1,0 +1,53 @@
+% !TEX root = physics.tex
+\section*{Where the two extra dampers remove energy}
+On a straight piece let $\mathbf n$ be the unit tangent from A to B,
+$\ell_0$ its unloaded length (m), and $\mathbf w=\mathbf v_B-\mathbf v_A$
+the relative velocity (m/s). The lengthening speed is
+$u=\mathbf w\cdot\mathbf n$ and the remaining relative velocity is
+$\mathbf w_\perp=\mathbf w-u\mathbf n$. The extra force on A and the two
+positive rates of energy loss are
+\[
+ \mathbf F_A=\frac{c_s u\mathbf n+c_t\mathbf w_\perp}{\ell_0},\qquad
+ P_s=\frac{c_s}{\ell_0}u^2,\qquad
+ P_t=\frac{c_t}{\ell_0}\|\mathbf w_\perp\|^2 .
+\]
+B receives $-\mathbf F_A$, so the pair does work at rate
+$-\mathbf F_A\cdot\mathbf w=-(P_s+P_t)$ (W). Both coefficients have units
+N\,s. For a uniformly deforming piece with two moving ends, halving its
+length also halves the relative velocity. Summing the losses from both
+halves recovers the original power.
+
+\textbf{What the JS comparison includes.}
+The baseline uses $c_s=0.1$ and $c_t=0.02$ N\,s. Stretch damping acts
+during both lengthening and shortening, including at a fixed support.
+Transverse damping acts only between two moving bodies. Rigid translation
+therefore dissipates zero energy. A rigidly rotating piece does have
+transverse relative velocity: the force pair can remove angular momentum
+even at constant curvature. The elastic bending rigidity on page~32
+instead determines the restoring moment at a given curvature.
+Extra damping defaults to zero for both material laws. A fitted material
+already includes viscoelastic loss in its force history.
+
+\begin{center}
+  \input{plots/segment-damping.tex}
+\end{center}
+{\small\textbf{Figure 32.} The dashed blue curve has both extra dampers off.
+The solid orange curve uses the JS coefficients. Both runs use one 1 m piece
+with a 5 N/m elastic spring and two 0.05 kg masses (including rope shares).
+Initially it is 10 cm longer than rest; the ends move sideways in opposite
+directions at 0.5 m/s each. Gravity is zero. The SLS equilibrium fraction
+is one, isolating the extra damping. Samples are instantaneous every 5 ms
+at a 25\,$\mu$s physics step.}\par
+
+\textbf{Accounting for the initial 37.5 mJ.}
+Each column below is in millijoules after 1 s. The two losses integrate
+the start-of-step powers. Mechanical energy is the sum of spring and
+kinetic energies. Halving the step from 50 to 25\,$\mu$s halved the maximum
+sampled energy-balance error in each run, to below 0.005 mJ.
+\begin{center}\small
+\input{plots/segment-damping-table.tex}
+\end{center}
+Pass \path{SegmentDamping::JS_BASELINE} to \path{RopeMaterial::with_damping}
+for the comparison. The force and both powers are defined in
+\path{crates/fall-core/src/world/damping.rs}. Integrate the powers in
+\path{SegmentSample::damping} over accepted steps to obtain the losses in joules.

@@ -1,0 +1,26 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (4.92, 2.62);
+    \draw[sectionblue,line width=1.1pt] (0, 2.557) -- (2.328, 1.298) -- (3.798, 0.516) -- (4.533, 0.137) -- (4.655, 0.076);
+  \end{scope}
+  \node[circle,fill=sectionblue,minimum width=3pt,inner sep=0pt] at (4.655, 0.076) {};
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (4.92, 2.62);
+    \draw[tumOrange,line width=1.1pt,dashed] (0, 2.557) -- (2.205, 1.364) -- (3.675, 0.581) -- (4.41, 0.199);
+  \end{scope}
+  \node[circle,fill=tumOrange,minimum width=3pt,inner sep=0pt] at (4.410, 0.199) {};
+  \draw[->] (-0.20, 0.00) -- (5.30, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 3.00);
+  \draw (0.00, 0.10) -- (0.00, -0.10) node[below=0.05cm] {$0$};
+  \draw (1.18, 0.10) -- (1.18, -0.10) node[below] {$3$};
+  \draw (2.35, 0.10) -- (2.35, -0.10) node[below] {$6$};
+  \draw (3.53, 0.10) -- (3.53, -0.10) node[below] {$9$};
+  \draw (4.70, 0.10) -- (4.70, -0.10) node[below] {$12$};
+  \draw (0.10, 0.00) -- (-0.10, 0.00) node[left=0.05cm] {$0$};
+  \draw (0.10, 0.65) -- (-0.10, 0.65) node[left] {$2$};
+  \draw (0.10, 1.30) -- (-0.10, 1.30) node[left] {$4$};
+  \draw (0.10, 1.95) -- (-0.10, 1.95) node[left] {$6$};
+  \draw (0.10, 2.60) -- (-0.10, 2.60) node[left] {$8$};
+  \node[right] at (5.30, 0.00) {$t-t_0$ ($\mu$s)};
+  \node[above] at (0.00, 3.00) {$R$ ($\mu$m)};
+\end{tikzpicture}

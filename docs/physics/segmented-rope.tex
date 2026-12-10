@@ -1,0 +1,63 @@
+% !TEX root = physics.tex
+\section*{Distributing mass along a segmented rope}
+A rope of unloaded length $L_0$ (m) and linear density $\mu$ (kg/m) joins
+two existing attachments. Divide it into $N$ pieces, each with unloaded
+length $\ell_0=L_0/N$ and mass $m_s=\mu\ell_0$. Assign half of each
+piece's mass to either end. Every interior point then carries $m_s$, and
+the two attachments each carry $m_s/2$. This gives exactly $\mu L_0$
+over the whole rope. A moving harness acquires the shares of every rope
+ending there. At a fixed anchor the share contributes weight to the
+support reaction.
+
+\begin{center}
+\begin{tikzpicture}[x=1.8cm,y=1cm,>=Stealth,font=\small]
+  \draw[sectionblue,very thick] (0,0) -- (4,0);
+  \foreach \i/\load in {0/{m_s/2},1/{m_s},2/{m_s},3/{m_s},4/{m_s/2}} {
+    \fill (\i,0) circle (2.4pt) node[below=3pt] {$\load$};
+  }
+  \draw[<->] (0,.32) -- (1,.32) node[midway,above] {$\ell_0$};
+  \draw[->,tumOrange,thick] (1.96,.28) -- (1.52,.28);
+  \draw[->,tumOrange,thick] (2.04,.28) -- (2.48,.28);
+\end{tikzpicture}
+\end{center}
+{\small\textbf{Figure 28.} Four pieces shown at their unloaded spacing.
+The labels give the rope mass assigned to each point. The arrows show the
+directions in which neighbouring pieces pull the middle point when the
+rope is uniformly stretched.}\par
+
+\textbf{Why subdivision preserves tension and energy.}
+For current piece length $\ell_i$, the strain is
+$\epsilon_i=(\ell_i-\ell_0)/\ell_0$. Each piece has its own retarded
+strain $z_i$ and remembers whether it crossed the softening threshold.
+Writing $e_i=\max(\epsilon_i-z_i,0)$ gives tensile force $T_i$ (N)
+and stored elastic energy $U_i$ (J):
+\[
+ T_i=K e_i^p,\qquad
+ U_i=\ell_0\left(\frac{K e_i^{p+1}}{p+1}+\frac{K_{r,i}z_i^2}{2}\right).
+\]
+The two terms integrate the fast and retarded spring forces over their
+own extensions. $K$ and the currently active $K_{r,i}$ are in newtons.
+At uniform strain and equal history, $T_i$ is the same in every piece.
+Their energies sum to the single-span value because $N\ell_0=L_0$.
+For example, stretching a fresh 4 m rope to 5 m with $K=8000$ N gives
+2000 N and 1000 J for $p=1$, or 1414.21 N and 628.54 J for $p=1.25$.
+Both results hold for all five tested meshes from one to 32 pieces.
+
+\textbf{From one span to a fall.}
+The first mesh is straight, with interior positions and velocities
+interpolated between the ends. During a step each piece pulls both ends
+along their current separation. After the points move, the material
+solver uses that piece's starting and ending strains to advance its history.
+An interior point can therefore load one piece while its neighbour goes slack.
+With a single 2.60 m piece and 80 kg of total moving inertia, the vertical
+and rotated calculations each followed the scalar catch and rebound for
+0.60 s at 50\,$\mu$s steps. The largest tension difference across both
+runs was below $3\times10^{-10}$ N. Refining a moving rope introduces
+interior inertia and allows tension waves to travel along it.
+
+\textbf{Trace the calculation.}
+Under \path{crates/fall-core/src}, \path{world/rope.rs} builds and samples
+the mesh. The function \path{stored_energy_j} in \path{power_law/softening.rs}
+evaluates $U_i$. The coupled step is in \path{world/step.rs}.
+Reproduce the examples from the repository root with\par
+\verb|cargo test -p fall-core --test segmented_rope|.

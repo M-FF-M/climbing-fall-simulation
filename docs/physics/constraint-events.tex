@@ -1,0 +1,51 @@
+% !TEX root = physics.tex
+\section*{When does the sling catch or the wall get hit?}
+For a step of duration $h$ (s), smooth loads give each moving body one
+velocity increment $hF/m$. Between impacts the updated velocity is constant.
+For a fraction $f$ of the remaining drift, the trial position is
+$x(f)=x_0+f(x_1-x_0)$, in metres. A fixed support driven between two
+specified positions follows their straight chord during the step and takes
+the driver's specified velocity at the end.
+
+For a plane, the signed gap is affine along the drift. A point arriving from
+the open side hits at $f=g_0/(g_0-g_1)$, where $g_0,g_1$ are the initial
+and predicted final gaps (m). For a sling of length $L$, let $r$ be the
+initial vector between its endpoints and $d$ its change over the drift.
+The outgoing root of $\|r+fd\|^2=L^2$ gives the catch. Using relative
+motion also covers two moving endpoints. A sling initially at full span
+can go slack and catch again on the opposite side.
+
+The world advances all bodies to the earliest crossing, solves the touching
+constraints together, and searches the remaining drift afresh. For example,
+a unit mass starts at $(0.125,0.375)$ m with velocity $(-1,-2)$ m/s.
+It hits the wall $x=0$ at 125 ms and then moves straight down. It reaches
+the inclined plane $0.6x+0.8y=0$ at 187.5 ms. The two impulses have
+magnitudes 1 and 1.6 N\,s. The second sends the mass away from the first
+wall at $(0.96,-0.72)$ m/s. Extrapolating the original velocity to both
+planes would put the second impact at 170.45 ms.
+
+\begin{center}
+  \input{plots/constraint-events.tex}
+\end{center}
+{\small\textbf{Figure 43.} Gravity drop of page~36. Blue points are
+within-step arrivals from the discrete trajectory. Orange points mark the
+ends of the corresponding steps. The dashed line is the continuous
+450.694 ms free-fall time. With acceleration, locating the crossing
+precisely on the drift still leaves the velocity-first integration error.
+At 15.625 ms resolution the estimated arrival is 442.888 ms.}\par
+
+At constant incoming velocity, the oblique plane test gives 75 ms and
+8 N\,s on all three grids. The two-mass sling test gives 100 ms and
+3 N\,s on all four grids on page~35. \path{World::constraint_events}
+reports the time offset and impulse of each new load-bearing impact.
+The sling and plane load channels sum impulses over the full step, including
+continuing support. Mean sling tension sums impulse magnitudes before
+dividing by $h$, so changes of direction cannot cancel tension.
+
+The search is in \path{world/constraints/events.rs}. Each drift interval
+advances the trial rope histories using its start and end strains.
+Smooth forces are sampled once per physics step. Previously taut slings
+still use a straight tangential drift followed by a length correction.
+A step that cannot resolve its events within 128 drift intervals is rejected
+as a whole. The \path{constraint_events}, \path{static_sling} and
+\path{plane_contact} integration tests reproduce the examples.

@@ -1,0 +1,95 @@
+% !TEX root = physics.tex
+\section*{How long does a protected span need a smaller step?}
+A last piece between a harness and an eye has no interior node to remove.
+If the guide pays out most of that piece, the same change in endpoint
+distance produces a much larger change in strain. A force kick that was
+accurate earlier in the fall can now overshoot. Both attachments still
+have a physical role. We keep them and resolve the shorter mechanical
+time scale.
+
+The caller supplies a nominal interval $H$ in seconds. From the current
+state, try the time left in $H$, stopping at the first forecast rope-end
+arrival. For a piece shorter than half its initial spacing after predicted
+withdrawal, use the stability estimate from the forced-merge section,
+\[
+   Q(h)=h^2 k/m_{\rm eff}+2h c/m_{\rm eff}.
+\]
+For a one-piece span between two eyes, both eyes can withdraw material in
+the same interval. Subtract the largest outward excursion at each end
+from its unloaded length and include both active sliding inverse masses.
+An eye currently holding a seated end has no passing material.
+
+If the forecast reaches the 1\% length floor or $Q(h)\geq1$, first try
+a legal forced merge. When the attachments, contact or material splice
+must survive, halve $h$ if $Q(h)\geq1$ or the forecast would overdraw the
+piece. Recompute the guide travel and event times for this shorter kick.
+A positive piece below the length floor can take a full step if the
+stability estimate permits it. The threshold is a local linear estimate,
+so choosing $H$ still requires a convergence check for the motion of interest.
+
+After each accepted kick the solver tries the \emph{whole time remaining}.
+A short strand that goes slack can therefore allow a longer kick within
+the very same call. If the short, stiff configuration persists, the next
+call subdivides again. All masses, guides, slings and their material
+histories advance together. The external force supplied for $H$ is held
+constant. A driven support follows its prescribed chord and finishes at
+its original target position and velocity.
+
+At a real material-end arrival the existing terminal calculation transfers
+the final parcel. It clears an outgoing bare end or seats a tied or blocked
+end. Its time is measured from the beginning of $H$, including any
+preceding smaller kicks. The solver sums constraint impulses and weights
+mean sling loads by their durations $h/H$. Output may still be requested
+on the original frame grid. The host can inspect the accepted durations
+via \path{World::last_step_intervals_s}. If halving ceases to advance the
+clock, or further halving is needed after 4096 accepted intervals in one
+call, the solver reports \path{UnresolvedRopeStability} and restores the
+state and diagnostics from before the call.
+
+\clearpage
+\section*{A four-millimetre tail at a moving draw}
+Two single-piece strands meet at a right angle. A draw with 125\,g bare
+mass hangs on a taut 0.2\,m sling. The outer rope ends are fixed during
+the measurement. The rope has 1\,m total unloaded length, linear density
+0.125\,kg/m and signed elastic stiffness 128\,N per unit strain. A
+preparatory pull transfers 62.5\,mm, leaving 4\,mm between the fixed
+tip and the draw. At the start of the comparison the material feeds at
+4\,m/s, the short strand has 30\% strain and the long strand has 8\%.
+Gravity, bending rigidity and segment damping are zero. Static and kinetic
+friction coefficients of 2.5 and 2.4 deliberately brake the feed before
+the tail reaches the eye. This separates the motion of a protected span
+from the impact of its end.
+
+\begin{center}
+\resizebox{0.48\linewidth}{!}{\input{plots/protected-draw-load.tex}}\hfill
+\resizebox{0.48\linewidth}{!}{\input{plots/protected-sling-load.tex}}
+\end{center}
+{\small The left panel samples the magnitude of the rope force on the
+eye every 2\,ms. The right panel averages the tensile sling load over
+each preceding 2\,ms window. Blue solid, orange dashed and black dotted
+curves use nominal steps of 2, 0.25 and 0.015625\,ms respectively.}
+
+\begin{center}
+\begin{tabular}{r r r r r}
+$H$ (ms) & Kicks in 60\,ms & Eye (N) & Sling (N) & Draw position$^{*}$ (mm)\\
+\hline
+2       &  91 & 4.84 & 14.20 & 0.089 \\
+0.25    & 240 & 2.68 & 7.14  & 0.059 \\
+0.0625  & 960 & 0.57 & 1.41  & 0.013 \\
+\end{tabular}
+\end{center}
+{\small Maximum absolute differences at the 30 common output times,
+relative to the 0.015625\,ms run (3840 kicks).
+$^{*}$Displacement perpendicular to the initially horizontal sling.}
+
+At $H=2$\,ms, the first interval takes four kicks and the remaining 29
+take three each. The tail brakes to rest with 2.707\,mm of unloaded
+material remaining, compared with 2.657\,mm in the finest run. The largest
+discrepancy in the mean sling force occurs during the first braking window.
+Both physical attachments survive. In a separate prescribed unloading test,
+a protected tension-only piece relaxes sufficiently to take the following
+nominal interval in one kick.
+
+The stability forecast is in \path{world/stability.rs} and the shared
+clock and load accumulation are in \path{world/step.rs}. Reproduce the
+plots and table using \texttt{python -B} \path{docs/physics/plots/protected_intervals.py}.

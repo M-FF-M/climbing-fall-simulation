@@ -1,0 +1,50 @@
+{
+  "source": "baselines/js-sls/ratings.json",
+  "source_material": "JavaScript SLS",
+  "input_kind": "synthetic",
+  "targets": {
+    "impact_force_kN": 5.412096242056,
+    "dynamic_elongation_percent": 43.73624882978946,
+    "static_elongation_percent": 9.62228836021708
+  },
+  "fit_status": "Matched",
+  "calibration_version": "ift-two-catch-v1",
+  "outside_ift_rating_ranges": true,
+  "model": "power law with impact softening",
+  "material": {
+    "K_N": 17337.153704550616,
+    "p": 1.25,
+    "Kr0_N": 32911.3191710386,
+    "Kr1_N": 3496.8039425405186,
+    "tau_s": 1.0351136975758586,
+    "b_s": 1.0633385451608497
+  },
+  "softening_threshold_in_80kg_test_weights": 2.0,
+  "rating_peak_sample_interval_ms": 1,
+  "rust_replay": {
+    "mechanical_step_us": 50,
+    "predicted": {
+      "impact_force_kN": 5.4120962449672465,
+      "dynamic_elongation_percent": 43.73624882728424,
+      "static_elongation_percent": 9.62228836021708
+    },
+    "model_minus_target": {
+      "impact_force_kN": 2.911246355097319e-09,
+      "dynamic_elongation_pp": -2.505217366888246e-09,
+      "static_elongation_pp": 0.0
+    }
+  },
+  "independent_scipy_replay": {
+    "integrator": "LSODA",
+    "predicted": {
+      "impact_force_kN": 5.412084964302476,
+      "dynamic_elongation_percent": 43.73372727796355,
+      "static_elongation_percent": 9.622288360217079
+    },
+    "model_minus_target": {
+      "impact_force_kN": -1.127775352394167e-05,
+      "dynamic_elongation_pp": -0.002521551825907409,
+      "static_elongation_pp": -1.7763568394002505e-15
+    }
+  }
+}

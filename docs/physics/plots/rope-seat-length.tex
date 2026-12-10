@@ -1,0 +1,30 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (6.12, 3.22);
+    \draw[gray,line width=0.7pt,dotted] (3.904, 0) -- (3.904, 3.2);
+    \draw[tumOrange,line width=1.2pt] (0, 0) -- (3.904, 0) -- (5.856, 2.963);
+  \end{scope}
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (0.000, -0.000) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (0.976, -0.000) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (1.952, -0.000) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (2.928, -0.000) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (3.904, -0.000) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (4.880, 1.482) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (5.856, 2.963) {};
+  \draw[->] (-0.20, 0.00) -- (6.50, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 3.60);
+  \draw (0.00, 0.10) -- (0.00, -0.10) node[below=0.05cm] {$0$};
+  \draw (0.98, 0.10) -- (0.98, -0.10) node[below] {$8$};
+  \draw (1.95, 0.10) -- (1.95, -0.10) node[below] {$16$};
+  \draw (2.93, 0.10) -- (2.93, -0.10) node[below] {$24$};
+  \draw (3.90, 0.10) -- (3.90, -0.10) node[below] {$32$};
+  \draw (4.88, 0.10) -- (4.88, -0.10) node[below] {$40$};
+  \draw (5.86, 0.10) -- (5.86, -0.10) node[below] {$48$};
+  \draw (0.10, 0.00) -- (-0.10, 0.00) node[left=0.05cm] {$0$};
+  \draw (0.10, 0.69) -- (-0.10, 0.69) node[left] {$0.1$};
+  \draw (0.10, 1.39) -- (-0.10, 1.39) node[left] {$0.2$};
+  \draw (0.10, 2.08) -- (-0.10, 2.08) node[left] {$0.3$};
+  \draw (0.10, 2.78) -- (-0.10, 2.78) node[left] {$0.4$};
+  \node[right] at (6.50, 0.00) {Exterior pull (N)};
+  \node[above] at (0.00, 3.60) {Unloaded tail (mm)};
+\end{tikzpicture}

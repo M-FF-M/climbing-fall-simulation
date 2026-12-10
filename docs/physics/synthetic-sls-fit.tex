@@ -1,0 +1,54 @@
+% !TEX root = physics.tex
+\section*{Fitting the power law to the JavaScript SLS rope}
+
+What would the Phase C fitter infer if the default JavaScript rope were
+described only by its three synthetic manufacturer ratings? The input comes
+from the archived SLS rig runs. The impact target is the Gaussian-filtered
+first-arrest peak (raw peak 5.426315\,kN). The measured dynamic elongation
+of 43.73625\% exceeds the catalogue input limit of 40\%.
+\path{SingleRopeRatings::from_synthetic} accepts that measurement at full
+precision. After input validation both paths call \path{SingleRopeRatings::fit}
+with calibration \texttt{ift-two-catch-v1}.
+
+\begin{center}
+\begin{tabular}{lrrr}
+ & Impact (kN) & Dynamic (\%) & Static (\%) \\
+\hline
+JS SLS target & 5.41209624 & 43.736249 & 9.622288 \\
+Rust power law, 50\,$\mu$s & 5.41209624 & 43.736249 & 9.622288 \\
+Power law, independent SciPy replay & 5.41208496 & 43.733727 & 9.622288
+\end{tabular}
+\end{center}
+
+The fast tensile spring has $T=K\max(\epsilon-z,0)^p$ with
+$K=17.33715$\,kN and $p=1.25$. The retarded spring changes from
+$K_{r0}=32.91132$\,kN to $K_{r1}=3.49680$\,kN on a first rising crossing
+of $2mg=1.569064$\,kN ($m=80$\,kg). The recovery time is
+$\tau=1.03511$\,s. On taut shortening the mobility multiplier is
+$1+b|\dot\epsilon|$ with $b=1.06334$\,s. All three stiffness coefficients
+have units of force because strain is dimensionless.
+
+\paragraph{Checking the ratings.}
+The independent replay takes the six Rust coefficients and uses the
+report's adaptive LSODA integrator. Both solvers bracket each first-catch
+maximum on a 1\,ms sample grid and fit a parabola through the largest
+sample and its two neighbours. They use the common loading law ($b=0$)
+through the sample bracketing the first bottom. In the static check
+the recovered equilibrium strain under load $F$ is
+$\epsilon_F=(F/K)^{1/p}+F/K_{r0}$. For a given unloaded length $L_0$,
+$L_F=L_0(1+\epsilon_F)$. Dynamic elongation is then
+$(L_{\rm bottom}-L_{80})/L_{80}$, and static elongation is
+$(L_{80}-L_5)/L_5$. Here the gauge subscripts denote masses in kg.
+
+The Rust search returned \texttt{Matched}. With the coefficients held
+fixed, the independent replay differs from the targets by $-0.0113$\,N
+in peak force and $-0.00252$ percentage points in dynamic elongation.
+The static gauge agrees to rounding. All three inputs lie outside the
+individual ranges of the four IFT calibration ropes. The post-impact
+stiffness and shortening mobility therefore extrapolate the empirical
+defaults when predicting rebound in a route fall.
+
+\paragraph{Reproduction.}
+Run \texttt{python -B} \path{captures/rust-default/fit_synthetic.py}.
+The full-precision input, coefficients and signed residuals are in
+\path{captures/rust-default/synthetic-sls-power-law-fit.json}.

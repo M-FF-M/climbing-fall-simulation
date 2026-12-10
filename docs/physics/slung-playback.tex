@@ -1,0 +1,56 @@
+% !TEX root = physics.tex
+\section*{The complete slung-draw fall at 100 FPS}
+This capture advances the fitted power-law rope and its 70 initial pieces
+from release through 4.00\,s. The 70\,kg climber and 70\,kg belayer start
+at the archived JavaScript coordinates. Each 40\,g eye hangs on a
+0.20\,m inextensible sling. Passing the rope through these three moving
+eyes with 0.10\,m slack gives 6.212547\,m of unloaded rope.
+The material fit on page~77 uses the synthetic SLS ratings
+(5.4121\,kN, 43.736\% dynamic and 9.622\% static elongation).
+These define the rope; the native solver computes every replay position,
+load and sling shape.
+
+\begin{center}
+ \resizebox{0.48\linewidth}{!}{\input{plots/slung-playback-heights.tex}}\hfill
+ \resizebox{0.48\linewidth}{!}{\input{plots/slung-playback-loads.tex}}
+\end{center}
+{\small Left: climber (blue) and belayer (orange) harness heights above
+the floor. Right: tensile loads of the bottom (black dotted), middle
+(orange dashed) and top (blue solid) slings. A load sample is the tensile
+impulse during the last physics step divided by its duration. Each plotted
+point is 10\,ms after its predecessor; a brief impact between frames can
+therefore be absent from this graph.}\par
+
+\begin{center}
+\begin{tabular}{r r r r r r}
+Time & Climber & Belayer & Bottom sling & Middle sling & Top sling\\
+(s) & (m) & (m) & (N) & (N) & (N)\\ \hline
+1.00 &1.763 &0.161 &190 &0 &3034\\
+1.92 &0.141 &1.654 &0   &0 &1594\\
+1.93 &0.133 &1.659 &0   &0 &1604\\
+4.00 &0.108 &1.625 &0   &0 &1420
+\end{tabular}
+\end{center}
+At 1.92\,s the distance from the belayer to the bottom eye is 2.53\,mm;
+at 1.93\,s it is 3.49\,$\mu$m. The rope remains threaded through all
+three eyes in every frame. The first 193 frames reproduce the earlier
+preview exactly. The climber's lowest sampled harness height is 0.0246\,m
+at 2.21\,s. The body in this simulation is a point at the harness.
+Across the 401 frames the bottom, middle and top slings have zero tension
+in 215, 395 and 42 frames, respectively.
+
+\paragraph{Halving the step from release.}
+With 0.3125\,$\mu$s steps the climber reaches its lowest sampled height at
+the same 2.21\,s frame, at 0.0289\,m. Across all frames the largest 3D
+position changes are 7.54\,mm for the climber (2.52\,s) and 11.04\,mm for
+the belayer (3.87\,s). The corresponding largest height changes are 7.54
+and 4.61\,mm. This comparison includes the entire approach, the mesh edits
+and the later contacts. The submicrometre differences on page~86 refer
+only to local refinement from an identical incident state.
+
+{\small\textbf{Inspect the replay.} In the site's setup screen choose
+\textbf{Load from file} and select
+\path{captures/rust-default/default-fall-slung-power-law-100fps.json}.
+Pause and step between 1.92 and 1.93\,s to see the belayer reach the eye.
+\texttt{python} \path{docs/physics/plots/slung_playback.py} reproduces
+the figures. The capture README gives the simulation and refinement commands.}

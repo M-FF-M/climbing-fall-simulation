@@ -1,0 +1,114 @@
+\section*{Damping and guide feed on the last piece}
+As a rope end approaches a carabiner, a small relative velocity can stretch
+the last few micrometres of rope very rapidly. The corresponding damping
+force acts back on both the rope end and the eye. It also changes the tension
+difference that pulls rope through the eye. Solving these motions together
+lets the velocity respond to the force within the same time interval.
+
+\paragraph{Axial motion.}
+Consider a last piece of unloaded length $R>0$ (m), geometric length $d$ (m)
+and stretch $\lambda=d/R$. Let $\mathbf n$ point from the tip to the eye,
+and let $u=-\dot R$ (m/s) be positive when the eye withdraws rope from the
+piece. Differentiating $d/R$ gives $R\dot\epsilon=\dot d+\lambda u$.
+For a trial of duration $h$ (s), keep the starting $R$, $\lambda$, direction,
+endpoint masses and material history. Let $\mathbf v_f$ be the initial eye
+velocity relative to the tip plus the velocity change from other loads.
+Write $W=1/m_{\rm tip}+1/m_{\rm eye}$ (kg$^{-1}$), taking a fixed body's
+inverse mass as zero. The end-of-interval strain rate $x$ (s$^{-1}$), signed
+axial force $F$ (N) and end feed speed $u_1$ obey
+\[
+ F=F_{\rm elastic}(\lambda-1+hx;\text{history})+c_s x,\qquad
+ R x=\mathbf n\cdot\mathbf v_f-hWF+\lambda u_1 .
+\]
+Here $c_s$ (N\,s) is the segment stretch damper. The elastic term uses the
+selected three-dimensional rope law, including its response to compression.
+The tip receives axial impulse $hF\mathbf n$ and the eye its opposite.
+
+\paragraph{Friction and changes of direction.}
+Let $T_i$ be the accepted tensile pull of the inner strand, $T=\max(F,0)$
+the trial pull of the last piece and $\bar\lambda$ the mean starting stretch
+of the two strands. The existing guide model gives effective inertia
+$M=m_{\rm sliding}\bar\lambda$ (kg) for unloaded feed speed. For sliding in
+direction $s=\pm1$,
+\[
+ u_1=u_0+\frac{h}{M}(T_i-T-sD_k),\qquad
+ D_k=T_{\rm low}\bigl(\exp(\mu_k\theta)-1\bigr).
+\]
+The wrap angle $\theta$, inner pull and kinetic bound are frozen over one
+leg. For ongoing slip $T_{\rm low}$ is the smaller accepted tensile pull.
+From rest, first solve with $u_1=0$ and use the smaller of the resulting
+terminal and inner pulls. The guide sticks if $|T_i-T|$ stays inside the
+same bound with $\mu_s$ in place of $\mu_k$. Otherwise the sign of the drive
+sets the sliding direction. Substituting $u_1$ into the axial equation
+leaves one increasing scalar residual for $x$, solved by bisection.
+If the end-of-trial momentum balance predicts a reversal, a second bisection
+locates the stop. The result ends there so the next leg can stick or reverse.
+Unloaded travel on the leg is $\Delta q=h(u_0+u_1)/2$ (m).
+
+\paragraph{Transverse damping and loss.}
+With $c_t$ (N\,s) the transverse damping coefficient, the end relative
+velocity is $\mathbf v_{\perp,1}=\mathbf v_{f,\perp}/(1+hWc_t/R)$.
+The corresponding impulse on the tip is $\mathbf J_\perp=(hc_t/R)
+\mathbf v_{\perp,1}$. As elsewhere in the rope solver $c_t$ is zero for a
+piece with a fixed endpoint. The segment damping loss estimate is
+$hR c_s x^2+\mathbf J_\perp\cdot\mathbf v_{\perp,1}$ (J). During sliding
+the capstan dissipates a further $D_k\bar\lambda|\Delta q|$ (J).
+These account for physical damping over the trial. Material relaxation
+and backward Euler's numerical dissipation are separate.
+
+\clearpage
+\section*{Checking the local force and feed update}
+For pure transverse damping at fixed geometry the exact relative velocity
+decays as $\exp(-t/\tau)$, with $\tau=R/(Wc_t)$. The implicit step multiplies
+it by $1/(1+h/\tau)$, so even a step of $100\tau$ reduces the speed without
+reversing it. At $t=\tau$, 128 equal steps give 0.36931 of the initial speed
+against the exact 0.36788. The test repeats the calculation for both a
+4\,cm and a 1\,nm piece and checks that the two endpoint impulses cancel.
+A separate linear spring and guide calculation at both lengths gives a
+closed-form check on the coupled axial impulse, feed and damping work.
+
+\paragraph{Comparison with the explicit world.}
+Two single-piece spans turn through a right angle at a moving eye.
+The 4\,cm terminal span starts at 2\% extension. The other span is 12\,cm
+long unloaded and starts at either 3\% (blue, withdrawal) or 1.2\%
+(orange, return). Both use the power-law rope with recovery. Each run
+starts with zero feed and advances for 300\,$\mu$s. For each comparison
+window the local prediction starts at the accepted explicit state. The
+reference evolves the full geometry, feed and material history with a
+0.1\,$\mu$s step. This measures the error made in a single window.
+
+\begin{center}
+ \input{plots/terminal-kick-feed.tex}\hspace{0.6cm}
+ \input{plots/terminal-kick-load.tex}
+\end{center}
+{\small Lines join the explicit reference samples. Dots show local predictions
+over 25\,$\mu$s. Left: unloaded feed speed at the end of each window.
+Right: mean tip force along the initial terminal axis, at each window's
+midpoint. The force comparison below uses all three components.}\par
+
+\begin{center}
+\begin{tabular}{rcc}
+Window $h$ & Maximum feed speed error & Maximum $\|\mathbf J-\mathbf J_{\rm ref}\|/h$\\
+($\mu$s) & (m/s) & (N)\\ \hline
+100 & 0.26770 & 14.469\\
+50  & 0.06970 & 8.362\\
+25  & 0.01770 & 4.231
+\end{tabular}
+\end{center}
+Each column gives the largest discrepancy across both directions and all
+windows of that duration. Halving the window improves both quantities.
+As a check on the reference, halving its step to 0.05\,$\mu$s changes the
+plotted reference speeds by less than 0.001\,m/s and the mean axial forces
+by less than 0.05\,N.
+The local trial ends before changing any world state. Exhaustion, material
+transfer, seating at the eye and reopening require integration with the
+world's event handling before the full slung-draw fall can test them.
+
+{\small\textbf{Trace and reproduce.}
+\path{World::predict_terminal_kick} in \path{src/world/terminal_kick.rs}
+implements the trial. \path{tests/terminal_kick.rs} checks analytical
+solutions, both route ends, compression, friction and damping work.
+From the repository root, \path{cargo run --release --example terminal_kick}
+prints the reference and predicted samples. Running
+\path{python docs/physics/plots/terminal_kick.py} regenerates both graphs
+and prints the table values.}

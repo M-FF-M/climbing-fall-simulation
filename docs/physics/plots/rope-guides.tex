@@ -1,0 +1,50 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (8.02, 3.22);
+    \draw[sectionblue,line width=1pt] (0, 0) -- (1.244, 0.737) -- (1.956, 1.142) -- (2.533, 1.454) -- (3.067, 1.726) -- (3.556, 1.959) -- (4, 2.155) -- (4.4, 2.317) -- (4.8, 2.466) -- (5.2, 2.599) -- (5.6, 2.715) -- (5.956, 2.805) -- (6.311, 2.882) -- (6.667, 2.944) -- (7.022, 2.992) -- (7.378, 3.025) -- (7.733, 3.043) -- (8, 3.048);
+  \end{scope}
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (0.000, 0.000) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (0.667, 0.398) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (1.333, 0.789) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (2.000, 1.166) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (2.667, 1.524) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (3.333, 1.855) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (4.000, 2.155) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (4.667, 2.418) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (5.333, 2.639) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (6.000, 2.816) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (6.667, 2.944) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (7.333, 3.022) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (8.000, 3.048) {};
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (8.02, 3.22);
+    \draw[tumOrange,line width=1pt,dashed] (0, 0.762) -- (0.267, 0.77) -- (0.533, 0.795) -- (0.8, 0.833) -- (1.111, 0.893) -- (1.467, 0.977) -- (1.911, 1.097) -- (2.622, 1.306) -- (3.689, 1.618) -- (4.311, 1.785) -- (4.844, 1.913) -- (5.333, 2.016) -- (5.822, 2.104) -- (6.267, 2.17) -- (6.711, 2.221) -- (7.156, 2.258) -- (7.6, 2.279) -- (8, 2.286);
+  \end{scope}
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (0.000, 0.762) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (0.667, 0.812) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (1.333, 0.944) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (2.000, 1.123) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (2.667, 1.320) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (3.333, 1.517) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (4.000, 1.704) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (4.667, 1.872) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (5.333, 2.016) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (6.000, 2.132) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (6.667, 2.217) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (7.333, 2.268) {};
+  \node[circle,fill=tumOrange,minimum width=2.8pt,inner sep=0pt] at (8.000, 2.286) {};
+  \draw[->] (-0.20, 0.00) -- (8.40, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 3.60);
+  \draw (0.00, 0.10) -- (0.00, -0.10) node[below=0.05cm] {$0$};
+  \draw (2.00, 0.10) -- (2.00, -0.10) node[below] {$45$};
+  \draw (4.00, 0.10) -- (4.00, -0.10) node[below] {$90$};
+  \draw (6.00, 0.10) -- (6.00, -0.10) node[below] {$135$};
+  \draw (8.00, 0.10) -- (8.00, -0.10) node[below] {$180$};
+  \draw (0.10, 0.00) -- (-0.10, 0.00) node[left=0.05cm] {$0$};
+  \draw (0.10, 0.76) -- (-0.10, 0.76) node[left] {$50$};
+  \draw (0.10, 1.52) -- (-0.10, 1.52) node[left] {$100$};
+  \draw (0.10, 2.29) -- (-0.10, 2.29) node[left] {$150$};
+  \draw (0.10, 3.05) -- (-0.10, 3.05) node[left] {$200$};
+  \node[right] at (8.40, 0.00) {Turn (degrees)};
+  \node[above] at (0.00, 3.60) {Guide force (N)};
+\end{tikzpicture}

@@ -74,10 +74,20 @@ pub fn fit_single_rope(
     let ratings =
         SingleRopeRatings::from_catalogue(impact_force_kn, dynamic_percent, static_percent)
             .map_err(CatalogueFitError::InvalidInput)?;
-    ratings.fit_with_defaults(&CalibrationDefaults::IFT_TWO_CATCH_V1, 20, 270)
+    ratings.fit()
 }
 
 impl SingleRopeRatings {
+    /// Fit a validated rating triple using the pooled Phase C calibration.
+    /// Catalogue and synthetic inputs follow the same search, including the
+    /// priority given to the first-catch peak and bottom over the static gauge.
+    ///
+    /// # Errors
+    /// Returns NumericallyInconclusive if the bounded search yields no usable replay.
+    pub fn fit(&self) -> Result<CatalogueFit, CatalogueFitError> {
+        self.fit_with_defaults(&CalibrationDefaults::IFT_TWO_CATCH_V1, 20, 270)
+    }
+
     /// Use explicit defaults, mechanical substeps per ms and a per-solve
     /// evaluation allowance, e.g. for a held-out specimen or grid refinement.
     ///

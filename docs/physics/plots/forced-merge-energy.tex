@@ -1,0 +1,20 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (4.82, 2.82);
+    \draw[sectionblue,line width=1.3pt] (0.04, 2.777) -- (4.52, 0.228);
+  \end{scope}
+  \draw[->] (-0.20, 0.00) -- (5.20, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 3.20);
+  \draw (0.00, 0.10) -- (0.00, -0.10) node[below=0.05cm] {$0$};
+  \draw (1.20, 0.10) -- (1.20, -0.10) node[below] {$30$};
+  \draw (2.40, 0.10) -- (2.40, -0.10) node[below] {$60$};
+  \draw (3.60, 0.10) -- (3.60, -0.10) node[below] {$90$};
+  \draw (4.80, 0.10) -- (4.80, -0.10) node[below] {$120$};
+  \draw (0.10, 0.00) -- (-0.10, 0.00) node[left=0.05cm] {$-2.4$};
+  \draw (0.10, 0.70) -- (-0.10, 0.70) node[left] {$-1.8$};
+  \draw (0.10, 1.40) -- (-0.10, 1.40) node[left] {$-1.2$};
+  \draw (0.10, 2.10) -- (-0.10, 2.10) node[left] {$-0.6$};
+  \draw (0.10, 2.80) -- (-0.10, 2.80) node[left] {$0$};
+  \node[right] at (5.20, 0.00) {$R$ (mm)};
+  \node[above] at (0.00, 3.20) {$\Delta U$ (J)};
+\end{tikzpicture}

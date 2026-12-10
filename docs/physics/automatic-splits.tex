@@ -1,0 +1,57 @@
+% !TEX root = physics.tex
+\section*{When does a threaded rope gain a node?}
+Let $a$ be a span's initial unloaded mesh spacing in metres, $R$ a piece's
+current unloaded length, and $L=\lVert\mathbf x_B-\mathbf x_A\rVert$ its
+current chord length. After a positive step, bisect the piece if
+\[
+                  R>1.5a \qquad\text{or}\qquad L>2a .
+\]
+The first condition detects material accumulating through an eye. The
+second limits the straight distance over which a bend cannot be
+represented, including when a guide has temporarily stopped sliding.
+These are numerical resolution choices. A cut just above the unloaded
+threshold gives two children of about $0.75a$ each. The same tests apply
+to the children if a single step moves several nominal lengths.
+
+\begin{center}
+\input{plots/automatic-split-lengths.tex}\hspace{0.25cm}\input{plots/automatic-split-counts.tex}
+\end{center}
+{\small The 1.6\,s pull and reversal of page~59 at a 100\,$\mu$s physics
+step. Left, longest unloaded piece with automatic cuts (blue) and with a
+fixed node count (dotted black). Right, piece counts on the initially
+incoming strand (blue) and outgoing strand (dashed orange).}
+
+For $a=0.25$\,m, seven cuts increase the strand counts from $(8,8)$ to
+$(12,11)$. The largest observed unloaded length falls from 0.9460 to
+0.3750\,m, and the longest chord from 1.0399 to 0.4150\,m. The marked
+0.25\,m of SLS material carries its initial 35\,mm of internal extension
+through the eye and back. The peak resultant on the guide is 137.64\,N
+with fixed node counts and 138.93\,N with cuts. At 50\,$\mu$s the adaptive
+peak is 138.72\,N and the mark is fully back at 0.75420\,s, compared with
+0.75760\,s at 100\,$\mu$s. Instantaneous guide loads differ by up to
+8.03\,N at common times. Spatial refinement changes the local sliding
+inertia, and similar peak loads can occur at different times.
+
+\paragraph{Where the decision is made.}
+\path{world/adaptive.rs} checks the final positions and unloaded lengths
+after feed, motion and contact. Two guides feeding one span therefore
+contribute to the same decision. For an arriving tip, the terminal
+operation takes precedence and the surviving route is refined before the
+next force evaluation. Splits reuse the mass and history transfer on
+page~62. Support impulses enter the enclosing step once. Zero-time force
+samples preserve node count. A failed cut discards the proposed interval
+with all its earlier cuts. A trial requiring over 1,024 children of one
+source piece is rejected before that piece is subdivided.
+
+In the default fall at a 0.625\,$\mu$s step, the lower strand triggers this
+guard at 1.610114\,s. A trial chord of roughly 489\,m for only 0.037\,mm
+of unloaded rope signals numerical instability. Splitting long chords alone
+cannot protect a very short, stiff piece from the preceding force kick.
+At 0.3125\,$\mu$s the run reaches 2\,s, but the first draw still shows
+a 101\,kN spike at 1.6414\,s. The timing of this peak is step-dependent.
+
+Threaded paths enable this rule by default. Reference experiments request
+a fixed node count through \path{World::set_guide_splitting}.
+To reproduce the figures and time-step comparison, run
+\begin{center}\texttt{python -B docs/physics/plots/automatic\_splits.py}\end{center}
+from the repository root.

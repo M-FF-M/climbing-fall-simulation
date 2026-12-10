@@ -1,0 +1,104 @@
+% !TEX root = physics.tex
+\section*{When does the rope stick in a carabiner?}
+\phantomsection\label{sec:guide-friction}
+Pull one end of a rope wrapped around a carabiner while holding the other
+end under tension. The bend presses the rope against the metal. Static
+friction can then sustain unequal strand tensions while the same material
+point stays at the guide. Let $T_i,T_o$ be the incoming and outgoing
+tensile pulls (N), $\theta$ the turn (rad), and $\mu_s,\mu_k$ the
+dimensionless static and kinetic coefficients, with $0\leq\mu_k\leq\mu_s$.
+Each visit to a guide can have its own coefficients.
+
+\textbf{Breakaway.} On a small arc of a flexible, taut rope the normal
+load is approximately $T\,d\theta$. At impending slip the tangential
+friction balances $dT=\mu_s T\,d\theta$, integrating from the lower
+tension towards the higher one. Write $T_l=\min(T_i,T_o)$ and
+$D=T_o-T_i$. A rope at rest sticks, including at the limiting value, when
+\[
+  \frac{\max(T_i,T_o)}{T_l}\leq e^{\mu_s\theta}
+  \qquad\Longleftrightarrow\qquad |D|\leq F_s,\qquad
+  F_s=T_l\bigl(e^{\mu_s\theta}-1\bigr).
+\]
+For example, with a $90^\circ$ bend and $\mu_s=2\ln(2)/\pi$, 50 N on
+one side can hold up to 100 N on the other. Turning through $180^\circ$
+raises this limit to 200 N. If either tensile pull is zero, the model
+sets wrap friction to zero and the difference in pulls can still feed
+the rope. With both strands slack an existing feed coasts. Threading
+is a separate property of the route.
+
+\textbf{Sliding and work.} Use the same capstan force scale as the JS
+baseline once sliding begins, with $F_k=T_l(e^{\mu_k\theta}-1)$.
+Positive $q$ transfers unloaded metres towards the outgoing side.
+With $u=\dot q$, local sliding mass $m_g$ (kg) and mean stretch
+$\bar\lambda$ from page~47, the point-guide approximation gives
+\[
+ m_g\bar\lambda\,\dot u=D-\operatorname{sgn}(u) F_k,\qquad
+ \dot Q=F_k\,\bar\lambda |u|.
+\]
+Both quantities use motion \emph{relative to the guide}. A moving guide
+can exchange mechanical work with the rope through its two strand forces.
+The contact loss $Q$ (J) counts only energy dissipated by sliding.
+The guide body receives the vector sum of the strand loads as before.
+
+\textbf{A reversal inside one step.} Freeze the tensions, angle, mass
+and stretches at the start of the step. The acceleration on each sliding
+leg is then constant. If $u$ reaches zero, advance to that instant,
+apply the static test again, and use any remaining time for sticking or
+for slip in the opposite direction. Transfer the material in that order.
+For signed leg displacements $d_1,d_2$ (m), the loss is
+$\Delta Q=F_k\bar\lambda(|d_1|+|d_2|)$. Even a round trip with zero
+net passage heats the contact. With these coefficients frozen, the
+change in $\tfrac12 m_g(\bar\lambda u)^2$ plus $\Delta Q$ equals
+$D\bar\lambda(d_1+d_2)$. This balance checks the local slip equation.
+
+The function \path{GuideFriction::advance} evaluates the capstan law in
+\path{world/guide_friction.rs}. The two signed distances drive material
+transfer in \path{world/passage.rs}.
+With zero friction, zero turn or a slack strand, the world uses the
+velocity-first frictionless step on page~47. For a frictional wrap it
+integrates the frozen acceleration on each leg. These two displacement
+rules differ by order $h^2$ per step under acceleration. The local
+sliding inertia and the omission of momentum flux around the turn are
+the same approximations as on page~47.
+
+\clearpage
+\section*{Pull, reversal and frictional work at a right-angle guide}
+Each strand starts with one 1 m element, 64 g of rope and 100 N of
+tension. The tensile stiffness is 800 N per unit strain. The two
+end fixtures are $1.125\,\mathrm m-B$ and $1.125\,\mathrm m+B$ from
+the fixed guide. During the first 0.4 s,
+$B=(0.045\,\mathrm m)\sin^3\!\bigl(2\pi t/(0.4\,\mathrm s)\bigr)$.
+The fixtures then hold for 0.1 s. The example uses $\mu_s=0.25$ and
+$\mu_k=0.16$ to illustrate distinct thresholds. Gravity, material
+losses, and additional rope damping are zero.
+
+\begin{center}\small
+\input{plots/guide-friction-ratio.tex}\\[4pt]
+\input{plots/guide-friction-travel.tex}\hfill\input{plots/guide-friction-work.tex}
+\end{center}
+{\small\textbf{Figure 49.} Top, the signed log tension ratio, with the
+static limits $\pm\mu_s\theta$ dashed. Bottom, the unloaded length paid
+through the guide and cumulative frictional work at a 100~$\mu$s step.
+Forces are sampled at each step without averaging.}\par
+
+The first sliding sample occurs at 60.6 ms. A moving rope can cross
+back inside the dashed band while its speed is still nonzero. Once
+it stops there, passage and heat both plateau even though the fixtures
+continue to change the pulls. Four intervals of slip, in both
+directions, leave a net displacement of $-4.93$ mm. The final strand
+pulls are 95.59 and 104.46 N, within the static limit. Refining the
+step from 100 to 50~$\mu$s changes total frictional work by 0.47\%.
+
+\begin{center}\small
+\begin{tabular}{rrrr}
+Step ($\mu$s) & First sliding sample (ms) & Range of $q$ (mm) & Final $Q$ (J)\\ \hline
+200 & 60.80 & $-27.59$ to $+32.21$ & 3.2311\\
+100 & 60.60 & $-27.32$ to $+31.99$ & 3.1994\\
+50  & 60.55 & $-27.15$ to $+31.93$ & 3.1842
+\end{tabular}
+\end{center}
+Run \texttt{python -B} \path{docs/physics/plots/guide_friction.py} to
+reproduce the figure and table. The \path{guide_friction} integration
+tests also check a freely accelerating carabiner in two inertial frames,
+a stop and restart within a single step, and the length seen by an
+impact before or after that stop.

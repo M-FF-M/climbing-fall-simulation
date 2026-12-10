@@ -4,7 +4,7 @@ use fall_core::ratings::{CalibrationDefaults, SingleRopeRatings, fit_single_rope
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    let usage = "catalogue_fit peak_kN dynamic_pct static_pct [--defaults p rho tau_seed_s b_slope b_intercept_s substeps_per_ms]";
+    let usage = "catalogue_fit peak_kN dynamic_pct static_pct [--synthetic | --defaults p rho tau_seed_s b_slope b_intercept_s substeps_per_ms]";
     let [peak, dynamic, gauge, options @ ..] = args.as_slice() else {
         return Err(usage.into());
     };
@@ -13,6 +13,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // the host supplies training-only defaults and may refine the integration step.
     let (fit, substeps) = match options {
         [] => (fit_single_rope(peak, dynamic, gauge)?, 20),
+        [flag] if flag == "--synthetic" => {
+            let target = SingleRopeRatings::from_synthetic(peak, dynamic, gauge)
+                .map_err(|e| format!("invalid synthetic rating {e:?}"))?;
+            (target.fit()?, 20)
+        }
         [flag, p, rho, seed, slope, intercept, steps] if flag == "--defaults" => {
             let defaults = CalibrationDefaults {
                 version: "supplied",

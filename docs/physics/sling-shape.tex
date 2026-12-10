@@ -1,0 +1,64 @@
+% !TEX root = physics.tex
+\section*{How a slack sling hangs and straightens}
+Two attachments 20 cm apart can hold a 30 cm sling in many shapes. The
+simulation keeps the positions and velocities of the joints between twelve
+equal links. Gravity makes a free loop hang, and a moving attachment can
+set the loop swinging. The sling is treated as light compared with the
+bodies it joins. Its weight determines the shape, but its contribution to
+the forces on the attachments is neglected. The endpoint constraint on
+page~35 supplies all transmitted load.
+
+\textbf{One geometry step.}
+Each link has length $\ell=L/12$ (m). Over $h$ seconds a free joint at
+$\mathbf x_i$ (m), with velocity $\mathbf v_i$ (m/s), first moves to
+\[
+  \mathbf x_i^*=\mathbf x_i+h\big(e^{-\gamma h}\mathbf v_i+h\mathbf g\big),
+  \qquad \gamma=4\ \mathrm{s}^{-1}.
+\]
+The drag rate is a modelling choice for decay of the swing. For a predicted
+link of length $d$ and unit tangent $\mathbf t$ from left to right, the
+solver moves the left joint by $(d-\ell)\mathbf t/2$ and the right by its
+opposite. Beside a pinned end, the free joint takes the entire correction.
+Each sweep also projects penetrating joints onto the existing frictionless
+planes. Each link removes relative speed along its tangent in the same
+shares. A wall removes inward normal speed. Correcting velocity directly
+keeps a small remaining length error from producing a spurious kick when
+two unrelated impacts fall very close together.
+When the span reaches $L$, the triangle inequality gives a unique straight
+centreline. At setup and on release from full span, a circular arc of
+equal links selects an initial bend, favouring the downward, accessible
+side. Subsequent slack steps carry that bend forward.
+
+\begin{center}\small
+  \input{plots/sling-profiles.tex}
+  \hfill
+  \input{plots/sling-catch-load.tex}
+\end{center}
+{\small\textbf{Figure 44.} One 30 cm sling at a 2 ms step. The left end is
+fixed. The weight of the 0.5 kg right end is balanced so it can move
+horizontally. After four seconds of settling, a 4 N horizontal pull begins
+at $t=0$. Left: settled (blue), at 140 ms (orange dashed), and at
+158 ms (black). Right: the mean tension is zero while slack, 316 N in the
+step containing the catch ($0.632$ N\,s), then 4 N while held taut. The
+short pulse is an impulse averaged over one step.}\par
+
+\textbf{Independent shape check.}
+In a level, symmetric hanging chain, each joint adds its weight $w$ to the
+vertical component of link tension. Counting out from the midpoint,
+$V_j=(j+\tfrac12)w$ for $j=0,\ldots,5$. The horizontal component $H$ is
+constant. Summing the horizontal link projections
+$\ell H/\sqrt{H^2+V_j^2}$ gives half the known span and determines $H/w$.
+Summing the vertical projections gives a reference depth of 100.983 mm.
+The simulation gives 100.987 mm at 2 ms and 100.997 mm at 4 ms.
+
+\textbf{Accuracy and scope.}
+The local solver normally splits drift intervals into pieces of at most
+5 ms, with a cap of 64 pieces. It alternates sweep direction and stops at
+a relative link error of $10^{-5}$ per sweep or its work limit (256
+sweeps, 2048 above 95\% span). During the pull in Figure~44 the largest
+sampled length error was 0.0170 mm in a 25 mm link. This flexible-chain
+approximation omits webbing thickness, bending stiffness and self-contact.
+\path{SlingShape} in \path{world/sling/shape.rs} advances the trial
+geometry. \path{StaticSling::centreline_m} exposes the accepted positions,
+including the attachments. Run \path{plots/sling_shape.py} to reproduce the
+figure and the length check.

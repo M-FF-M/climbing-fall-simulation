@@ -1,0 +1,51 @@
+% !TEX root = physics.tex
+\section*{Following a bare tip through a draw}
+When the unloaded tail reaches zero with outward speed $u_*>0$ (m/s),
+the free tip clears the eye. The remaining strand now ends at that same
+tip body. The draw remains in the world and any inner draws stay threaded.
+The numerical step first advances to arrival, changes the route, then
+advances the remaining time with forces evaluated on the new geometry.
+The time in \path{World::rope_end_events} is measured from the beginning
+of the caller's step, including when several draws release.
+
+The last tail has a finite mass right up to the transfer in this discrete
+model. During the approach interval we hold its sampled strain fixed
+while its internal material state evolves. At arrival we move the final
+parcel at once. Its sections keep their order, unloaded lengths and
+material histories. Their nodal mass shares carry their momentum into
+the receiving element. Its unloaded length $r$ (m) then includes that
+parcel. This approximation avoids evaluating strain on a zero-length
+element. The predicted arrival and the tip trajectory can depend on step
+size, particularly if the mesh tip must be projected to the eye.
+
+For a moving tip let $\ell$ (m) run from the eye to the next surviving
+node and $\hat{\mathbf t}$ point along that strand. The exit velocity
+relative to the draw is $(\ell/r)u_*\hat{\mathbf t}$. With mixed tip
+and draw velocities $\mathbf v_t,\mathbf v_g$ and masses $m_t,m_g$,
+the impulse on the tip in N\,s is
+\[
+ \mathbf J=\frac{(\ell/r)u_*\hat{\mathbf t}-(\mathbf v_t-\mathbf v_g)}
+                  {1/m_t+1/m_g}.
+\]
+The draw receives $-\mathbf J$. A fixed draw has $1/m_g=0$ and its
+support takes the reaction. This kinematic turning rule conserves linear
+momentum for a free pair. It prescribes exit speed and can change kinetic
+energy. A prescribed bare tip can pass if its trajectory reaches the eye.
+
+\begin{center}\small
+\input{plots/rope-release.tex}
+\end{center}
+{\small\textbf{Figure 51.} Horizontal (orange dashed) and vertical
+(blue) tip positions at a fixed right-angle draw. The first three dots
+on each curve mark the initial position, arrival and end of the first
+step. Subsequent samples are 0.4883\,ms apart.}\par
+
+The 125\,mm unloaded tail initially spans 109.375\,mm. A horizontal
+16\,N load balances its compressive force on the approaching 30\,g
+tip. The tip reaches the eye at 15.625\,ms. The 8\,m/s unloaded
+feed and the receiving stretch of 0.984375 give 7.875\,m/s upwards
+at exit. The horizontal load continues to 31.25\,ms and then ends.
+Run \texttt{python -B} \path{docs/physics/plots/rope_release.py} to
+reproduce the graph and check the first step analytically.
+\path{world/rope_end.rs} implements the transfer and turning impulse.
+The next section follows a tip that stays threaded at the opening.

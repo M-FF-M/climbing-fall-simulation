@@ -1,0 +1,53 @@
+% !TEX root = physics.tex
+\section*{When a short rope piece pushes back}
+Bringing the ends of a whole rope closer can leave its material length
+almost unchanged as the rope bends. In a mesh the relevant distance is
+the length $\ell$ of each \emph{individual} piece. If this drops below
+its unloaded length $\ell_0$ (m), a local restoring force pushes its ends
+apart. A small sideways offset lets this force move a joint sideways.
+
+Let $\epsilon=(\ell-\ell_0)/\ell_0$ and let $z\geq0$ be the strain in
+the fitted law's recovering element. The signed axial force $F$ (N)
+is positive for a pull towards the other end:
+\[
+ F(\epsilon,z)=
+ \begin{cases}
+   K_c\,\epsilon,      & \epsilon<0,\\
+   0,                  & 0\leq\epsilon\leq z,\\
+   K(\epsilon-z)^p,    & \epsilon>z.
+ \end{cases}
+\]
+If $\mathbf n$ points from A to B, the force on A is $F\mathbf n$ and
+the force on B is $-F\mathbf n$. All three branches meet continuously.
+The shortening spring has stiffness $K_c/\ell_0$ in N/m. Integrating
+its force over the length change adds
+$\tfrac12\ell_0 K_c\min(\epsilon,0)^2$ joules to the energy on page~30.
+The retarded strain continues to recover under zero tensile load.
+If the two ends of a compression-capable piece coincide, their positions
+supply no axis. The world rejects that geometry at setup or at a step boundary.
+
+\begin{center}
+  \input{plots/axial-compression.tex}
+\end{center}
+{\small\textbf{Figure 29.} Analytic force for $K=8000$ N and $p=1.25$.
+Both histories share the compression branch. At 1\% shortening the
+piece pushes with 75.95 N. At 1\% stretch it pulls with 25.30 N when
+fully recovered, and carries zero force if $z=2\%$.}\par
+
+\textbf{Choosing a comparison stiffness.}
+The manufacturer ratings describe tensile loading. For a starting value
+we take the relaxed stiffness of the JavaScript SLS rope,
+$K_c=0.6/(7.9\times10^{-5}\,\mathrm{N}^{-1})=7594.94$ N.
+This is adjustable. The signed SLS uses its own two springs throughout:
+starting fully recovered, an instantaneous 1\% shortening gives 126.58 N
+outward, relaxing towards 75.95 N. An independent compression
+measurement would help choose $K_c$ for a particular rope.
+
+\textbf{Release check.}
+For a 1 m piece with $K_c=400$ N, a 1 kg moving jaw released at
+0.98 m reaches the unloaded length after a quarter period,
+$\frac{\pi}{2}\sqrt{m\ell_0/K_c}=0.07854$ s. Its 0.08 J of stored energy
+gives 0.40 m/s there. The 3D step reproduces both values at 10\,$\mu$s.
+The law and energy are in \path{world/axial.rs} under \path{crates/fall-core/src}.
+The release and reloading checks are in \path{tests/rope_compression.rs}
+in the same crate.

@@ -1,0 +1,65 @@
+% !TEX root = physics.tex
+\section*{When a stopper reaches the eye}
+A tied end or stopper can use up its entire exterior tail while the rope
+remains threaded. The two terminal mesh nodes then lie at the eye, with
+zero unloaded length and zero material mass between them. The last parcel
+is in the neighbouring strand. Its tensile force $T$ (N) pulls the tip
+towards the eye. The point-guide model uses the last exterior strand
+direction $\mathbf n$, from eye towards tip, as the normal during contact.
+It assumes equal tensile pulls at the vanishing tail. The finite-strand
+sliding and wrap-friction laws resume after the tail reopens.
+
+Let $\mathbf x_t,\mathbf x_g$ be the tip and guide positions in metres.
+The stopper can press against the eye and lift away. Its signed gap
+and normal reaction satisfy
+\[
+ g=(\mathbf x_t-\mathbf x_g)\cdot\mathbf n\ge0,\qquad
+ J\ge0,\qquad Jg=0.
+\]
+Here $J$ is the normal impulse in N\,s on the tip during contact. For an
+isolated pair arriving with relative normal velocity $v_n$ (m/s), the
+inelastic impact gives $J=\max(0,-v_n)/(1/m_t+1/m_g)$. The draw takes
+the opposite impulse. A fixed support has zero inverse mass. During the
+remaining drift the eye, slings and planes use the same constraint solver.
+Tangential motion is free. A bare tip grazing at zero feed has no stopper
+reaction. The direction of its next drift, including other active contacts,
+decides whether it pays rope back out or clears the draw.
+
+On the first step of retreat, let $d$ (m) be the actual distance from tip
+to eye, $\ell$ (m) the distance from the eye to the next interior node,
+and $R$ (m) the unloaded material in their common element. Giving the
+two pieces the same stretch assigns $q=R\,d/(\ell+d)$ unloaded metres
+to the new tail. This first-step approximation preserves material length,
+mass and section order. Each transferred mass carries its momentum.
+
+\begin{center}\small
+\resizebox{.48\linewidth}{!}{\input{plots/rope-seat-reaction.tex}}\hfill
+\resizebox{.48\linewidth}{!}{\input{plots/rope-seat-length.tex}}
+\end{center}
+{\small\textbf{Figure 52.} Each point starts with the same seated 30\,g
+stopper, fixed eye and 32\,N interior tension. Left, the mean contact
+reaction during a 1\,ms exterior pull. Right, the unloaded length paid
+out during that same interval. The dotted lines mark 32\,N.}\par
+
+For an exterior pull $P$ along $\mathbf n$, the stop supplies
+$\max(T-P,0)$ newtons. Above threshold the first velocity-first drift
+opens $d=(P-T)\Delta t^2/m_t$. At 48\,N, $d=0.5333$\,mm and
+$q=0.4265$\,mm for $\ell=1.25$\,m and $R=1$\,m.
+\path{world/rope_end.rs} seats the tip, \path{world/constraints.rs}
+resolves its reaction and \path{World::reopen_tails} in
+\path{world/passage.rs} restores the finite strand.
+Run \texttt{python -B} \path{docs/physics/plots/rope_seat.py} to reproduce
+both panels and check all 49 loads against the formulas.
+
+The same driver also applies 48\,N for 5\,ms, removes it and times the
+first return to the eye. The newly exposed short element is stiff in
+N/m, so an accurate first opening alone does not establish an accurate
+return time. The table gives the largest sampled gap through the step
+containing the first return and the event time within that step.
+\begin{center}\small
+\begin{tabular}{r|rrr}
+Step ($\mu$s) & 1000 & 31.25 & 7.8125\\ \hline
+Largest sampled gap (mm) & 12.035 & 2.999 & 2.906\\
+First return (ms) & 21.832 & 12.064 & 11.970
+\end{tabular}
+\end{center}

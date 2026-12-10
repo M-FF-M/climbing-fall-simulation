@@ -1,0 +1,59 @@
+% !TEX root = physics.tex
+\section*{Pushing 20 cm of rope into a sideways bend}
+An 80 cm rope rests on a frictionless table. The left jaw stays fixed and the
+right jaw follows a half-cosine drive over 2.4 s, then holds for 0.6 s.
+Figure~35 shows the two archived initial conditions. One has a 1 mm smooth
+bow. The other has independent signed offsets of up to 1 mm at its interior
+nodes. Both start at rest. The jaw tangents are free to rotate.
+
+\begin{center}
+  \includegraphics[width=.98\linewidth]{tabletop/centrelines.png}
+\end{center}
+{\small\textbf{Figure 35.} Top-down centrelines at the five archived jaw
+positions. The axes use the same physical scale in every panel. Solid blue
+is the JavaScript SLS. Dashed orange is the same axial law and damping in
+Rust with $B=0.0004$ N\,m$^2$ (page~32). The black points mark the jaws.
+At 20 cm of travel, all four contours are within 0.7 $\mu$m of 80 cm.
+Elastic bending spreads the turns across many joints, increasing the lateral
+extent to 23.34 cm from the bowed start and 23.01 cm from the random start.}\par
+
+\textbf{Control with free hinges.}
+Both Rust runs use the archived nodal positions, velocities and 49.6 g mass
+distribution. All 32 pieces use the archived SLS coefficients, initially
+relaxed Maxwell arms, 0.1 and 0.02 N\,s of stretch and transverse damping,
+and a 10 $\mu$s physics step. The floor supports the nodes under gravity of
+9.807 m/s$^2$. With $B=0$, the largest Rust--JS node discrepancies over
+3,001 samples at 1 kHz were 0.028 and 0.109 $\mu$m for the two starts.
+
+\clearpage
+\section*{The force and turns through the hold}
+The signed force $F_x$ is the horizontal force of the rope on the right jaw.
+Positive values push the jaw outwards. A zero-duration Rust force evaluation
+samples the accepted geometry and material state, including elastic bending
+and velocity damping. The 1 kHz traces use instantaneous loads.
+\begin{center}
+  \includegraphics[width=.98\linewidth]{tabletop/jaw-force.png}
+\end{center}
+{\small\textbf{Figure 36.} The upper row shows the full force history. The
+lower row shows the same samples during the shaded hold on a millinewton
+scale. The mean signed force over the hold is 6.80 mN for the bowed Rust
+rope and 6.78 mN for the random start. JavaScript gives 0.18 and 0.25 mN.
+The elastic rope can release stored energy by straightening, so it continues
+to push outwards even after the jaw has stopped.}\par
+
+\begin{center}
+  \input{tabletop/turns.tex}
+\end{center}
+{\small\textbf{Figure 37.} Largest angle between successive oriented
+segments at each sample. A straight joint turns through $0^\circ$. A
+hairpin approaches $180^\circ$. Blue is JavaScript and orange is Rust with
+elastic bending. Solid curves use the initial bow and dashed curves the random
+offsets. At the end of the push, JavaScript gives $140.5^\circ$ and
+$140.7^\circ$ respectively. Rust gives $5.8^\circ$ and $7.8^\circ$.
+The degree of bending of a real rope on a table remains an experimental
+question.}\par
+
+\path{World::add_shaped_rope} constructs the mesh with the archived mass
+shares. \path{StepForces::prescribe_support} supplies the jaw motion.
+Run \path{docs/physics/plots/tabletop.py} to reproduce Figures~35--37 and
+the signed forces, contour lengths, lateral extrema and largest turns.

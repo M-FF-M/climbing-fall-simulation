@@ -1,0 +1,65 @@
+% !TEX root = physics.tex
+\section*{One force sum and one update per body}
+Suppose two stretched ropes meet at a moving harness. If the first rope
+moved the harness before the second rope measured its length, the second
+tension would depend on which rope was visited first. The world therefore
+reads every attachment at the start of the substep. For a moving point
+$i$ of mass $m_i$ (kg), it adds the weight $m_i\mathbf g$ to the forces
+from its connections and other loads. Here $\mathbf g$ is the gravitational
+acceleration in m/s$^2$.
+\[
+   \mathbf F_i=m_i\mathbf g+\sum_j\mathbf F_{j\to i},\qquad
+   \mathbf v_i^{n+1}=\mathbf v_i^n+\frac{h\mathbf F_i}{m_i},\qquad
+   \mathbf x_i^{n+1}=\mathbf x_i^n+h\mathbf v_i^{n+1}.
+\]
+Force is in newtons and $h$ in seconds. As in the scalar calculation on
+page~2, the impulse $h\mathbf F_i$ changes velocity first. Each body
+then moves once using that new velocity. The force reported for this step
+is the force used at its start.
+
+\textbf{Two masses and a stretched spring.}
+Place 2 kg at A and 4 kg at B, initially at rest, with
+$\mathbf x_B-\mathbf x_A=(3,4,0)$ m. For an unloaded length of 4 m and
+stiffness 20 N/m, the 5 m span carries 20 N of tension. With gravity off
+and $h=0.25$ s, the two ends receive opposite impulses.
+
+\begin{center}
+\begin{tikzpicture}[x=1.15cm,y=1cm,>=Stealth,font=\small]
+  \draw[->,gray] (-.45,0) -- (5.7,0) node[right] {$s$ (m)};
+  \foreach \x in {0,1,2,3,4,5} {
+    \draw[gray] (\x,.06) -- (\x,-.06) node[below] {\x};
+  }
+  \draw[sectionblue,very thick,->] (0,.55) -- (1.55,.55)
+       node[midway,above] {$+5$ N\,s};
+  \draw[tumOrange,very thick,->] (5,.55) -- (3.45,.55)
+       node[midway,above] {$-5$ N\,s};
+  \fill (0,.55) circle (1.5pt) node[left] {A};
+  \fill (5,.55) circle (1.5pt) node[right] {B};
+\end{tikzpicture}
+\end{center}
+{\small\textbf{Figure 27.} Distance $s$ runs along the initial span from A
+to B. The arrows show the impulses in this integration step. Holding the
+initial tension over the step gives each arrow a magnitude of
+$20\,\mathrm{N}\times0.25\,\mathrm{s}=5$ N\,s.}\par
+
+In world coordinates, $\Delta\mathbf p_A=(3,4,0)$ N\,s and
+$\Delta\mathbf p_B=-\Delta\mathbf p_A$, so total momentum stays zero.
+The lighter end reaches $2.5$ m/s along the span and travels $0.625$ m
+towards B. The heavier end reaches $1.25$ m/s and travels $0.3125$ m
+towards A. These displacements are the velocity-first estimates for
+one step with the stated duration.
+
+\textbf{Reading a fixed support.}
+A fixed point keeps its prescribed position and zero velocity. To hold it
+there, the support must exert the reaction
+$\mathbf R=-\sum_j\mathbf F_{j\to i}$. For example, a downward spring pull
+of $(0,-16,0)$ N and an additional $(2,0,3)$ N on a fixed point give
+$\mathbf R=(-2,16,-3)$ N. The equal and opposite load is transmitted into
+the support. Each force evaluation starts a fresh sum.
+
+\textbf{Trace the step.}
+In \path{crates/fall-core/src/world/step.rs}, \path{StepForces::add_force_pair}
+applies both endpoint loads together. \path{World::step} checks all proposed
+motions before accepting them. \path{Body::support_reaction_n} reads the
+reaction for the last accepted evaluation. The numerical examples are in
+\path{crates/fall-core/tests/world_step.rs}.

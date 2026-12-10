@@ -8,6 +8,7 @@ pub use retardation::Retardation;
 pub use softening::ImpactSoftening;
 
 /// Coefficients shared by every piece cut from the same rope.
+#[derive(PartialEq)]
 pub struct PowerLawRope {
     /// Force in newtons at unit elastic strain. Strain is dimensionless.
     force_scale_n: f64,
@@ -43,6 +44,14 @@ impl PowerLawState {
     /// Current extension of the recovering element as a fraction of unloaded length.
     pub fn retarded_strain(&self) -> f64 {
         self.retarded_strain
+    }
+
+    /// State of a joined length, using its averaged strain and selected branch.
+    pub(crate) fn joined(z: f64, softened: bool) -> Self {
+        Self {
+            softened,
+            ..Self::from_retarded_strain(z)
+        }
     }
 
     /// Whether this piece has undergone its one-time reduction in retarded stiffness.

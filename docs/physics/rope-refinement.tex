@@ -1,0 +1,139 @@
+% !TEX root = physics.tex
+\section*{Does a finer mesh predict the same tabletop bend?}
+For each starting shape on page~37 we combined both mesh sizes (32 and
+64 pieces) with both time steps (10 and 5 $\mu$s). Each finer mesh bisects
+every archived straight edge, retaining the positions and velocities of the
+original nodes. The unloaded length, total mass, jaw drive, frictionless
+table, signed SLS, dampers and rigidity $B=0.0004$ N\,m$^2$ are shared by
+all eight runs. We compare points at equal unloaded distances along the
+rope, interpolating the coarse edges at the new midpoints.
+
+\begin{center}
+  \includegraphics[width=.94\linewidth]{tabletop/refinement/tabletop-shapes.png}
+\end{center}
+{\small\textbf{Figure 38.} Top-down centrelines at the end of the push
+(2.4 s) and the end of the hold (3.0 s). Blue shows 32 pieces and dashed
+orange 64, both at 10 $\mu$s. The random start develops two opposing bends
+on the finer mesh. At full travel, corresponding material points differ by
+up to 17.36 cm there and by only 0.46 mm for the bowed start.}\par
+
+\begin{center}
+\begin{tabular}{lrrrr}
+Start & Pieces & Largest turn & Peak curvature (m$^{-1}$) & Hold force (mN)\\\hline
+Bow & 32 & $5.80^\circ$ & 4.05 & 6.80\\
+Bow & 64 & $2.92^\circ$ & 4.08 & 6.81\\
+Random & 32 & $7.84^\circ$ & 5.48 & 6.78\\
+Random & 64 & $6.10^\circ$ & 8.53 & 24.61
+\end{tabular}
+\end{center}
+The first two measurements describe the end of the push. Peak curvature
+uses $2\tan(\theta/2)/\ell_0$ for the largest joint angle $\theta$ and
+piece rest length $\ell_0$. The last column averages the signed outward
+jaw force over the hold. In all eight runs, contour length minus jaw span
+reaches 20 cm to within 2.2 $\mu$m. At fixed 32-piece resolution, halving
+the step moves any material point by at most 0.00075 mm (bow) or
+0.038 mm (random) across all 3,001 samples.
+
+Bisecting the starting polygon preserves every visible kink. Its turning
+angle now belongs to half as much material, so its discrete bending energy
+$B[2\tan(\theta/2)]^2/(2\ell_0)$ doubles. The archive specifies no curvature
+between nodes. It therefore fixes the initial visible shape more precisely
+than it fixes the initial distribution of bending energy. The random
+fixture tests sensitivity to this choice. Its bend and holding force
+remain mesh dependent.
+
+\clearpage
+\section*{The equilibrium of a hanging rope}
+An independent equilibrium calculation tests gravity and bending together.
+Suspend the same 0.8 m rope between two level, freely rotating supports
+0.72 m apart. Release it from a V and let it settle for 8 s. For a flexible
+string, let $s$ be unloaded distance from the midpoint (m), $q=\rho g$ the
+weight per unloaded metre (N/m), $H$ the constant horizontal force (N)
+and $K_e$ the equilibrium tensile stiffness (N). The tension vector is $(H,qs)$ and the
+stretch ratio is $1+\sqrt{H^2+(qs)^2}/K_e$. Integrate the stretched
+tangent and choose $H$ to match the span. With finite rigidity, the
+tangent angle $\theta$ (rad), bending moment $M$ (N\,m) and stretch ratio
+$\lambda$ obey
+\[
+  \lambda=1+(H\cos\theta+qs\sin\theta)/K_e,\quad
+  \theta'=M/B,\quad M'=\lambda(H\sin\theta-qs\cos\theta).
+\]
+Here primes differentiate with respect to $s$. Integrate
+$(x',y')=\lambda(\cos\theta,\sin\theta)$ with a horizontal midpoint tangent
+and zero moment at the support. For the finite-rigidity case a boundary
+value solver determines $H$ and the shape together.
+
+\begin{center}
+\begin{tabular}{lrrr}
+Midpoint depth (mm) & Continuum & 32 pieces & 64 pieces\\\hline
+Free hinges & 152.600 & 152.674 & 152.619\\
+Elastic bending & 153.036 & 153.105 & 153.053
+\end{tabular}
+\end{center}
+For both ropes the depth error falls by a factor of four on refinement.
+The elastic rope hangs about 0.44 mm deeper at the centre in this
+geometry. Its tangent can rotate at either support, where the elastic rod
+has zero curvature. The horizontal support loads are 0.27238 N for free
+hinges and 0.26598 N with bending.
+
+\begin{center}
+  \includegraphics[width=.98\linewidth]{tabletop/refinement/gravity-checks.png}
+\end{center}
+{\small\textbf{Figure 39.} The left panel compares the independently
+calculated elastic-rod equilibrium with the 32-piece Rust rope at 8 s.
+The dashed line shows the V at release. The right panel follows tension
+in the separate vertical load experiment on the next page.}\par
+
+The sag runs use the same signed SLS and segment damping as the tabletop,
+a gravity of 9.807 m/s$^2$ and a 10 $\mu$s step. The two vertical support
+reactions sum to the 0.48643 N weight of the entire rope, including the
+two half pieces assigned to the fixed endpoints. Throughout the final
+half-second, the greatest node speed at the 10 ms output times stays
+below $4\times10^{-12}$ m/s.
+
+\clearpage
+\section*{A change in load on a taut vertical rope}
+Begin with a 5 kg mass hanging from a 0.8 m vertical rope. Give each
+piece just enough equilibrium stretch to carry the mass below it. An
+additional 20 N downward load is then applied to the tip and held for
+0.6 s. The straight rope and axial load keep the motion on one line.
+All pieces stay under at least 49 N of tension at the sampling times.
+This tests the 3D world where a separate one-dimensional calculation is
+possible.
+
+The vertical reference uses the same $N$ lumped moving masses as Rust.
+Write $u$ for incremental downward displacements, $z$ for incremental
+Maxwell dashpot strains and $D u$ for successive differences starting at
+the fixed support. The SLS equations in this geometry are
+\[
+ \delta T=(K_0 D u+c_s D\dot u)/\ell_0-K_M z,\qquad
+ \dot z=(D u/\ell_0-z)/\tau,\qquad
+ \mathsf M\ddot u=-D^\mathsf{T}\delta T+20\,e_N .
+\]
+$K_0,K_M$ are instantaneous and Maxwell stiffnesses (N), $c_s$ is axial
+damping (N\,s), $\tau$ is relaxation time (s), $\mathsf M$ is the diagonal
+mass matrix (kg), and $e_N$ selects the tip. Adding a constant state for
+the load gives a matrix exponential solution independent of the Rust
+integrator. The observed top tension is the total axial tension in the
+first piece, including damping. The weight assigned to the fixed node
+acts directly on the support.
+
+\begin{center}
+  \input{tabletop/refinement/vertical-error.tex}
+\end{center}
+{\small\textbf{Figure 40.} Rust minus reference top tension, sampled at
+1 kHz on 32 pieces. Halving the time step from 10 $\mu$s (blue) to
+5 $\mu$s (dashed orange) reduces the RMS error from 3.51 to 1.75 mN.
+The same values hold to this precision on 64 pieces.
+\path{examples/hanging_rope.rs} drives the 3D world and
+\path{plots/rope_refinement.py} computes the independent references.}\par
+
+On 32 pieces the independent calculation gives 87.6806 N at the first
+sampled peak, 56 ms after loading. The 10 $\mu$s Rust step gives
+87.6808 N at that same sample. The peak comparison alone hides larger
+force errors on the rising and falling slopes (Figure~40). Over all
+601 samples, the largest tension discrepancy falls from 6.02 to 3.00 mN
+and the largest tip displacement discrepancy from 0.36 to 0.18 $\mu$m
+when the step is halved. This comparison checks time integration at each
+mesh size. The hanging experiment on the preceding page checks the
+effect of mesh size against a continuum calculation.

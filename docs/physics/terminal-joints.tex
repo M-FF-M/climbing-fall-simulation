@@ -1,0 +1,65 @@
+% !TEX root = physics.tex
+\section*{Which rope pieces carry bending stiffness?}
+The solver now counts bending stiffness only on pieces that belong to a
+bending joint. In this point-eye model, a joint belongs to an interior
+node of a single rope span. At a carabiner the two spans have independent
+end tangents. The eye still takes the resultant of the two strand loads.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \draw[sectionblue,thick] (0,0)--(1.7,0)--(3.1,0.82);
+  \draw[fill=white,thick] (1.7,0) circle (0.10);
+  \node[below=4pt] at (1.7,0) {Eye joining two spans};
+  \draw[sectionblue,thick] (6,0)--(7.7,0)--(9.1,0.82);
+  \fill (7.7,0) circle (0.065);
+  \node[below=4pt] at (7.7,0) {Interior joint of one span};
+\end{tikzpicture}
+\end{center}
+For a piece of chord length $d$, the conservative bending contribution
+to the explicit stability estimate is now
+\[
+ K_{\rm bend} =
+ \begin{cases}
+  0 & \text{if this is the only piece in its span},\\
+  8 B/d^2 & \text{if its span has an interior joint}.
+ \end{cases}
+\]
+Here $B$ has units N\,m$^2$ and $K_{\rm bend}$ has units N per unit strain.
+The estimated spatial stiffness in N/m includes a further division by
+unloaded length. Even a straight joint has incremental stiffness against a
+small turn. The test therefore uses the current number of pieces in the
+span, independently of the angle and of how many pieces it had at release.
+The axial, damping and sliding terms still enter for a one-piece span.
+
+\paragraph{Check the accepted intervals and loads.}
+In the right-angle slung-eye test, a moving guide connects two one-piece
+spans. The 2\,ms step uses intervals of 0.5000, 0.3750, 0.5625 and
+0.5625\,ms at both $B=0$ and $B=0.0004$ N\,m$^2$. The force vector at the
+eye and the sling load agree on every interval. A second test splits a
+1\,m span 4\,mm from one end. A small transverse load moves its interior
+node. The freely hinged control accepts one 4\,ms step. With the reference
+rigidity the solver subdivides the step and the joint stores bending energy.
+
+\paragraph{Approach and opening of the last piece.}
+In the two-piece collinear experiment of the previous page, the complete
+record for the reference rigidity now agrees with the freely hinged
+record at both step sizes. Both reach $R=0.0689\,\mu$m before the ordinary
+adaptive step is rejected. Both advance through the stronger opening pulse.
+Gentle separation still produces a newly returned piece whose damping
+time scale is too short for the explicit update.
+
+In the full fall, the 0.625 and 0.3125\,$\mu$s grids now reach unloaded
+lengths of 0.233 and 0.0577\,$\mu$m respectively. At each last accepted
+state, evaluate the axial damping term $Q_c$ from the previous page over
+the proposed interval to contact. It gives 8.34 and 9.77, each above the
+threshold of one even with $Q_B=0$. The separate single-interval event
+controls yield harness impulses of 0.03029 and 0.02683\,N\,s, differing by
+$24.7^\circ$ in direction. An accurate impulse still requires resolving
+damping and guide passage as material vanishes and returns.
+
+\smallskip
+{\small\textbf{Trace the calculation.} \path{World::unstable_step} in
+\path{src/world/stability.rs} applies the topology check.
+\path{tests/protected_intervals.rs} compares both meshes. The default-fall
+and one-eye CSV files and their reproduction commands are in
+\path{captures/rust-default/README.md}.}

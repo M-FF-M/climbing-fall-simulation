@@ -1,0 +1,111 @@
+% !TEX root = physics.tex
+\section*{Paying rope through more than one element}
+\phantomsection\label{sec:guide-remesh}
+A carabiner can draw in more than the length initially assigned to its
+nearest mesh element. The spatial nodes describe the rope's shape, while
+its material sections carry mass and loading history. Moving a mesh
+boundary along that material gives the guide access to the next section.
+The same rule applies in either direction and when guides at both ends
+of a span draw rope simultaneously.
+
+\textbf{Where the boundaries move.}
+Measure unloaded distance $s$ (m) from the start of the span.
+Compute each guide's requested transfer from the accepted tensions and
+sliding speed on page~47. For a stretch of rope of unloaded length $R$
+between attachments, let $d_L,d_R\geq0$ be the two requested withdrawals.
+For $n$ spatial elements of nominal spacing $a$, use the spacing
+\[
+   b=\min\!\left(\frac a2,\frac{R-d_L-d_R}{2n}\right).
+\]
+For a withdrawal on the left, boundary $j$ should be at least
+$d_L+jb$ from the left attachment. On the right the corresponding
+distance is $d_R+(n-j)b$. Move a boundary only as far as needed,
+limiting its shift to that end's withdrawal during this step. This
+keeps the new element lengths positive and the mesh displacement small
+for a small time step. A node tied to another rope or sling bounds the
+available material. An ordinary name on a node is only an identifier.
+The world rejects a withdrawal that exhausts the available interval.
+The spacing fractions are numerical choices.
+
+\textbf{Geometry, mass and momentum.}
+Interpolate the old centreline at each new material coordinate.
+Moving the sampling point takes zero physical time. The position shift
+therefore contributes no velocity of its own. Cut the old material
+sections at the new boundaries in rope order. Each cut carries its
+axial coefficients, dashpot strain, softening state and both nodal mass
+shares. An old nodal share $\delta m$ carries momentum
+$\delta m\,\mathbf v_{\rm donor}$ to its new node. A moving receiver
+mixes incoming momentum with its existing mass. A prescribed receiver
+reports the absorbed relative momentum as a support impulse.
+Complete this redistribution before transferring mass through the guide.
+
+\textbf{What can change at the instant of remeshing.}
+On a straight span of homogeneous material at uniform strain, position
+interpolation preserves the stretch and the elastic pull exactly up to
+roundoff. At a bend a new element can replace two short sides of a
+corner by their chord. For original terminal length $r$, boundary
+shift $\delta$, common stretch $\lambda$ and turn $\theta$, the new
+geometric length is $\lambda\sqrt{r^2+2r\delta\cos\theta+\delta^2}$.
+A deliberately coarse check moves the boundary 0.20 m past a
+$20^\circ$ corner beside a 0.50 m element. At 6.25\% stretch this
+shortens the represented contour by 9.21 mm, dropping the instantaneous
+SLS pull from 40.00 to 29.47 N. Bending energy can change too.
+Successive small mesh changes can also smooth a curved span over time.
+The next page measures the smaller load change from a strain gradient
+in a straight, time-resolved pull.
+
+\path{World::reserve_guide_material} in \path{world/remesh.rs} sets the
+boundaries and redistributes the material. The world then advances
+passage, constraints and material relaxation from this new mesh.
+A contact inside a step sees the corresponding fraction of the guide
+transfer. All mesh and body changes remain provisional until the step
+succeeds.
+
+\clearpage
+\section*{Long-pull reversal and load check}
+Two spans run horizontally and vertically from a fixed right-angle
+guide. Each starts with 2 m of unloaded rope divided into eight 0.25 m
+elements. The line density is 64 g/m. For this check the SLS is purely
+elastic with strain stiffness 800 N. Gravity, bending and additional
+damping are zero. Both spans start stretched by 10\% and carry 80 N.
+During one 1.6 s cycle the prescribed distances from the guide are
+$1.1(2\,\mathrm{m}-B)$ and $1.1(2\,\mathrm{m}+B)$, with
+$B=0.42\,\mathrm{m}\,\sin^3(2\pi t/P)$ and $P=1.6$ s.
+The internal rope nodes move freely.
+
+\begin{center}\small
+\input{plots/long-passage.tex}\hfill\input{plots/remesh-load.tex}
+\end{center}
+{\small\textbf{Figure 48.} Left, signed passage $q$ (blue) and the length
+of the marked element on the outgoing side (dashed orange). The mark is
+the whole 0.25 m element initially before the guide. Right, absolute
+change in guide-side tension from the mesh update alone, at a 200 $\mu$s
+step. Zero also covers times when the mesh needs no adjustment.}\par
+
+The guide in original material coordinates is at $2\,\mathrm{m}-q$.
+Intersecting the mark with the outgoing span predicts a marked length
+$\min(0.25\,\mathrm{m},\max(0,q))$. At every sample this agrees with
+the material sections within $10^{-13}$ m. Combined unloaded length
+and mass stay at 4 m and 256 g. Passage reaches approximately
+$+0.42290$ m and $-0.42322$ m, so the complete mark crosses the guide
+and returns.
+
+\begin{center}\small
+\begin{tabular}{rrrr}
+Step ($\mu$s) & Mesh changes & Guide pulls (N) & Largest mesh change in pull (mN)\\ \hline
+400 & 1039 & 79.6921--80.7157 & 0.7030\\
+200 & 2075 & 79.6917--80.7148 & 0.3532\\
+100 & 4150 & 79.6917--80.7144 & 0.1768
+\end{tabular}
+\end{center}
+To isolate the mesh change, undo the current step's recorded passage
+in the terminal unloaded length and locate that mesh boundary on the
+old straight centreline. Evaluate the elastic pull there and subtract
+the original pull. Halving the time step approximately halves the
+largest such change in this fixture.
+
+Run \texttt{python -B} \path{docs/physics/plots/long_passage.py} for
+the figure and table. The \path{guide_remesh} integration tests also
+exercise a single step transferring 0.57 m, conservation of vector
+momentum with moving bodies, two guides draining one span, a bend,
+contact during a step and rollback.

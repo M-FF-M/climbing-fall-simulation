@@ -1,0 +1,116 @@
+% !TEX root = physics.tex
+\section*{What survives when two rope pieces become one?}
+\path{World::merge_rope_pieces} in \path{world/rope/merge.rs} acts between
+accepted steps. It removes the interior mesh point $M$ and joins the
+surviving points $A,B$ at their current positions. There is no elapsed time.
+Here $r_1,r_2$ are the unloaded lengths in metres, $\ell_1,\ell_2$ the
+current chord lengths, and $z_i$ the dimensionless Maxwell dashpot strain
+(signed SLS) or retarded strain (fitted law).
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\coordinate (A) at (0,0); \coordinate (M) at (2,1.05); \coordinate (B) at (5,0);
+\draw[thick,sectionblue] (A) -- node[above left] {$r_1, z_1$} (M)
+  -- node[above right] {$r_2, z_2$} (B);
+\draw[thick,dashed,tumOrange] (A) -- node[below] {$R,\,\bar z$} (B);
+\foreach \p/\where in {A/left,M/above,B/right}
+  {\fill (\p) circle(1.7pt) node[\where] {$\p$};}
+\end{tikzpicture}
+\end{center}
+
+\paragraph{One material history.}
+The total internal extension $Z$ is measured in metres. If earlier
+passage through a draw left several portions in either piece, include
+each portion in the sum.
+\[
+ R=\sum_i r_i,\qquad Z=\sum_i r_i z_i,\qquad \bar z=Z/R .
+\]
+For example, 20\,cm at $z=0.10$ and 5\,cm at $z=0.30$ carry 35\,mm of
+internal extension. The merged 25\,cm piece has $z=0.14$. The fitted law
+also stores one softening flag. It selects the branch covering the greater
+unloaded length and selects softened on a tie. This minimizes the length
+whose branch changes at that operation. The original distribution and
+softened fraction are lost, so successive majority decisions can depend
+on the order of the merges. A later split gives both children the same
+history. Its total mass and length also set a single mean line density.
+Incoming material through a guide is averaged into a merged piece
+by the same rule. A differing set of axial coefficients signals a physical
+material boundary and the solver rejects a proposed average across it.
+
+\paragraph{Where does the middle mass go?}
+Let $f=r_1/R$ and let $m$ be the mass carried at $M$. Its shares
+$(1-f)m$ and $fm$ move to $A$ and $B$, respectively. The old outer
+masses stay in place. For a moving receiver with old mass $m_j$,
+velocity $\mathbf v_j$ and incoming share $\delta m_j$,
+\[
+ \mathbf J_j=\delta m_j(\mathbf v_M-\mathbf v_j),\qquad
+ \mathbf v'_j=\mathbf v_j+\frac{\mathbf J_j}{m_j+\delta m_j}.
+\]
+A prescribed support keeps its velocity and receives $\mathbf J_j$ in
+N\,s. The two support impulses plus the final momentum (including rope
+mass on the supports) equal the initial momentum. Mixing velocities can
+reduce kinetic energy. On a straight, uniformly stretched pair, $M$ is at
+fraction $f$ of the outer chord and this mass transfer preserves its first
+moment. A bend or unequal stretches can change the centre of mass and
+angular momentum. These are geometric approximations of the coarser mesh.
+
+For example, the moving-support test sends 0.30\,kg from a node moving at
+$(1,0,0)$\,m/s to a fixture moving at $(0,2,0)$\,m/s. The fixture receives
+$(0.30,-0.60,0)$\,N\,s. Its work on the rope is
+$-\mathbf v_A\cdot\mathbf J_A=1.20$\,J. Velocity mixing costs 0.75\,J,
+so the represented kinetic energy increases by 0.45\,J.
+
+\paragraph{Work per merge.}
+\path{MaterialSection::representative} makes one pass over the incoming
+portions. Only the new chord and its immediate neighbours need force and
+bend checks. Removing an interior entry shifts the suffix of the span's
+arrays. Rope and sling attachments, named points and points carrying a
+contact impulse from the last step are protected. A rejected merge
+preserves the original handles, kinematics and loads.
+
+\clearpage
+\section*{How much tension and energy can a merge change?}
+Let $\ell=\lVert\mathbf x_B-\mathbf x_A\rVert$ and let $\theta$ be the
+turning angle of the original tangents, with $\theta=0$ for a straight
+pair. The new strain is $\epsilon'=\ell/R-1$. Geometry gives
+\[
+ \ell^2=\ell_1^2+\ell_2^2+2\ell_1\ell_2\cos\theta,\qquad
+ \epsilon'-\bar\epsilon=-\frac{\ell_1+\ell_2-\ell}{R},
+ \qquad \bar\epsilon=\frac{r_1\epsilon_1+r_2\epsilon_2}{R}.
+\]
+The signed SLS has $F=(K_e+K_m)\epsilon-K_m z$. With $\bar F$ the old
+unloaded-length-weighted mean axial force, averaging $z$ therefore gives
+$F'-\bar F=(K_e+K_m)(\epsilon'-\bar\epsilon)$. A straight pair preserves
+its mean force even when the two original forces differ. Its axial energy
+can still fall because $U$ is quadratic in the local spring strains and the
+merged state loses their variation. For the fitted law, averaging elastic
+strain also changes the mean force when the tensile power differs from one.
+
+\begin{center}
+\input{plots/merge-force.tex}\hspace{0.25cm}\input{plots/merge-energy.tex}
+\end{center}
+{\small Native merges at 91 angles for the signed SLS (solid blue) and the
+fitted-law form (dashed orange). The left panel shows the new signed axial
+force minus the old weighted mean. The right panel shows the change in
+recoverable energy, including the removed bending joint. All velocities are zero.}
+
+Each unloaded piece is 0.50\,m. The two chords are 0.55 and 0.65\,m, so
+their initial strains are 10\% and 30\% at every angle. The SLS starts
+equilibrated, with $K_e=600$\,N and $K_m=400$\,N. The power spring starts
+fresh at $z=0$, with $K=1000$\,N, $p=1.25$ and compressive stiffness
+600\,N per unit strain. Both use $B=0.0004$\,N\,m$^2$. These illustrative
+coefficients isolate the effect of replacing the two chords.
+
+At $0^\circ$ the SLS retains 120\,N and loses 3.00\,J of stored energy.
+The power law goes from a mean 139.13\,N to 133.75\,N and loses 4.16\,J.
+At $60^\circ$ the original contour is 1.20\,m and the new chord is
+1.0404\,m. The SLS now pushes at 39.57\,N, while the power law still
+pulls at 18.13\,N. At $90^\circ$ the SLS \emph{gains} 15.91\,J. This
+signed energy change comes from the mesh operation itself. Limiting
+contour loss and force change matters when selecting
+an ordinary merge.
+
+The plot driver runs the Rust example \path{merge_piece} and checks each
+angle against the chord, constitutive and bending formulas. Reproduce both
+figures by running the following command at the repository root.
+\begin{center}\texttt{python -B docs/physics/plots/rope\_merge.py}\end{center}

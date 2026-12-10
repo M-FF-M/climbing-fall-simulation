@@ -1,0 +1,61 @@
+% !TEX root = physics.tex
+\section*{Advancing a short terminal piece through the world}
+When just one piece remains between the rope end and its first eye, its two
+nodes are real attachments. A merge cannot remove either node. On an adaptive
+path the world now uses the local implicit update once the remaining positive
+unloaded length $R$ reaches 1\% of the original piece spacing. This reuses the
+short-piece threshold for forced merges. Both sides of the eye still have
+independent end tangents, as on page~81. The other pieces retain their
+ordinary stability checks. Two candidate solves that share a moving body or
+the same guide coordinate use the existing refined explicit step.
+
+\paragraph{One duration for force and transport.}
+First assemble gravity, external loads and the forces from the rest of the
+rope. A driven support follows its prescribed chord. The terminal solve then
+supplies impulse $\mathbf J$ (N\,s), outward feed speed $u_1$ (m/s) and
+unloaded travel $\Delta q=h(u_0+u_1)/2$ (m). Over the accepted duration $h$,
+the tip receives mean force $\mathbf J/h$ and the eye its opposite. The guide
+transfers the same $\Delta q$ with its mass, momentum and material history.
+A predicted stop shortens the interval for the whole world. Starting the next
+leg at zero feed permits sticking or reversal. An interval that exhausts this
+piece is rejected pending the zero-length contact solve.
+
+\begin{center}
+ \input{plots/terminal-interval-feed.tex}\hspace{0.6cm}
+ \input{plots/terminal-interval-rest.tex}
+\end{center}
+{\small A moving eye joins two perpendicular single-piece spans. A common
+preparatory transfer leaves 0.32\,mm of a 40\,mm terminal piece at 3.5\%
+extension. The inner strand starts the comparison at 12\% extension (blue) or
+0.1\% (orange). Lines join the explicit reference samples at a
+0.05\,$\mu$s step. Dots show independent world trajectories at a 1\,$\mu$s
+step. Both start by withdrawing rope. The orange case reverses and returns
+material through the eye. All curves are sampled every 4\,$\mu$s.}\par
+
+\begin{center}
+\begin{tabular}{rcccc}
+World step & Feed speed & Remaining $R$ & Tip $x$ velocity & Retarded extension\\
+($\mu$s) & (m/s) & ($\mu$m) & (mm/s) & (nm)\\ \hline
+4 & 0.1604 & 3.266 & 0.969 & 101.1\\
+2 & 0.0833 & 1.697 & 0.520 & 43.9\\
+1 & 0.0430 & 0.875 & 0.280 & 19.0
+\end{tabular}
+\end{center}
+Each column gives the maximum absolute difference from the reference across
+both cases and all sample times over 40\,$\mu$s. Retarded extension is
+$\sum_i R_i z_i$ over every material parcel in both spans. The two finest
+explicit grids (0.10 and 0.05\,$\mu$s) differ by at most 0.00170\,m/s in
+feed and 0.028\,$\mu$m in remaining length.
+
+The slung default fall reaches 0.239 and 0.0703\,$\mu$m remaining on the
+0.625 and 0.3125\,$\mu$s grids. In a separate one-eye control all 60 trace
+rows agree at $B=0$ and $B=0.0004$\,N\,m$^2$. Both spans have freely
+rotating ends and a single piece.
+
+{\small\textbf{Trace and reproduce.}
+\path{src/world/terminal_interval.rs} connects the force and guide solves.
+\path{tests/terminal_interval.rs} checks force, feed, strand mass, marked
+material, momentum and rollback. From the repository root,
+\path{python docs/physics/plots/terminal_interval.py} regenerates both plots
+and prints the table. \path{cargo run --release --example terminal_interval}
+prints the underlying trajectories.}

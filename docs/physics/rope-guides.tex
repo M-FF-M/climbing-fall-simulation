@@ -1,0 +1,66 @@
+% !TEX root = physics.tex
+\section*{How much force does a carabiner carry?}
+A rope enters a carabiner from one span and leaves along the next. The
+carabiner feels both pulls. Their directions come from the rope pieces
+immediately beside the carabiner. If a long span sags, its local direction
+can differ from the line to the next bolt. The model treats the carabiner
+as a point guide. The two spans share its position and can turn through
+any angle there. Each span retains its own mesh and its bending stiffness.
+
+\textbf{Turn along the route.}
+Let $\mathbf n_-$ and $\mathbf n_+$ be unit vectors pointing \emph{away}
+from the guide towards the nearest incoming and outgoing nodes. The
+incoming direction of travel is $\mathbf u=-\mathbf n_-$ and the outgoing
+direction is $\mathbf v=\mathbf n_+$. The turn in radians is
+\[
+  \theta=\operatorname{atan2}\bigl(\|\mathbf u\times\mathbf v\|,
+                                    \mathbf u\cdot\mathbf v\bigr).
+\]
+This gives zero for a straight-through rope and $\pi$ for a full reversal.
+A coincident slack piece has no direction, so the angle is undefined.
+With strand tensions $T_-,T_+\geq0$ (N), the tensile force on the guide is
+\[
+  \mathbf F=T_-\mathbf n_-+T_+\mathbf n_+,\qquad
+  \|\mathbf F\|^2=(T_--T_+)^2+4T_-T_+\sin^2(\theta/2).
+\]
+
+\begin{center}\small
+\begin{tikzpicture}[>=Stealth,baseline=(current bounding box.center)]
+  \draw[gray,dashed] (0,0) -- (1.05,0);
+  \draw[->,gray] (.55,0) arc[start angle=0,end angle=90,radius=.55];
+  \node at (.68,.55) {$\theta$};
+  \draw[->,thick,sectionblue] (0,0) -- (-1.35,0) node[below] {$T_-\mathbf n_-$};
+  \draw[->,thick,sectionblue] (0,0) -- (0,1.35) node[above] {$T_+\mathbf n_+$};
+  \draw[->,very thick] (0,0) -- (-1.35,1.35) node[above] {$\mathbf F$};
+  \fill (0,0) circle (1.6pt) node[below right] {guide};
+\end{tikzpicture}
+\hfill
+\raisebox{-.5\height}{\input{plots/rope-guides.tex}}
+\end{center}
+{\small\textbf{Figure 45.} The arrows show a right-angle turn under two equal pulls.
+In the graph, lines give the formula and points give instantaneous Rust forces at
+$15^\circ$ intervals. The incoming tension is 100 N throughout. The outgoing
+tension is 100 N (solid blue) or 50 N (dashed orange). Each span has four
+pieces and 1 m unloaded length. Uniform initial strain sets the tension of
+the equilibrated SLS. Gravity and additional damping are off.}\par
+
+For equal 100 N pulls the guide carries 0 N straight through, 141.42 N at
+a right angle and 200 N at a reversal. With 100 N and 50 N it already
+carries 50 N straight through, directed towards the more highly tensioned
+strand. Figure~45 samples the initial geometry at zero elapsed time.
+Pages~47--48 show how the tension difference evolves as rope passes
+through the guide during a fall.
+
+\textbf{Coupling to the world.}
+\path{World::add_rope_path} registers spans in traversal order. Each span
+already applies its endpoint force once to the shared body.
+\path{World::guide_sample} reads the accepted geometry and material state.
+The tensile channel takes the positive part of the sum of the signed
+material force and the axial damping force. The complete rope-force channel also
+accounts for local pushing, transverse damping and the endpoint force of
+the neighbouring bending joint. A sample taken before a step gives that
+step's rope force on a moving carabiner. In a separate test, two 50 N
+strands each pull downwards with 40 N and their sideways forces cancel.
+The taut sling holding the carabiner then carries 80 N. The sling load is
+reported separately. See \path{world/guide.rs} and run
+\path{plots/rope_guides.py} to reproduce the figure.

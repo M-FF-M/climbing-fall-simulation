@@ -139,6 +139,26 @@ fn invalid_input_and_a_missing_finite_replay_are_distinct() {
 }
 
 #[test]
+fn synthetic_sls_ratings_match_without_relaxing_the_catalogue_limit() {
+    // Recorded in baselines/js-sls/ratings.json. The filtered force and both
+    // elongations are passed in the same units as a manufacturer's datasheet.
+    let (peak, dynamic, gauge) = (5.412096242056, 43.73624882978946, 9.62228836021708);
+    assert_eq!(
+        fit_single_rope(peak, dynamic, gauge).unwrap_err(),
+        CatalogueFitError::InvalidInput(RatingError::DynamicElongation)
+    );
+    let target = SingleRopeRatings::from_synthetic(peak, dynamic, gauge).unwrap();
+    assert_eq!(target.dynamic_elongation(), dynamic / 100.0);
+    let fit = target.fit().unwrap();
+    assert_eq!(fit.status, CatalogueFitStatus::Matched);
+    assert!(fit.outside_ift_rating_ranges);
+    verify_returned_material(&fit, &target);
+    assert!(fit.residuals.impact_force_n.abs() < 0.001);
+    assert!(fit.residuals.dynamic_elongation.abs() < 1e-7);
+    assert!(fit.residuals.static_elongation.abs() <= 1e-6);
+}
+
+#[test]
 fn explicit_defaults_keep_their_own_version() {
     let target = SingleRopeRatings::from_catalogue(8.35, 32.0, 6.0).unwrap();
     let defaults = CalibrationDefaults {

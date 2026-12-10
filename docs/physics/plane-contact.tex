@@ -1,0 +1,69 @@
+% !TEX root = physics.tex
+\section*{What a frictionless floor or wall can support}
+A fixed plane is specified by a point $\mathbf p$ (m) and a unit normal
+$\mathbf n$ pointing into free space. A moving point at $\mathbf x$ has signed
+gap $d=(\mathbf x-\mathbf p)\cdot\mathbf n$ (m). Positive gap means clearance.
+The nearest point on the plane is $\mathbf x-d\mathbf n$. A floor has
+$\mathbf n=(0,1,0)$. For the JavaScript wall angle $\alpha$ measured from
+vertical, the outward normal is $(\cos\alpha,-\sin\alpha,0)$.
+
+\textbf{Landing, sliding and lifting off.}
+First advance the body under its smooth loads (page~28), giving a trial
+position $\mathbf x^*$ and velocity $\mathbf v^*$. A positive trial gap
+leaves this motion free. At $d^*\le0$, project the trial position onto
+the plane. Let $u=\mathbf v^*\cdot\mathbf n$ (m/s). For body mass $m$ (kg),
+including its share of rope, the impulse and resulting velocity are
+\[
+   J=m\max(0,-u),\qquad
+   \mathbf v^+=\mathbf v^*+(J/m)\mathbf n.
+\]
+The surface delivers $+J\mathbf n$ (N\,s) to the body and receives the
+opposite impulse. This inelastic contact removes only inward normal speed.
+Tangential velocity is conserved through impact. An initially overlapping
+point moving outwards retains its velocity as its position is corrected.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,font=\small]
+  \fill[gray!12] (-3,-.96) -- (-.72,-.96) -- (1.14,1.52) -- (-3,1.52) -- cycle;
+  \draw[thick] (-.72,-.96) -- (1.14,1.52) node[right] {wall};
+  \draw[very thick,sectionblue,->] (0,0) -- (-2.4,0)
+    node[midway,above] {pull, 30 N};
+  \draw[very thick,->] (0,0) -- (0,-1.6) node[below] {weight, 20 N};
+  \draw[very thick,tumOrange,->] (0,0) -- (.768,-.576)
+    node[right] {reaction, 12 N};
+  \fill (0,0) circle (1.8pt);
+\end{tikzpicture}
+\end{center}
+{\small\textbf{Figure 34.} A 2 kg point slides along an overhang with
+$\mathbf n=(0.8,-0.6,0)$ at $g=10$ m/s$^2$. The horizontal pull and weight
+sum to $(-30,-20,0)$ N, with normal component $-12$ N. The wall supplies
+$(9.6,-7.2,0)$ N. The resulting acceleration is 17 m/s$^2$ down the
+wall. After release, gravity's outward component of 6 m/s$^2$ carries the
+mass away. The velocity along $z$ remains constant throughout.}\par
+
+\textbf{Checking the time and impulse of a landing.}
+Drop 2 kg from 0.8125 m above a floor, with zero initial vertical speed and
+$g=8$ m/s$^2$. The continuous solution lands at 450.694 ms with impulse
+7.211 N\,s. For integration step $h$, velocity-first Euler predicts the
+free gap after $k$ steps as $d_0-gh^2k(k+1)/2$. The table samples every
+step and reports the first floor impulse.
+\begin{center}\small
+\begin{tabular}{rrr}
+Step (ms) & First contact (ms) & Upward impulse (N\,s)\\
+\hline
+125 & 390.625 & 8.00\\
+62.5 & 419.643 & 7.00\\
+31.25 & 435.268 & 7.00\\
+15.625 & 442.888 & 7.25
+\end{tabular}
+\end{center}
+Contact is recorded where the numerical drift intersects the floor.
+Gravity integration still affects the reported time. The first impulse
+includes the gravity update for the whole crossing step. At rest the floor
+supplies $J/h=mg$ each step. Pages~42--43 show how the wall reaction
+changes when a sling pulls on the point. Page~44 derives the crossing times.
+
+In \path{world/plane.rs}, \path{Plane::query} evaluates the geometry.
+Use \path{World::plane_contacts} to read the impulse for each moving body
+and plane, including interior rope nodes. The \path{plane_contact} tests
+reproduce the forces in Figure~34 and print the table with \path{--nocapture}.

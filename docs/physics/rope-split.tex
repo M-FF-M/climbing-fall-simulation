@@ -1,0 +1,95 @@
+% !TEX root = physics.tex
+\section*{Splitting a moving rope piece}
+\label{sec:rope-split}
+Consider an unloaded material interval $R$ with current endpoints
+$\mathbf x_A,\mathbf x_B$. Insert one freely moving node $C$ at a chosen
+fraction $0<f<1$ of this interval:
+\[
+ R_L=fR,\qquad R_R=R-R_L,\qquad
+ \mathbf x_C=\mathbf x_A+f(\mathbf x_B-\mathbf x_A).
+\]
+Both children start at the parent's geometric strain $\epsilon$. A material
+section of length $r$ that crosses the cut gives each child the same
+internal strain $z$ and the same softening flag. Thus the sum of $rz$
+(internal extension, in m) survives even when several distinct histories
+occupy the old piece. No time passes and no dashpot relaxes during the cut.
+
+\paragraph{Which forces and energies survive?}
+For child forces $T_L,T_R$ in N, virtual work under uniform strain gives
+$T_{\rm old}=fT_L+(1-f)T_R$. The stored axial energies also add because
+each material portion retains its strain, law and history. For a uniform
+piece both child forces equal $T_{\rm old}$. For a mixed piece the new
+node can accelerate under $(T_R-T_L)\mathbf t$, with $\mathbf t$ the unit
+tangent from $A$ to $B$. Bending and damping can add further forces.
+
+\begin{center}
+\input{plots/split-piece-forces.tex}\hspace{0.25cm}\input{plots/split-piece-motion.tex}
+\end{center}
+{\small Signed axial forces, positive in tension. Blue is the child next
+to the eye, dashed orange is the far child and dotted black is the original
+piece. Left, instantaneous forces versus cut position. Right, 12\,ms of
+subsequent motion after a midpoint cut, compared with an unsplit run.}
+
+In the fixture two spans of unloaded length 1\,m and line density 1\,kg/m
+meet at a fixed, frictionless eye. Their equilibrium and Maxwell stiffnesses
+are 600 and 400\,N per unit strain, with a 1\,s relaxation time. They
+initially measure 1 and 1.3\,m. A single solver
+step ($1/30$\,s) transports 0.17391\,m into the stretched span, leaving
+14.81\% of its unloaded length with the incoming history. This step
+constructs the test state. The signed forces at the midpoint cut are
+$21.80$ and $-12.59$\,N with an initial mean of $4.60$\,N. Across 199 cut
+locations the largest change in the mean is $1.8\times10^{-13}$\,N or less
+and in axial energy $7.2\times10^{-15}$\,J or less. Rope continues to
+slide through the eye in both runs. Its effective sliding mass depends on the masses
+of its adjacent pieces. Halving the follow-up step from 50 to 25\,$\mu$s
+changes the plotted loads by at most 0.035\,N at common times.
+
+\clearpage
+\section*{Mass and motion at the added node}
+In the ordinary uniform mesh each end carries half the old piece's mass
+$M$. After the cut the contributions at $A,C,B$ are $fM/2$, $M/2$ and
+$(1-f)M/2$. Consequently $A$ gives up $(1-f)M/2$ and $B$ gives up $fM/2$.
+Carrying that mass at its donor velocity gives
+\[
+ \mathbf v_C=(1-f)\mathbf v_A+f\mathbf v_B .
+\]
+Linear momentum is conserved. With an initial velocity gradient, the
+change in lumped kinetic energy is
+$-M f(1-f)\lVert\mathbf v_B-\mathbf v_A\rVert^2/4$.
+This is the effect of replacing two endpoint velocity samples with three.
+It is a mesh-dependent energy change, separate from dashpot work.
+
+\paragraph{Unequal endpoint shares.}
+A resolved mesh can place all of a piece's mass on one endpoint, and
+material passing through an eye can carry a different line density.
+Each material portion gives half its mass to each new bounding node.
+Keep as much as possible at the endpoint shared with the old piece.
+The remainder transfers with its original velocity. If masses $d_A,d_B$
+(kg) from the two ends arrive at $C$, its velocity is
+$(d_A\mathbf v_A+d_B\mathbf v_B)/(d_A+d_B)$. If an old endpoint must
+receive mass $d$ from the opposite end, its relative incoming momentum is
+$\mathbf J=d(\mathbf v_{\rm donor}-\mathbf v_{\rm end})$ in N\,s.
+A mobile receiver changes velocity by $\mathbf J/m_{\rm new}$, including
+hardware and other rope shares in $m_{\rm new}$. A prescribed receiver
+holds its velocity and the split reports $\mathbf J$ delivered to its support.
+For example, cut a 1\,kg piece at $f=1/4$ with all its mass initially at
+$B$. Then $A$ receives 0.125\,kg, $C$ receives 0.5\,kg and $B$ retains
+0.375\,kg. The new node starts with $B$'s velocity.
+
+\paragraph{Neighbouring bends and damping.}
+The inserted node on the straight chord starts with zero turning angle.
+Existing turns now act over different unloaded lengths. For a right-angle
+turn the energy is $2B/\ell$, with flexural rigidity $B$ (N\,m$^2$) and
+$\ell$ the mean unloaded length of the two adjoining pieces (m). In a
+test with three 1\,m pieces and $B=0.4$\,N\,m$^2$, splitting the middle
+piece at $1/4$ changes the two 0.8\,J bends to 1.28 and 0.9143\,J.
+Their recomputed forces enter the next kick. The instantaneous unloaded feed
+rate is divided in the cut ratio. With affine velocities this preserves
+axial strain rate and axial damping force. Transverse damping depends on
+the mobility of each new pair of endpoints.
+
+\path{World::split_rope_piece} in \path{world/rope/split.rs} returns the
+new body ID and both support impulses. \path{tests/rope_split.rs} checks
+the two rope laws, the momentum balance and the next step's forces.
+From the repository root, run \texttt{python -B docs/physics/plots/rope\_split.py}
+to regenerate both graphs from the Rust example.

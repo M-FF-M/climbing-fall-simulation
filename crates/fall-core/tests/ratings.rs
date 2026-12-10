@@ -53,6 +53,25 @@ fn changing_the_trial_split_preserves_the_static_target() {
 }
 
 #[test]
+fn synthetic_ratings_preserve_the_peak_static_and_finiteness_checks() {
+    use RatingError::*;
+    for (peak, dynamic, gauge, error) in [
+        (0.784532, 45.0, 7.0, ImpactForce),
+        (f64::MAX, 45.0, 7.0, ImpactForce),
+        (8.0, 0.0, 7.0, DynamicElongation),
+        (8.0, f64::NAN, 7.0, DynamicElongation),
+        (8.0, f64::INFINITY, 7.0, DynamicElongation),
+        (8.0, 45.0, 10.01, StaticElongation),
+        (8.0, 45.0, f64::NAN, StaticElongation),
+    ] {
+        assert_eq!(
+            SingleRopeRatings::from_synthetic(peak, dynamic, gauge).unwrap_err(),
+            error
+        );
+    }
+}
+
+#[test]
 fn catalogue_errors_identify_the_field_and_trial_errors_allow_another_split() {
     use RatingError::*;
     for (peak, dynamic, static_pct, error) in [

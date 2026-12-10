@@ -1,0 +1,66 @@
+% !TEX root = physics.tex
+\section*{When a static sling catches two moving attachments}
+A light sling of length $L$ (m) permits any endpoint separation $r\le L$.
+While $r<L$, the sling transmits zero tension and the ends follow their other loads.
+At full span, a pull can arrest separation. The model assumes a perfectly
+inelastic catch along the sling. Tangential motion survives the catch.
+
+\textbf{Impulse at full span.}
+Let $\mathbf n$ point from A towards B. The free outward speed is
+$u=(\mathbf v_B-\mathbf v_A)\cdot\mathbf n$ (m/s). Write $w_i=1/m_i$
+(kg$^{-1}$) for a moving endpoint and $w_i=0$ for a fixed support.
+The sling gives A impulse $+J\mathbf n$ and B impulse $-J\mathbf n$.
+The new radial speed is $u-(w_A+w_B)J$. For at least one moving end,
+\[
+   J=\frac{\max(0,u)}{w_A+w_B}\quad(\mathrm{N\,s}),\qquad
+   E_{\rm lost}=\frac{\max(0,u)^2}{2(w_A+w_B)}\quad(\mathrm{J}).
+\]
+For $u>0$ the two ends acquire the same radial velocity. For $u\le0$
+the impulse vanishes. The impulses cancel in the total linear momentum
+of two moving bodies. With one fixed end, the bolt receives the opposite
+impulse to the moving mass.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,font=\small]
+  \draw[thick] (0,0) -- (7,0) node[midway,below] {$L=1$ m};
+  \fill (0,0) circle (2pt) node[below left] {A, 2 kg};
+  \fill (7,0) circle (2pt) node[below right] {B, 3 kg};
+  \draw[very thick,sectionblue,->] (0,.12) -- (2.1,.12)
+       node[midway,above] {$+3$ N\,s};
+  \draw[very thick,tumOrange,->] (7,.12) -- (4.9,.12)
+       node[midway,above] {$-3$ N\,s};
+\end{tikzpicture}
+\end{center}
+{\small\textbf{Figure 33.} Axial impulses on the two masses at engagement.
+Initially they are 0.75 m apart with axial velocities $-1$ and $+1.5$ m/s.
+Without gravity the 0.25 m of slack runs out after 0.100 s. Both masses then
+move at $+0.5$ m/s along the sling. The catch dissipates 3.75 J.}\par
+
+\textbf{What one numerical step records.}
+The world first advances the endpoints under smooth forces (page~28).
+When the span reaches $L$, it applies the impulse along the axis at that
+instant. Any excess distance is removed in the shares $w_A/(w_A+w_B)$ and
+$w_B/(w_A+w_B)$, preserving the centre of mass. Rope histories then see
+the corrected positions. The table gives the time and impulse of the catch
+in Figure~33. The mean is over the step containing the catch.
+\begin{center}\small
+\begin{tabular}{rrrr}
+Step $h$ (ms) & Reported catch (ms) & $J$ (N\,s) & Mean $J/h$ (N)\\
+\hline
+62.5 & 100 & 3 & 48\\
+31.25 & 100 & 3 & 96\\
+15.625 & 100 & 3 & 192\\
+7.8125 & 100 & 3 & 384
+\end{tabular}
+\end{center}
+The event time is measured within the crossing step. For an oblique catch
+the sling axis can rotate further during the remaining drift. Pages~42--44
+describe the coupled solve and event search. Page~45 shows how the slack
+centreline moves between the attachments. For a comparison with a JavaScript sling,
+set $L$ to its rest length plus its allowed extra extension (5 mm by default).
+
+A freely hanging 2 kg mass gives a steady mean tension of 19.62 N at
+$g=9.81$ m/s$^2$. At impact, $J/h$ depends on $h$ and the ideal model
+supplies no finite peak force. \path{Constraint::velocity} in
+\path{world/constraints.rs} computes the impulse and \path{SlingLoad} exposes it.
+Run the \path{static_sling} integration tests with \path{--nocapture} to print the table values.

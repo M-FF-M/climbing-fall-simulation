@@ -1,0 +1,61 @@
+% !TEX root = physics.tex
+\section*{Does the first eye impact change the harness motion?}
+The first tied-end contact in the slung default fall occurs between the
+1.92 and 1.93\,s playback frames. On page~85 the oblique impact impulse
+varies with the step size. The harness can separate and hit the eye again
+within that same video frame. To examine what a user would see, we start
+every branch from the same world at $t_0=1.922800$\,s and measure over the
+same elapsed time $T$. This comparison includes all contacts in the window.
+
+Let $\mathbf J_{b,i}$ be the solver's total constraint impulse on the
+belayer during accepted outer step $i$, and $\mathbf J_{p,b,i}$ the impulse
+of plane $p$ on that harness (both in N\,s). The belayer has no attached
+sling. The impulse exerted directly by the eye is therefore
+\[
+   \mathbf J_{\rm eye}(T)
+       = \sum_{i\,\in\,[t_0,t_0+T]}
+           \biggl(\mathbf J_{b,i}-\sum_p\mathbf J_{p,b,i}\biggr).
+\]
+Each step enters this sum once, including events resolved inside it. The
+reported harness velocities also reflect gravity, smooth rope loads and
+momentum carried by rope material. We compare these velocities and the
+positions of both harnesses directly from the accepted states. A local
+refinement keeps the incident geometry, material state and velocity fixed.
+A run from release with half the nominal step also changes the approach.
+
+\begin{center}
+ \input{plots/contact-window-impulse.tex}\hspace{0.65cm}
+ \input{plots/contact-window-velocity.tex}
+\end{center}
+{\small At $T=20\,\mu$s, about $7.6\,\mu$s after first arrival. The step is
+$0.625/2^k\,\mu$s. Left: magnitude of the accumulated eye impulse. Right:
+norm of the difference in belayer velocity from the finest branch
+($k=10$). Its zero follows from the choice of reference.}\par
+
+\begin{center}
+\begin{tabular}{r r r r r}
+Step & Seats & $|\mathbf J_{\rm eye}|$ & $|\Delta\mathbf v_b|$ &
+$|\Delta\mathbf x_b|$\\
+($\mu$s) & to 1.93\,s & (mN\,s) & (mm/s) & ($\mu$m)\\ \hline
+0.625    &18 &30.81 &0.00248 &0.0752\\
+0.3125   &17 &25.38 &0.00146 &0.0321\\
+0.15625  &51 &27.49 &0.00172 &0.0166\\
+0.078125 &68 & 7.86 &0       &0
+\end{tabular}
+\end{center}
+Here $T=7.20$\,ms reaches the next 100\,FPS frame. The velocity and position
+columns use the finest of these four runs as their common reference. Across
+the same two extreme grids the climber's position changes by 0.00795\,$\mu$m.
+The point eye repeatedly seats and releases the belayer end as the terminal
+piece opens by micrometres or less. The seat count and accumulated contact
+impulse vary substantially, while the combined action of rope and hardware
+gives nearly the same harness motion over this window. A contact-force peak
+inferred by dividing a single seating impulse by its step duration would
+depend on the chosen time step.
+
+{\small\textbf{Trace and reproduce.}
+\path{examples/fixtures/contact_window.rs} sums the impulses after each
+accepted step. Run \texttt{python} \path{docs/physics/plots/contact_window.py}
+to reproduce the plots and table. The capture README gives the simulation
+command and both harnesses' velocity and position columns have SI units in
+\path{captures/rust-default/slung-contact-window.csv}.}

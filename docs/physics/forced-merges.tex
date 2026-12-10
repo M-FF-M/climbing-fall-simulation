@@ -1,0 +1,101 @@
+% !TEX root = physics.tex
+\section*{When does a short piece require a forced merge?}
+A moving node with little mass can acquire a large velocity from a single
+force kick. Removing it changes the spatial approximation, especially at a
+bend or a softening front. A forced merge accepts that cost when the local
+motion is too fast for the chosen step. Ordinary merges can still decline a
+pair on grounds of shape or material history.
+
+For a relative displacement $x$ with effective mass $m$, local stiffness
+$k$ (N/m), damping $c$ (N\,s/m) and step $h$ (s), the velocity-first rule is
+\[
+ v'=(1-hc/m)v-hkx/m,\qquad x'=x+hv'.
+\]
+The resulting two-by-two matrix has determinant $1-hc/m$ and trace
+$2-hc/m-h^2k/m$. Its alternating mode crosses $-1$ when
+$Q=h^2k/m+2hc/m=4$. For a depleted piece we use the earlier trigger
+$Q\ge1$. This margin allows for neighbouring nodes and the approximate
+linearization. It is a numerical choice whose effect can be tested by
+changing $h$.
+
+Let $a$ be the initial unloaded spacing, $r$ the current unloaded length
+and $R$ the predicted length after the largest outward excursion of material
+in the next step. At a guide this forecast includes both legs of a reversal
+and precedes redistribution of material from neighbours. For an interior
+piece $R=r$. Check pieces with $R<0.5a$. Force a merge at $R\le0.01a$
+or when $Q\ge1$. The JavaScript baseline uses the same $0.01a$ length scale
+for short guide-side parts and processes them before subdivision. The Rust
+test also responds to the step size, damping and moving mass.
+
+\begin{itemize}
+\item At chord length $\ell$, probe the axial force on each material section
+  at $\epsilon=\ell/R-1$ and at $\epsilon\pm10^{-6}\max(1,|\epsilon|)$,
+  holding memory fixed. Use the largest one-sided slope $K$ in N per unit
+  strain. Estimate $k=(K+8B/\ell^2)/R$ with flexural rigidity $B$ in
+  N\,m$^2$. The bending term estimates small transverse motions of the
+  adjoining hinges. A sharp fold can be stiffer.
+\item Use the larger active axial or transverse damping coefficient divided
+  by $R$ for $c$. The transverse damper acts only between two moving ends.
+  Sum the inverse moving endpoint masses, counting a fixed support as zero.
+  At a guide add $2/m_{\rm slide}$, where $m_{\rm slide}$ is half the sum
+  of the two guide-side piece masses. The factor two bounds the local to
+  mean stretch ratio in the guide equation. Multiply the inverse mass by
+  $\max(1,r/R)$ to allow for outflow.
+\end{itemize}
+
+The solver checks before the kick and defers a chord-driven split of a
+dangerously short source. It compares at most two neighbouring pairs at
+the same geometry. For each, the existing merge calculation previews the
+actual new chord, the single length-weighted internal strain and the
+majority softening branch. It preserves physical splices, span endpoints,
+attached or named nodes and active contacts. The current force callback
+can also hold a node by applying a load there. An impending end event
+retains priority on its route. The section on protected spans describes
+how the solver shortens its time interval when a merge is unavailable.
+
+\clearpage
+\section*{What does removing a softening front cost?}
+Start with a straight unloaded metre of rope of mass 1\,kg and split off
+$R$ metres at one end. Move that support sideways so that the short piece
+stretches by 25\% and its tangent makes $36.87^\circ$ with the long
+piece. The power spring has $K=1000$\,N and $p=1.25$. The recovering spring
+softens from 3000 to 1500\,N per unit strain above an 80\,N impact. Only
+the short piece softens. Register the opposite end at a frictionless
+eye, with another unloaded metre on its far side. Bending rigidity,
+segment damping and gravity are zero in this comparison.
+
+\begin{center}
+\input{plots/forced-merge-threshold.tex}\hspace{0.25cm}\input{plots/forced-merge-energy.tex}
+\end{center}
+{\small The threshold plot sweeps 120 short lengths, spaced 1\,mm apart, at
+17 step sizes. The energy plot measures the change in recoverable energy
+at each forced edit at $h=8$\,ms. Each run starts from its own prepared
+state and takes one step.}
+
+At steps of 0.1, 2.5 and 5\,ms the largest short piece removed measures
+10, 11 and 44\,mm respectively. The 10\,mm plateau is the length floor.
+Above it the loaded tangent is approximately 884\,N per unit strain and
+the centre node carries 0.5\,kg. With $c=B=0$, the step-dependent length
+threshold is approximately $884h^2/0.5$ metres. Halving the step therefore
+reduces this part of the threshold by a factor of four.
+
+For $R=5$\,mm, removing the node changes the short side's axial force by
+176.17\,N and decreases stored energy by 0.09760\,J. At $R=44$\,mm the
+corresponding values are 176.09\,N and 0.85889\,J. The original short
+side's tension was real within the fine mesh. Collapsing its bend and
+averaging its strain into a much longer fresh piece accounts for the jump.
+The numerical energy decrease is distinct from dashpot heating.
+
+For candidate selection, let $J_F$ be the largest absolute change from
+either original signed axial force, including axial damping. Rank the pairs
+by $J_F+(|\Delta U|+E_{\rm mix}+|\Delta V|)/a$ in newtons. Here $U$
+includes axial energy and all affected bending joints, $V$ is gravitational
+energy and $E_{\rm mix}$ is the kinetic energy lost when transferred masses
+mix velocities. The support work $W$ and kinetic change
+$\Delta K=W-E_{\rm mix}$ follow the momentum transfer on page~65.
+The host can read all three signed energy changes, $W$ and $J_F$ from
+\path{World::forced_merges} after each accepted step.
+
+The selector in \path{world/stability.rs} previews both pairs through
+\path{world/rope/merge.rs}. Reproduce the plots from the repository root with
+\texttt{python -B} \path{docs/physics/plots/forced_merges.py}.

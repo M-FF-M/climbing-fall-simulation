@@ -1,0 +1,31 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.03, -0.03) rectangle (10.53, 3.83);
+    \draw[black,line width=1.5pt] (0, 0.075) -- (2.625, 1.483);
+    \draw[sectionblue,line width=1.3pt] (2.625, 1.483) -- (2.888, 1.514) -- (3.281, 1.582) -- (3.806, 1.688) -- (4.462, 1.84) -- (5.119, 2.006) -- (5.906, 2.22) -- (6.825, 2.486) -- (7.744, 2.768) -- (8.794, 3.106) -- (9.844, 3.458) -- (10.5, 3.685);
+    \draw[tumOrange,line width=1.3pt,dashed] (2.625, 1.483) -- (5.25, 1.483) -- (5.513, 1.514) -- (5.906, 1.582) -- (6.431, 1.688) -- (7.088, 1.84) -- (7.744, 2.006) -- (8.531, 2.22) -- (9.45, 2.486) -- (10.369, 2.768) -- (10.5, 2.809);
+  \end{scope}
+  \draw[->] (-0.20, 0.00) -- (10.90, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 4.20);
+  \draw (0.00, 0.10) -- (0.00, -0.10) node[below=0.05cm] {$-2$};
+  \draw (1.31, 0.10) -- (1.31, -0.10) node[below] {$-1$};
+  \draw (2.62, 0.10) -- (2.62, -0.10) node[below] {$0$};
+  \draw (3.94, 0.10) -- (3.94, -0.10) node[below] {$1$};
+  \draw (5.25, 0.10) -- (5.25, -0.10) node[below] {$2$};
+  \draw (6.56, 0.10) -- (6.56, -0.10) node[below] {$3$};
+  \draw (7.88, 0.10) -- (7.88, -0.10) node[below] {$4$};
+  \draw (9.19, 0.10) -- (9.19, -0.10) node[below] {$5$};
+  \draw (10.50, 0.10) -- (10.50, -0.10) node[below] {$6$};
+  \draw (0.10, 0.09) -- (-0.10, 0.09) node[left] {$-150$};
+  \draw (0.10, 0.79) -- (-0.10, 0.79) node[left] {$-75$};
+  \draw (0.10, 1.48) -- (-0.10, 1.48) node[left] {$0$};
+  \draw (0.10, 2.18) -- (-0.10, 2.18) node[left] {$75$};
+  \draw (0.10, 2.87) -- (-0.10, 2.87) node[left] {$150$};
+  \draw (0.10, 3.57) -- (-0.10, 3.57) node[left] {$225$};
+  \node[right] at (10.90, 0.00) {Piece strain (\%)};
+  \node[above] at (0.00, 4.20) {Axial force (N)};
+  \node[draw=black,fill=white,inner sep=0.2cm,below right] at (-0.06, 3.86) {\begin{minipage}{3.50cm}\tikz[baseline={([yshift=-0.5ex]current bounding box.center)}]{\draw[black,line width=1.5pt] (0,0) -- (1,0); \node[anchor=center,circle,inner sep=0.5pt] at (-0.03,0) {}; \node[anchor=center,circle,inner sep=0.5pt] at (1.03,0) {};}~Compression\\
+    \tikz[baseline={([yshift=-0.5ex]current bounding box.center)}]{\draw[sectionblue,line width=1.3pt] (0,0) -- (1,0); \node[anchor=center,circle,inner sep=0.5pt] at (-0.03,0) {}; \node[anchor=center,circle,inner sep=0.5pt] at (1.03,0) {};}~$z=0\%$\\
+    \tikz[baseline={([yshift=-0.5ex]current bounding box.center)}]{\draw[tumOrange,line width=1.3pt,dashed] (0,0) -- (1,0); \node[anchor=center,circle,inner sep=0.5pt] at (-0.03,0) {}; \node[anchor=center,circle,inner sep=0.5pt] at (1.03,0) {};}~$z=2\%$
+  \end{minipage}};
+\end{tikzpicture}

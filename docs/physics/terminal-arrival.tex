@@ -1,0 +1,57 @@
+% !TEX root = physics.tex
+\section*{When the last parcel reaches a point eye}
+Let $R>0$ (m) be the remaining unloaded length on the terminal span. The
+material reaches the eye when the outward guide travel equals $R$. Geometric
+coincidence alone cannot tell us whether slack rope remains. For a leg of
+duration $h$ with initial feed speed $u_0$ and implicit end speed $u_1(h)$
+(m/s), the event equation is
+\[
+     \tfrac12 h\,\bigl(u_0+u_1(h)\bigr)=R.
+\]
+The solver bisects time, recomputing the kick at each probe. A frictional
+stop ends the current leg, so withdrawal and return cannot cancel inside the
+event calculation. The accepted kick supplies the force impulse and friction
+loss up to arrival. During that interval the last parcel evolves at its last
+finite strain. At arrival its exact length, mass, momentum and material
+memory move to the adjoining piece. Material that subsequently returns
+through the eye carries the history it has acquired there.
+
+\paragraph{Contact at a moving draw.}
+A bare tip can pass through. A knot or tied end seats against the eye.
+The outward unit normal $\mathbf n$ is the direction from eye to tip at the
+start of the final positive-length interval. At contact the allowed opening
+speed is $v_n=(\mathbf v_\mathrm{tip}-\mathbf v_\mathrm{eye})\cdot\mathbf n
+\geq 0$. The normal impulse $J\geq0$ satisfies $Jv_n=0$. A sling or wall can
+support the eye at that same instant. The solver projects the contact rows
+together using the post-transfer masses. For a seat sharing a moving body
+with another constraint it solves the two normal equations together within
+each sweep. It checks all gaps and normal speeds after each sweep. This
+matters when a light draw is caught between a heavy harness and a taut sling.
+
+\begin{center}
+ \input{plots/terminal-arrival-time.tex}\hspace{0.6cm}
+ \input{plots/terminal-arrival-impulse.tex}
+\end{center}
+{\small Slung default fall, from the same world state at 1.922800\,s.
+The local step is $0.625/2^k\,\mu$s. Left: time from that state until the
+belayer reaches the first eye. Right: components of the eye's impulse on
+the belayer, in world $x$ (blue), $y$ (orange) and $z$ (black).
+The force from any plane touching the harness is accounted for separately.}\par
+
+In the collinear one-eye control the two finest steps, 0.15625 and
+0.078125\,$\mu$s, give arrival times of 11.97101 and 11.97085\,$\mu$s.
+The impulse magnitudes are 0.033722 and 0.033720\,N\,s.
+In the full fall the two finest steps give arrival times just 0.52\,ns apart.
+All eleven grids reopen and advance at least 4\,$\mu$s beyond arrival.
+The last two impact magnitudes are 0.01015 and 0.01394\,N\,s and their
+directions differ by about $30^\circ$. The final exterior tangent turns as
+the last chord vanishes. A converged vector impulse has yet to be established.
+Phase~E will address bending stiffness at threaded carabiners.
+
+{\small\textbf{Trace and reproduce.}
+\path{src/world/terminal_interval.rs} brackets arrival;
+\path{src/world/rope_end.rs} transfers the parcel.
+\path{src/world/constraints.rs} implements the paired contact projection.
+Run \texttt{python} \path{docs/physics/plots/terminal_arrival.py} to check the traces
+and reproduce both figures. The simulation commands are in
+\path{captures/rust-default/README.md}.}

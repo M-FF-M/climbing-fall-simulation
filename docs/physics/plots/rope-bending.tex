@@ -1,0 +1,24 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (9.42, 3.32);
+    \draw[black,line width=1.3pt,dotted] (0, 0) -- (9.4, 0.792);
+    \draw[sectionblue,line width=1.3pt] (0, 0) -- (9.4, 1.584);
+    \draw[tumOrange,line width=1.3pt,dashed] (0, 0) -- (9.4, 3.168);
+  \end{scope}
+  \draw[->] (-0.20, 0.00) -- (9.80, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 3.70);
+  \draw (2.35, 0.10) -- (2.35, -0.10) node[below] {$0.5$};
+  \draw (4.70, 0.10) -- (4.70, -0.10) node[below] {$1$};
+  \draw (7.05, 0.10) -- (7.05, -0.10) node[below] {$1.5$};
+  \draw (9.40, 0.10) -- (9.40, -0.10) node[below] {$2$};
+  \draw (0.10, 0.82) -- (-0.10, 0.82) node[left] {$20$};
+  \draw (0.10, 1.65) -- (-0.10, 1.65) node[left] {$40$};
+  \draw (0.10, 2.47) -- (-0.10, 2.47) node[left] {$60$};
+  \draw (0.10, 3.30) -- (-0.10, 3.30) node[left] {$80$};
+  \node[right] at (9.80, 0.00) {$\delta$ (mm)};
+  \node[above] at (0.00, 3.70) {$F$ (mN)};
+  \node[draw=black,fill=white,inner sep=0.2cm,below right] at (0.20, 3.35) {\begin{minipage}{3.50cm}\tikz[baseline={([yshift=-0.5ex]current bounding box.center)}]{\draw[black,line width=1.3pt,dotted] (0,0) -- (1,0); \node[anchor=center,circle,inner sep=0.5pt] at (-0.03,0) {}; \node[anchor=center,circle,inner sep=0.5pt] at (1.03,0) {};}~$B/2$\\
+    \tikz[baseline={([yshift=-0.5ex]current bounding box.center)}]{\draw[sectionblue,line width=1.3pt] (0,0) -- (1,0); \node[anchor=center,circle,inner sep=0.5pt] at (-0.03,0) {}; \node[anchor=center,circle,inner sep=0.5pt] at (1.03,0) {};}~$B$ (reference)\\
+    \tikz[baseline={([yshift=-0.5ex]current bounding box.center)}]{\draw[tumOrange,line width=1.3pt,dashed] (0,0) -- (1,0); \node[anchor=center,circle,inner sep=0.5pt] at (-0.03,0) {}; \node[anchor=center,circle,inner sep=0.5pt] at (1.03,0) {};}~$2B$
+  \end{minipage}};
+\end{tikzpicture}

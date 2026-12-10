@@ -1,0 +1,30 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (6.12, 3.22);
+    \draw[gray,line width=0.7pt,dotted] (3.904, 0) -- (3.904, 3.2);
+    \draw[sectionblue,line width=1.2pt] (0, 2.963) -- (3.904, 0) -- (5.856, 0);
+  \end{scope}
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (0.000, 2.963) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (0.976, 2.222) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (1.952, 1.481) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (2.928, 0.741) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (3.904, -0.000) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (4.880, -0.000) {};
+  \node[circle,fill=sectionblue,minimum width=2.8pt,inner sep=0pt] at (5.856, -0.000) {};
+  \draw[->] (-0.20, 0.00) -- (6.50, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 3.60);
+  \draw (0.00, 0.10) -- (0.00, -0.10) node[below=0.05cm] {$0$};
+  \draw (0.98, 0.10) -- (0.98, -0.10) node[below] {$8$};
+  \draw (1.95, 0.10) -- (1.95, -0.10) node[below] {$16$};
+  \draw (2.93, 0.10) -- (2.93, -0.10) node[below] {$24$};
+  \draw (3.90, 0.10) -- (3.90, -0.10) node[below] {$32$};
+  \draw (4.88, 0.10) -- (4.88, -0.10) node[below] {$40$};
+  \draw (5.86, 0.10) -- (5.86, -0.10) node[below] {$48$};
+  \draw (0.10, 0.00) -- (-0.10, 0.00) node[left=0.05cm] {$0$};
+  \draw (0.10, 0.74) -- (-0.10, 0.74) node[left] {$8$};
+  \draw (0.10, 1.48) -- (-0.10, 1.48) node[left] {$16$};
+  \draw (0.10, 2.22) -- (-0.10, 2.22) node[left] {$24$};
+  \draw (0.10, 2.96) -- (-0.10, 2.96) node[left] {$32$};
+  \node[right] at (6.50, 0.00) {Exterior pull (N)};
+  \node[above] at (0.00, 3.60) {Stop reaction (N)};
+\end{tikzpicture}

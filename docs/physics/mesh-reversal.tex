@@ -1,0 +1,132 @@
+% !TEX root = physics.tex
+\section*{Does a piece of rope carry its history back through the eye?}
+Mark the last 25\,cm of unloaded rope on the incoming side of a fixed,
+frictionless carabiner. The two strands initially meet at a right angle.
+Each contains eight equal 0.25\,m material intervals at 0.064\,kg/m.
+The outer supports follow the same 1.6\,s pull and reversal as the long
+passage experiment on page~\pageref{sec:guide-remesh}. Gravity is off.
+
+The signed SLS is initially equilibrated in each piece. Moving the joint
+next to the eye 10\,mm from its uniform starting position gives the mark
+14\% strain, its immediate neighbour 6\%, and all other pieces 10\%.
+The equilibrium spring has stiffness 800\,N per unit strain and the Maxwell
+spring 200\,N. Choosing $\tau=10^{12}$\,s makes relaxation negligible over
+this experiment. This deliberately long time isolates numerical changes in
+memory. It gives the mark a known 35\,mm of internal extension. Resetting
+its dashpot strain to zero would change its axial force by 28\,N at fixed strain.
+
+\textbf{Two independent checks.}
+If $q$ is the signed unloaded length paid through the eye since release,
+the length of the marked interval on the outgoing side is
+$r_{\rm out}=\min(0.25,\max(0,q))$ in metres. Its internal extension
+there should be $0.14r_{\rm out}$. The driver instead measures
+$\sum_j r_j z_j$ over every section carrying the mark on that side.
+Independently, the test rebuilds each piece's signed force from its current
+strain $\epsilon$, its unloaded length $R$ and the original strains
+associated with its material labels,
+\[
+   F=(1000\,\mathrm{N})\epsilon
+       -(200\,\mathrm{N})\frac{\sum_j r_j z_{j,0}}{R}.
+\]
+It checks the two loads at the eye and their vector sum using the actual
+strand directions. The original 4\,m of material and 256\,g of rope are
+accounted for after every step.
+
+\begin{center}
+\input{plots/mesh-reversal-history.tex}\hspace{0.25cm}\input{plots/mesh-reversal-lengths.tex}
+\end{center}
+{\small Left, the marked internal extension on the outgoing (blue) and
+incoming (dashed orange) sides. Right, the longest and shortest unloaded
+spatial pieces in the same run. All states are observed at 100\,$\mu$s intervals.}
+
+At steps of 200, 100 and 50\,$\mu$s the first sample with the mark wholly
+across is at 0.2554\,s. The first sample with the mark wholly back is at
+0.7528, 0.7531 and 0.7532\,s respectively. At 100\,$\mu$s the total marked
+internal extension stays within $3\times10^{-16}$\,m of 35\,mm. Yet one
+spatial piece grows to 0.9460\,m while another shrinks to 0.0985\,m.
+The instantaneous guide load ranges from 91.45 to 137.64\,N.
+\path{examples/mesh_reversal.rs} emits the full history and
+\path{plots/mesh_reversal.py} reproduces both curves and all three refinements.
+
+\clearpage
+\section*{Where the default fall loses spatial resolution}
+In the D15 replay the rope starts as 70 pieces of roughly 9\,cm. When
+material passes the top draw, the receiving strand can gain metres in
+its guide-side piece. Near the belayer, many nodes share a short length
+of material. The Rust world can still track the harnesses closely at two
+different time steps while the forces on these small masses are sensitive
+to the step. The replay's 3D coordinates measure geometric chord lengths.
+The native diagnostics separately record unloaded lengths and inertial masses.
+
+\begin{center}\input{plots/default-mesh.tex}\end{center}
+{\small Longest chord at each of the 401 common frames in the native
+signed SLS replay (blue, 0.625\,$\mu$s step) and the original JavaScript
+SLS fall (dashed orange, 10\,$\mu$s step). Both begin with the same resolved
+hardware positions, rope length, slack and material coefficients. A JS draw
+inside a piece contributes a vertex to its saved centreline.}
+
+\begin{center}\small
+\begin{tabular}{lrr}
+At 1.92\,s in the native fall & 0.625\,$\mu$s & 0.3125\,$\mu$s\\ \hline
+Shortest unloaded piece below first draw (mm) & 1.276 & 1.253\\
+Lightest interior node there (g) & 0.0791 & 0.0777\\
+Longest unloaded piece above top draw (m) & 2.684 & 2.696\\
+Longest chord above top draw (m) & 3.159 & 3.168
+\end{tabular}
+\end{center}
+The largest JS chord at the same instant is 0.1043\,m. Its topology pass
+merges short guide-side parts below $0.01a$ and splits eligible long parts
+above $1.1a$, where $a$ is nominal unloaded spacing. Its SLS transfers the
+same fraction of viscous extension as of unloaded length. These are useful
+reference choices for the proposed forced merge of a dangerously short piece.
+
+\clearpage
+\section*{A time-step check for the lower draw}
+At the 401 common instants the maximum absolute height differences are
+1.78\,cm for the belayer and 2.79\,cm for the climber. At 1.62\,s the
+instantaneous rope loads on the first guide differ by 7.54\,kN. At the top
+guide the largest difference over all frames is 0.155\,kN. These are
+magnitudes of smooth rope forces in the Rust world. To examine a short
+transient, the diagnostic also measures the mean and the maximum over
+physics steps within each 10\,ms recording interval.
+
+\begin{center}\input{plots/default-mesh-load.tex}\end{center}
+{\small Each horizontal segment shows the largest rope load on the first
+guide during a 10\,ms interval, on a logarithmic scale. Blue uses a
+0.625\,$\mu$s physics step, dashed orange uses 0.3125\,$\mu$s.}
+
+Between 1.40 and 1.70\,s the coarse run peaks at 43.83\,kN at 1.63859\,s;
+the refined run peaks at 0.421\,kN at 1.59951\,s. The largest 10\,ms
+means are 1.169 and 0.387\,kN respectively. Refinement removes the large
+spike. Neither run establishes a converged peak load at this draw.
+
+\paragraph{A starting estimate for a forced merge.}
+Consider two equal moving rope nodes of mass $\rho R$ each, connected by
+a piece of unloaded length $R$. Freeze material feed and the SLS dashpot
+history over one short step. The relative axial coordinate $u$ then has
+reduced mass $m_*=\rho R/2$, instantaneous stiffness $k=1/(C R)$ and
+explicit viscous coefficient $c=D/R$. Here $C$ is rope compliance in
+$\mathrm{N}^{-1}$, $D$ is the extra axial damper coefficient in N\,s, and
+$\rho$ is line density in kg/m. The velocity-first Euler update is
+\[
+   v'=v-h(ku+cv)/m_*,\qquad u'=u+h v'.
+\]
+For $k,c>0$ its two amplification factors lie inside the unit circle when
+$h^2k/m_*+2hc/m_*<4$. Substitution gives the local estimate
+\[
+    R>\sqrt{\frac{h^2}{2C\rho}+\frac{hD}{\rho}}.
+\]
+For the default $C=0.000079\,\mathrm{N}^{-1}$, $\rho=0.062\,\mathrm{kg/m}$
+and $D=0.1\,\mathrm{N\,s}$, the estimated minimum is 5.13\,mm at
+$h=10\,\mu$s and 1.02\,mm at $h=0.625\,\mu$s. The 1.28\,mm lower-strand
+pieces in the recorded fall lie between those values. An actual trigger
+needs the adjacent nodal masses, the active material tangent, other links,
+bending, transverse damping, guide feed and a stability margin. A forced
+merge can discard a geometric mode. The planned merge also averages the
+internal strain by unloaded length and keeps a single softening flag.
+Re-run this load comparison after introducing it.
+
+\path{examples/default_replay.rs} uses the archived resolved setup for both
+step sizes. The pre-adaptation traces and reproduction commands are in
+\path{captures/rust-default/README.md}. Run \path{plots/default_mesh.py}
+to regenerate the figure and the comparison.

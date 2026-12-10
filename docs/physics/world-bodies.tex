@@ -1,0 +1,51 @@
+% !TEX root = physics.tex
+\section*{Two connections at one moving harness}
+A climber can tie into a rope and clip a sling to the same harness.
+Represent the climber by one 80\,kg point mass $C$. Its centre has one
+position $\mathbf x_C$ (m) and one velocity $\mathbf v_C$ (m/s) in the
+world axes on page~27. Both connections read that centre. At each instant,
+\[
+   \mathbf x_{\rm rope,end}=\mathbf x_{\rm sling,end}=\mathbf x_C,
+   \qquad
+   \mathbf v_{\rm rope,end}=\mathbf v_{\rm sling,end}=\mathbf v_C .
+\]
+For a point mass these equalities follow directly from the geometry.
+The mass and its state occur once in the world, however many connections
+meet at the harness.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,font=\small]
+  \coordinate (B) at (0,0);
+  \coordinate (C) at (4.8,1.4);
+  \coordinate (A) at (2.6,2.4);
+  \draw[very thick,sectionblue] (B) -- (C) node[midway,sloped,below] {rope};
+  \draw[very thick,dashed,tumOrange] (A) -- (C) node[midway,sloped,above] {sling};
+  \filldraw[fill=white,thick] (B) circle (2.5pt) node[below] {belayer};
+  \node[draw,fill=white,thick,inner sep=2pt,label=above:{fixed bolt}] at (A) {};
+  \filldraw[fill=white,thick] (C) circle (2.5pt)
+     node[right,xshift=2pt] {\texttt{climber.harness}};
+\end{tikzpicture}
+\end{center}
+{\small\textbf{Figure 26.} The lines show which points the rope and sling
+connect. The harness at their common endpoint carries the climber's motion.
+The fixed bolt has a prescribed position and zero velocity.}\par
+
+The test gives the climber $\mathbf x_C=(0.5,6.0,-0.2)$\,m and
+$\mathbf v_C=(0,-2.0,0.3)$\,m/s. Both ends at the harness read those
+values. The 70\,kg belayer starts at rest and has a finite inertial mass.
+The fixed bolt also has zero velocity, but its position is held fixed by
+the support. This distinction matters when forces are applied.
+
+\textbf{What keeps an endpoint attached to the right body?}
+A scenario gives a point a name such as \texttt{climber.harness}. At setup
+a connection resolves that name and keeps an attachment handle. Its body ID
+contains a storage slot and a generation, both local to this world. Removing
+a body clears its names. Reusing the slot gives its next occupant a
+different generation. Even if the replacement has the same name and
+coordinates, the old connection can detect that its endpoint is gone.
+
+\textbf{Trace the example.} In \path{crates/fall-core/src/world.rs},
+\path{BodyId::centre} identifies the point and \path{World::attachment_state}
+reads its current position and velocity. \path{World::remove_body} invalidates
+the old ID. \path{crates/fall-core/tests/world.rs} checks the shared harness,
+slot reuse and name lookup after removal.

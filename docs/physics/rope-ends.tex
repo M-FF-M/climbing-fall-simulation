@@ -1,0 +1,61 @@
+% !TEX root = physics.tex
+\section*{When does the rope tip reach a draw?}
+\phantomsection\label{sec:rope-ends}
+A slack tail can fold back until the tip and carabiner occupy the same
+point in space, while a length of rope still hangs through the draw. To
+find the arrival of the tip, follow the \emph{material} at the outermost
+guide. At the start of a step let $R_0=\sum_j r_j$ (m) be the total
+unloaded length of the elements between that guide and the tip. If $d(t)$
+is signed guide passage since the start of the step, the remaining tail is
+\[
+ R(t)=R_0-\sigma d(t),\qquad
+ \sigma=+1\ \text{at the start of the route},\quad
+ \sigma=-1\ \text{at the finish}.
+\]
+The first $R(t)=0$ locates arrival at the eye of this point guide. A bare
+tip can pass through. A knot that blocks the opening or a tie to a body
+can reach the same limit. The calculation reports which end arrived, its
+condition, the guide, the elapsed time and the outward speed relative to
+the guide. An attachment at an interior material point limits passage
+before the whole tail can reach the eye.
+
+\textbf{Finding the first arrival.}
+Test the guide's drift legs in time order (page~\pageref{sec:guide-friction}).
+On a leg directed out of the tail, let $s$ be the distance still needed
+at its start, $D$ the full leg distance and $v_0,v_1$ its outward speeds.
+For $0<s\le D$, constant acceleration gives the arrival speed and time
+\[
+ v_*^2=(1-s/D)v_0^2+(s/D)v_1^2,\qquad
+ t_*=t_{\rm leg}+\frac{2s}{v_0+v_*}.
+\]
+Constant feed reduces this to $s/v_0$ seconds from the start of the leg.
+A tip that just touches the eye as the feed stops has $v_*=0$. On a
+return leg, the initial motion away from the eye adds to the distance
+still needed. The forecast uses the original step's frozen loads. In the
+velocity-first frictionless update, choosing a shorter step changes the
+initial kick and can therefore change the forecast.
+
+\begin{center}\small
+\input{plots/rope-end-arrival.tex}
+\end{center}
+{\small\textbf{Figure 50.} Guide feed from 4 m/s under zero tensile pull
+(dashed orange) or an opposing pull (blue). Dots mark first arrivals
+predicted by Rust for several tail lengths. The horizontal dotted line
+marks 23.4375 mm. The coasting line ends at the longest tail tested.
+The blue curve continues the proposed drift through 31.25 ms.}\par
+
+The fixture has two elements with 1 m total unloaded length, density
+125 g/m and elastic strain stiffness 128 N. A 15.625 ms starting pull
+establishes the feed through a $90^\circ$ guide. Under pulls of 24 and
+8 N the mean stretch
+is 1.125 and kinetic wrap friction is 2 N. The initial deceleration is
+256 m/s$^2$. The marked tail reaches the eye after 7.8125 ms at 2 m/s.
+At 15.625 ms the rope has paid out 31.25 mm and stops, then reverses.
+By the end it has paid out only 6.94 mm net. Testing net passage alone
+would miss the crossing. Coasting reaches the marked tail in 5.859375 ms.
+
+\path{World::predict_rope_end_arrivals} in \path{world/rope_end.rs}
+is a read-only forecast. Applying an arrival to the route belongs to D14a.
+Run \texttt{python -B} \path{docs/physics/plots/rope_end_arrival.py} to
+regenerate the figure and compare the reported times with an independent
+search on the plotted curves.

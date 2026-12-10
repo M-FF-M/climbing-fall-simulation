@@ -1,0 +1,45 @@
+% !TEX root = physics.tex
+\section*{Slung carabiners and the belayer reaching the first eye}
+The default fall now uses the material fitted on page~77. Each 40\,g
+carabiner hangs on a 0.20\,m static sling from its resolved bolt.
+The three eyes start vertically below the bolts on the $10^\circ$ overhang.
+Measuring the route through those eyes and adding the original 0.10\,m
+of slack gives 6.212547\,m of unloaded climbing rope. The 70 initial
+pieces use adaptive splitting and merging. Each eye uses a friction
+coefficient of 0.125. The three ratings govern the tensile law. The
+3D material also uses the reference compression stiffness of 7.595\,kN
+and flexural rigidity of $0.0004\,\mathrm{N\,m^2}$.
+
+\begin{center}
+\resizebox{.48\linewidth}{!}{\input{plots/slung-replay-loads.tex}}\hfill
+\resizebox{.48\linewidth}{!}{\input{plots/slung-replay-gap.tex}}
+\end{center}
+{\small Left, the three sling tensions in the saved frames, from the
+belayer upwards (black dotted, orange dashed, solid blue). Right, the
+3D separation of the belayer and the first eye. The dot marks the final
+accepted playback frame at 1.92\,s.}\par
+
+The static sling stores the vector impulse on its bolt and the sum of
+tensile impulse magnitudes divided by the preceding solver interval.
+The latter is the scalar load shown here. Each point samples a
+0.625\,$\mu$s interval every 10\,ms. At 1.00\,s the lower and upper
+slings carry 190\,N and 3.03\,kN. The middle sling has 6.3\,mm of slack
+between its ends and carries zero tension. The rope force on a moving
+eye is sampled separately. The JSON retains all 13 centreline points
+of each sling.
+
+\paragraph{Limit of the present run.}
+The belayer is 2.53\,mm from the first eye in the last frame. With the
+tied end approaching that eye, a single piece remains on the terminal
+span. The stability guard subdivides the force step as the unloaded
+length shrinks. It rejects the nominal step ending at 1.922812\,s.
+Nominal steps of 10, 5 and 2.5\,$\mu$s also stop, at 1.921500,
+1.915935 and 1.918710\,s respectively. Continuing the four-second fall
+requires resolving the transition from this short piece to tied-end
+contact and the first withdrawal from contact.
+
+\paragraph{Reproduction.}
+From the repository root run \texttt{python -B}
+\path{captures/rust-default/generate.py} with
+\texttt{--slung-power-law --preview-seconds 1.92}. Run \texttt{python -B}
+\path{docs/physics/plots/slung_replay.py} to regenerate the two graphs.

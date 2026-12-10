@@ -10,6 +10,8 @@ The [proposed architecture](ARCHITECTURE.md) describes a shared browser and loca
 
 The [JavaScript SLS reference captures](baselines/js-sls/README.md) include downloadable 1,000 FPS replays, the rope's synthetic manufacturer ratings and instructions for opening the captures in the simulator.
 
+To see the Rust simulation in the current UI, choose **Load from file** and open one of the [four-second Rust replays](captures/rust-default/README.md). The default SLS replay uses fixed draws. The fitted power-law replay uses three carabiners on slings. Both play at 100 FPS.
+
 ## Build the Rust core
 
 From the repository root, run the native tests, build the WebAssembly target library, and inspect its Cargo dependencies with these commands. On first use, Rustup installs the pinned compiler and target if needed. The core uses only the Rust standard library. [Toolchain pin](rust-toolchain.toml) · [Windows setup](ARCHITECTURE.md#development-setup-on-windows)

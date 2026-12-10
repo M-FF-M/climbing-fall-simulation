@@ -4,6 +4,7 @@ use super::{PowerLawRope, PowerLawState, Retardation};
 
 /// Shared material coefficients. Each piece remembers its own crossing in
 /// [`PowerLawState`]. Construct with [`Retardation::with_impact_softening`].
+#[derive(PartialEq)]
 pub struct ImpactSoftening {
     pub(super) before: Retardation,
     pub(super) after: Retardation,
@@ -11,6 +12,45 @@ pub struct ImpactSoftening {
 }
 
 impl ImpactSoftening {
+    /// A spatial element boundary can give a passing section an instantaneous
+    /// strain jump. Its dashpot cannot extend in zero time, but the jump in
+    /// spring tension can cross the same upward threshold as a smooth ramp.
+    pub(crate) fn cross_boundary(
+        &self,
+        rope: &PowerLawRope,
+        state: &mut PowerLawState,
+        from: f64,
+        to: f64,
+    ) {
+        if !state.softened && to > from {
+            let before = rope.tension_n(from, state);
+            let after = rope.tension_n(to, state);
+            state.softened =
+                before <= self.threshold_n && self.threshold_n <= after && before < after;
+        }
+    }
+
+    /// Recoverable energy (J) in a piece of unloaded length L₀ (m). Integrating
+    /// each spring's force along its own extension gives L₀ times the sum of
+    /// T·max(ε−z,0)/(p+1) and Kᵣ z²/2. Use the branch active in this piece.
+    pub fn stored_energy_j(
+        &self,
+        rope: &PowerLawRope,
+        state: &PowerLawState,
+        strain: f64,
+        rest_m: f64,
+    ) -> f64 {
+        assert!(rest_m.is_finite() && rest_m > 0.0);
+        let z = state.retarded_strain();
+        let fast = rope.tension_n(strain, state) * (strain - z).max(0.0) / (rope.exponent + 1.0);
+        let branch = if state.is_softened() {
+            &self.after
+        } else {
+            &self.before
+        };
+        rest_m * (fast + 0.5 * branch.stiffness_n * z * z)
+    }
+
     /// Advance the material along a linear ramp between two total strains.
     /// Return the time in seconds from the start of this step to a new switch.
     /// Split the prescribed path at changes of velocity before calling.

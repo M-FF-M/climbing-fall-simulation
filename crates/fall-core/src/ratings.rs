@@ -33,7 +33,7 @@ const TEST_WEIGHT_KN: f64 = (MASS_KG / 1000.0) * GRAVITY_M_S2;
 const TEST_WEIGHT_N: f64 = 1000.0 * TEST_WEIGHT_KN;
 const GAUGE_LOAD_RATIO: f64 = 5.0 / MASS_KG;
 
-/// The three catalogue inputs, stored in newtons and dimensionless fractions.
+/// The three single-rope rating inputs, stored in newtons and dimensionless fractions.
 #[derive(Debug, Clone, Copy)]
 pub struct SingleRopeRatings {
     impact_force_n: f64,
@@ -77,12 +77,44 @@ impl SingleRopeRatings {
         dynamic_percent: f64,
         static_percent: f64,
     ) -> Result<Self, RatingError> {
+        Self::read_percentages(impact_force_kn, dynamic_percent, static_percent, 40.0)
+    }
+
+    /// Read virtual-rig measurements in kN and percent for engine comparisons.
+    /// A simulated rope can stretch beyond the 40% catalogue limit. Preserve
+    /// its measured first-bottom elongation so the fitter sees the actual fall.
+    ///
+    /// # Errors
+    /// The dynamic elongation must convert to a finite positive strain. The
+    /// peak-force and static-gauge checks are the same as for a catalogue rope.
+    pub fn from_synthetic(
+        impact_force_kn: f64,
+        dynamic_percent: f64,
+        static_percent: f64,
+    ) -> Result<Self, RatingError> {
+        Self::read_percentages(
+            impact_force_kn,
+            dynamic_percent,
+            static_percent,
+            f64::INFINITY,
+        )
+    }
+
+    fn read_percentages(
+        impact_force_kn: f64,
+        dynamic_percent: f64,
+        static_percent: f64,
+        max_dynamic_percent: f64,
+    ) -> Result<Self, RatingError> {
         let impact_force_n = 1000.0 * impact_force_kn;
         if !impact_force_n.is_finite() || impact_force_kn <= TEST_WEIGHT_KN {
             return Err(RatingError::ImpactForce);
         }
         let dynamic_elongation = dynamic_percent / 100.0;
-        if !(dynamic_elongation > 0.0 && dynamic_percent <= 40.0) {
+        if !(dynamic_elongation.is_finite()
+            && dynamic_elongation > 0.0
+            && dynamic_percent <= max_dynamic_percent)
+        {
             return Err(RatingError::DynamicElongation);
         }
         let static_elongation = static_percent / 100.0;

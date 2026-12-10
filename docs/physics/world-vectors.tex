@@ -1,0 +1,69 @@
+% !TEX root = physics.tex
+\section*{Resolving a force along a rope in three dimensions}
+We use the world axes of the JavaScript captures. Positive $x$ points
+horizontally away from a vertical wall, positive $y$ points up, and positive
+$z$ follows increasing sideways route offset. An overhang changes the wall's
+normal while these axes stay fixed. For mass $m$ the weight vector in newtons
+is therefore $(0,-mg,0)$.
+
+Let $\mathbf a$ and $\mathbf b$ be attachment positions in metres. Their
+displacement $\mathbf d=\mathbf b-\mathbf a$ points from A towards B.
+Its length $L=\sqrt{d_x^2+d_y^2+d_z^2}$ is in metres. For $L>0$ the
+unit direction $\mathbf n=\mathbf d/L$ is dimensionless. For an applied
+force $\mathbf F$, the scalar $s$ measures how much of it acts along the span.
+The remainder acts perpendicular to the span.
+\[
+   s=\mathbf F\cdot\mathbf n,\qquad
+   \mathbf F_{\parallel}=s\mathbf n,\qquad
+   \mathbf F_{\perp}=\mathbf F-\mathbf F_{\parallel}.
+\]
+All three force quantities have units of newtons. Since
+$\mathbf n\cdot\mathbf n=1$, the remainder satisfies
+$\mathbf F_{\perp}\cdot\mathbf n=0$.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,font=\small]
+  \begin{scope}
+    \coordinate (A) at (0,0);
+    \coordinate (B) at (1.8,2.4);
+    \draw[->,gray] (-.25,0) -- (2.65,0) node[right] {$x$};
+    \draw[->,gray] (0,-.22) -- (0,2.95) node[above] {$y$};
+    \draw[densely dashed,gray] (1.8,0) -- (B);
+    \node[below] at (.9,0) {$3$ m};
+    \node[right] at (1.8,1.2) {$4$ m};
+    \draw[->,very thick,sectionblue] (A) -- (B)
+       node[midway,sloped,above] {$L=5$ m};
+    \fill (A) circle (1.5pt) node[below left] {A};
+    \node[above right] at (B) {B};
+  \end{scope}
+  \begin{scope}[shift={(7.0,2.4)}]
+    \coordinate (O) at (0,0);
+    \coordinate (P) at (-1.44,-1.92);
+    \coordinate (F) at (0,-3);
+    \draw[->,gray] (O) -- (.72,.96) node[right] {$\mathbf n$};
+    \draw[->,very thick,sectionblue] (O) -- (P)
+       node[midway,left] {$\mathbf F_{\parallel}$};
+    \draw[->,very thick,dashed,tumOrange] (P) -- (F)
+       node[midway,below left] {$\mathbf F_{\perp}$};
+    \draw[->,very thick] (O) -- (F) node[midway,right] {$\mathbf F$};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+{\small\textbf{Figure 25.} On the left the span rises 4 m over a horizontal
+distance of 3 m, with zero sideways displacement. On the right a 100 N
+downward force is resolved into two components. The coloured arrows add
+tip to tail to give the applied force.}\par
+
+Here $\mathbf n=(0.6,0.8,0)$, so $s=-80$ N. The parallel force is
+$(-48,-64,0)$ N and the perpendicular force is $(48,-36,0)$ N.
+Swapping the endpoints reverses both $s$ and $\mathbf n$, leaving the
+parallel force vector unchanged.
+
+\textbf{Coincident attachments.}
+When A and B coincide, $L=0$ and their positions define no direction.
+In \path{crates/fall-core/src/vec3.rs}, \path{Vec3::length_and_direction}
+returns zero length and \texttt{None}. For a nonzero displacement it divides
+the components by the largest absolute component before squaring them, so
+even a very short representable displacement keeps its direction. The
+signed projection uses \path{Vec3::dot}. The examples above and a span with
+three nonzero components are checked in \path{crates/fall-core/tests/vec3.rs}.

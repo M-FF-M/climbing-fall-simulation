@@ -1,0 +1,212 @@
+% !TEX root = physics.tex
+\section*{Does changing the mesh preserve a marked rope and a bend?}
+Start with eight 25\,cm pieces on each side of a frictionless eye. The
+last incoming piece carries 35\,mm of internal extension. Drive the two
+ends through three 1.6\,s pull-and-return cycles. The long Maxwell time
+keeps physical relaxation negligible. As rope passes through the eye,
+the mesh must both supply the draining side and resolve the receiving side.
+
+\begin{center}
+\resizebox{0.48\linewidth}{!}{\input{plots/validation-reversal.tex}}\hfill
+\resizebox{0.48\linewidth}{!}{\input{plots/validation-tabletop.tex}}
+\end{center}
+{\small Left, piece counts on the two sides of the eye at a 100\,$\mu$s
+step (blue incoming, dashed orange outgoing, named in initial route order).
+Right, top-down centrelines of the tabletop rope at 0, 10 and 20\,cm of
+jaw travel (dotted black, dashed orange and solid blue). Both spatial
+axes have the same scale.}
+
+At steps of 100 and 50\,$\mu$s the entire marked 25\,cm passes across the
+eye. Each side varies between 7 and 11 pieces and finishes with 9.
+The total 4\,m of material and 0.256\,kg of rope mass are conserved within
+$2\times10^{-12}$\,m and kg respectively. The sum of internal extensions
+stays within $2\times10^{-14}$\,m of its original 0.4\,m. By the end all
+of the marked material has been combined with other origins. The merged
+state retains internal extension but its original label can no longer
+locate the marker. Peak draw loads are 138.93 and 138.72\,N. The largest
+same-time change in the guide force vector from a coarsening edit is
+2.14 and 2.48\,N respectively. Individual 4\,ms samples of the two runs
+differ by up to 18.81\,N during the driven motion.
+
+\textbf{Tabletop control.} Push the end of the initially bowed 80\,cm
+rope through 20\,cm over 2.4\,s, then hold for 0.6\,s. Use all 33 archived
+initial node positions and masses, the signed SLS and flexural rigidity
+$B=0.0004$\,N\,m$^2$ on the frictionless plane. There is no material
+withdrawal through a guide. With adaptive meshing enabled the 32 pieces
+survive. Every node and the axial jaw force match the fixed-mesh control
+exactly at all 3001 output times for a 10\,$\mu$s step. Halving the step
+changes any sampled position by at most 0.75\,$\mu$m and the jaw force by
+at most 1.94\,mN.
+
+\textbf{Put a cut next to the bend.} At full push the largest turn is
+$5.80^\circ$. Clone that state and split its outgoing edge at 30\% of its
+unloaded length. Compare the new node with the same material coordinate
+on the original straight edge, and match the other nodes directly.
+Immediately after the cut the polylines coincide. During the 0.6\,s hold
+the largest positional difference reaches 0.278\,mm, the largest contour
+length difference is 3.18\,$\mu$m and the greatest difference in maximum
+turn is $0.142^\circ$. The jaw forces differ by up to 0.038\,N during the
+hold. Introducing one movable mass changes the subsequent
+discrete bending response even though it preserves the shape at insertion.
+
+\clearpage
+\section*{Where do the pieces go in the four-second default fall?}
+Start from the archived JavaScript coordinates and slack, 70\,kg at
+each harness, three fixed draws and 70 Rust pieces. Use the same signed
+SLS, linear density and damping as the fixed-node D15a run. The two
+Rust runs below use the same nominal 0.625\,$\mu$s step. The 100\,FPS
+sample grid includes release and the endpoint at 4\,s.
+
+\begin{center}
+\resizebox{0.48\linewidth}{!}{\input{plots/validation-heights.tex}}\hfill
+\resizebox{0.48\linewidth}{!}{\input{plots/validation-counts.tex}}
+\end{center}
+{\small Left, climber and belayer heights in adaptive Rust (solid blue)
+and the archived JS fall (dashed orange). The upper curve starts at 6\,m.
+Right, node intervals per strand in belayer-to-climber order, shown in
+blue, dashed orange, dotted black and dash-dotted teal.}
+
+\begin{center}\small
+\begin{tabular}{c r r r r r}
+Strand & Piece range & At 1.92\,s & At 4\,s & Unloaded (cm) & Chord (cm)\\
+\hline
+\input{plots/validation-strands.tex}
+\end{tabular}
+\end{center}
+The first table takes extrema over all pieces of each strand at the 401
+frames. The second isolates the two actual pieces meeting each eye.
+Incoming means toward the belayer and outgoing toward the climber,
+independently of the direction of sliding. All four ranges are in cm.
+
+\begin{center}\small
+\begin{tabular}{c r r r r}
+Eye & Unloaded in & Unloaded out & Chord in & Chord out \\
+\hline
+\input{plots/validation-eyes.tex}
+\end{tabular}
+\end{center}
+
+At 1.92\,s the longest chord falls from 3.159\,m with the fixed mesh to
+0.125\,m after remeshing. The JS chord at that instant is 0.104\,m.
+Across the adaptive frames the longest chord is 0.168\,m. The adaptive
+climber first bottoms at 2.191\,m (1.08\,s), rebounds to 2.300\,m
+(1.32\,s) and reaches the next low at 1.476\,m (1.93\,s). JS gives
+2.210, 2.323 and 1.499\,m at 1.08, 1.33 and 1.94\,s. The belayer
+peaks at 1.652\,m in adaptive Rust, 1.655\,m with the fixed Rust mesh and
+1.616\,m in JS, all at 1.58\,s. These are sampled extrema.
+
+\clearpage
+\section*{Which time scale resolves the catch and the guide loads?}
+The simulation and capture clocks are separate. At each accepted force
+interval endpoint $i$, sample $F_i=\lVert\boldsymbol F_{\rm rope\ on\ eye}\rVert$,
+including the contributions from both strands. For interval duration
+$h_i$ in a 10\,ms output window, report
+\[
+   \bar F=\frac{\sum_i h_i F_i}{0.01\,\mathrm{s}},\qquad
+   F_{\rm peak}=\max_i F_i .
+\]
+This right-endpoint rule includes any internal subdivision and records
+the earliest time attaining the sampled maximum. A peak between force
+evaluations remains unresolved. The 50\,ms UI average of forces on a
+body is a different observable.
+
+\begin{center}\small
+\begin{tabular}{r r r r r r r r}
+$h$ ($\mu$s) & Low (m) & Rebound (m) & Lift (m) & $P_1$ (N) &
+$\delta y$ (mm) & $\delta P$ (N) & $\delta\bar F$ (N)\\
+\hline
+\input{plots/validation-steps.tex}
+\end{tabular}
+\end{center}
+Low and rebound refer to the first climber oscillation. Lift is maximum
+belayer height. $P_1$ is the greatest first-draw load in $(1.40,1.70]$\,s,
+the interval that exposed the earlier instability. The final three columns
+give the largest differences from the finest run over all 401 frames for
+either harness, or all 400 matched windows for any of the three draws.
+
+\begin{center}
+\input{plots/validation-peak.tex}
+\end{center}
+{\small Each horizontal segment is the first draw's largest sampled load
+in the preceding 10\,ms. Dashed orange uses the 10\,$\mu$s UI step,
+solid blue uses 0.625\,$\mu$s and dotted black uses the finest run.}
+
+At the same 0.625\,$\mu$s step the earlier fixed-node first-draw maximum
+was 43.83\,kN in this interval. With adaptive spatial meshing the maximum
+is 398.48\,N. At 0.3125\,$\mu$s the respective values are 421 and
+393.63\,N. At both step sizes the short pieces below the first draw can
+merge while the longer span toward the climber can gain resolution.
+Discrete changes of mesh occur at different times on different solver
+grids. Agreement of height extrema is consequently a weaker test than
+agreement of time-matched draw loads.
+
+\clearpage
+\section*{How large is the load change at the mesh edit itself?}
+In the default fall, simply subtracting consecutive time samples would
+also count real acceleration and guide slip. A first pass identifies
+each nominal step where the identity or number of spatial nodes changes.
+A second pass repeats just those steps from the same starting state with
+end-of-step splits and merges disabled on a copy. Both copies undergo the
+same physical motion and guide-material transfer. Comparing their loads
+at the same end time isolates the combined effect of that step's
+zero-time edits. The diagnostic checks that both evolutions use a single
+kick and that the step contains no pre-kick repair or rope-end arrival.
+
+\begin{center}\small
+\begin{tabular}{r r c r r r r}
+$h$ ($\mu$s) & Edited steps & Eye & Time (s) & Before (N) & After (N) &
+$\lVert\Delta\boldsymbol F\rVert$ (N)\\
+\hline
+\input{plots/validation-edits.tex}
+\end{tabular}
+\end{center}
+For each step size the table selects the largest vector change across all
+three draws. The two magnitude columns can differ by less than the vector
+change because an edit can also rotate the force. These values describe
+the change at a single instant. The windowed comparison on the preceding
+page also includes later changes to the trajectory.
+
+At 0.625\,$\mu$s there are 297 edited steps. The largest immediate
+guide-force change is 0.75\,N, on the top draw under a 2.42\,kN load.
+At 10\,$\mu$s it is 35.66\,N on the same draw, when a split adds one
+piece during the catch. At the selected step the corresponding largest
+changes at the lower and middle eyes are 0.14 and 0.22\,N.
+
+\paragraph{Replay choice.}
+Use \textbf{0.625\,$\mu$s per nominal step and 100\,FPS} for the remeshed
+default SLS replay. This keeps the integration and viewing clocks
+identical to those of the fixed-node D15 replay. Halving that step
+changes the climber height by at most 1.47\,mm and the belayer height by
+1.75\,mm across the fall. For those same two runs the largest differences
+in a 10\,ms mean at the three draws are 12.05, 5.40 and 7.33\,N
+respectively. The first draw's critical-window peak changes from
+398.48 to 393.63\,N. The 10\,$\mu$s run also completes, but its worst
+matched-window mean differs from the 0.3125\,$\mu$s run by 113.39\,N.
+
+At 0.625 and 0.3125\,$\mu$s the greatest difference between matched
+10\,ms \emph{peaks} is 40.18\,N, at the lowest eye in the window ending
+at 0.19\,s, well before the first catch. The peaks there are 49.83 and
+9.65\,N, while the means are 8.21 and 2.40\,N. The middle eye's
+whole-fall peak rises from 112.34 to 120.31\,N. The chosen step serves
+the visual replay and resolves the main catch. Short transients and small
+resultants on a nearly straight strand still carry appreciable numerical
+uncertainty.
+
+\input{plots/validation-crosscheck.tex}
+Spatial edits change which nodes carry mass and how material histories
+are averaged. Consequently the load and height differences in the table
+do not decrease monotonically. For example, 2.5\,$\mu$s tracks the finest
+run closely in height while showing a larger worst discrepancy in window
+peaks than 0.625\,$\mu$s. Keeping the original replay clock also permits
+a direct visual comparison of the two spatial meshes.
+
+\paragraph{Reproduction.}
+\path{examples/default_replay.rs} advances the resolved fall.
+\path{World::step_sampled} in \path{world/step.rs} exposes intermediate
+force evaluations for the window calculation. The reversal and tabletop
+experiments use \path{examples/ordinary_merges.rs} and
+\path{examples/tabletop.rs}. From the repository root, run
+\texttt{python -B} \path{captures/rust-default/validate_mesh.py} to
+rebuild the native traces, and \texttt{python -B}
+\path{docs/physics/plots/remesh_validation.py} to regenerate the handbook
+plots and tables from the published archive.
