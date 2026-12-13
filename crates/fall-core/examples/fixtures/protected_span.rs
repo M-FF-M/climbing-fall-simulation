@@ -39,6 +39,7 @@ pub fn rig_with_rigidity(mode: GuideMesh, rigidity_n_m2: f64) -> Rig {
             .unwrap()
     });
     let path = world.add_rope_path(&spans).unwrap();
+    world.set_guide_contact_length(path, None).unwrap(); // Isolate the Phase D short-piece guard.
     world.set_guide_mesh(path, GuideMesh::Fixed).unwrap();
     let friction = GuideFriction::new(2.0_f64.ln() / FRAC_PI_2, 1.25_f64.ln() / FRAC_PI_2).unwrap();
     world.set_guide_friction(path, 0, friction).unwrap();

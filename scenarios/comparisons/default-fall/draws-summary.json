@@ -1,0 +1,349 @@
+{
+  "scenario": "default-fall",
+  "duration_s": 0.75,
+  "capture_interval_s": 0.001,
+  "pulse_window_s": [
+    0.63,
+    0.646
+  ],
+  "delta": "Rust minus JavaScript",
+  "release_material_m": {
+    "draw1": 1.7016654924097487,
+    "draw2": 3.4151171450987694,
+    "draw3": 5.13902714808304
+  },
+  "rust": [
+    {
+      "step_s": 1e-05,
+      "full_window": {
+        "draw1_passage_m": {
+          "first_abs_crossing_s": {
+            "0.0001": 0.005,
+            "0.001": 0.008
+          },
+          "largest_signed_difference": -0.5889531912468227,
+          "time_s": 0.454
+        },
+        "draw1_incoming_N": {
+          "first_abs_crossing_s": {
+            "25": 0.008,
+            "50": 0.008
+          },
+          "largest_signed_difference": -207.74636163808464,
+          "time_s": 0.7010000000000001
+        },
+        "draw1_outgoing_N": {
+          "first_abs_crossing_s": {
+            "25": 0.008,
+            "50": 0.008
+          },
+          "largest_signed_difference": -206.01649334630983,
+          "time_s": 0.673
+        },
+        "draw2_passage_m": {
+          "first_abs_crossing_s": {
+            "0.0001": 0.005,
+            "0.001": 0.011000000000000001
+          },
+          "largest_signed_difference": -0.49975479983161897,
+          "time_s": 0.453
+        },
+        "draw2_incoming_N": {
+          "first_abs_crossing_s": {
+            "25": 0.012,
+            "50": 0.012
+          },
+          "largest_signed_difference": -276.9079193427337,
+          "time_s": 0.635
+        },
+        "draw2_outgoing_N": {
+          "first_abs_crossing_s": {
+            "25": 0.011000000000000001,
+            "50": 0.011000000000000001
+          },
+          "largest_signed_difference": -319.65057060512686,
+          "time_s": 0.638
+        },
+        "draw3_passage_m": {
+          "first_abs_crossing_s": {
+            "0.0001": 0.005,
+            "0.001": 0.008
+          },
+          "largest_signed_difference": -0.4763426653412077,
+          "time_s": 0.451
+        },
+        "draw3_incoming_N": {
+          "first_abs_crossing_s": {
+            "25": 0.008,
+            "50": 0.008
+          },
+          "largest_signed_difference": -283.61005437628677,
+          "time_s": 0.642
+        },
+        "draw3_outgoing_N": {
+          "first_abs_crossing_s": {
+            "25": 0.007,
+            "50": 0.008
+          },
+          "largest_signed_difference": -279.37925320481065,
+          "time_s": 0.659
+        },
+        "belayer_span_N": {
+          "first_abs_crossing_s": {
+            "25": 0.011000000000000001,
+            "50": 0.012
+          },
+          "largest_signed_difference": -372.0901690007552,
+          "time_s": 0.677
+        },
+        "climber_span_N": {
+          "first_abs_crossing_s": {
+            "25": 0.009000000000000001,
+            "50": 0.01
+          },
+          "largest_signed_difference": -387.7848836284065,
+          "time_s": 0.641
+        },
+        "climber_rope_force_N": {
+          "first_abs_crossing_s": {
+            "25": 0.009000000000000001,
+            "50": 0.01
+          },
+          "largest_signed_difference": -389.06039201152197,
+          "time_s": 0.641
+        }
+      },
+      "catch_pulse": {
+        "draw1_incoming_N": {
+          "first_abs_crossing_s": {
+            "100": 0.639
+          },
+          "largest_signed_difference": -125.73328430792861,
+          "time_s": 0.646
+        },
+        "draw1_outgoing_N": {
+          "first_abs_crossing_s": {
+            "100": 0.638
+          },
+          "largest_signed_difference": 117.93907590611802,
+          "time_s": 0.638
+        },
+        "draw2_incoming_N": {
+          "first_abs_crossing_s": {
+            "100": 0.634
+          },
+          "largest_signed_difference": -276.9079193427337,
+          "time_s": 0.635
+        },
+        "draw2_outgoing_N": {
+          "first_abs_crossing_s": {
+            "100": 0.635
+          },
+          "largest_signed_difference": -319.65057060512686,
+          "time_s": 0.638
+        },
+        "draw3_incoming_N": {
+          "first_abs_crossing_s": {
+            "100": 0.639
+          },
+          "largest_signed_difference": -283.61005437628677,
+          "time_s": 0.642
+        },
+        "draw3_outgoing_N": {
+          "first_abs_crossing_s": {
+            "100": 0.639
+          },
+          "largest_signed_difference": -222.51356328597595,
+          "time_s": 0.642
+        },
+        "belayer_span_N": {
+          "first_abs_crossing_s": {
+            "100": 0.639
+          },
+          "largest_signed_difference": -169.00636069937775,
+          "time_s": 0.64
+        },
+        "climber_span_N": {
+          "first_abs_crossing_s": {
+            "100": 0.64
+          },
+          "largest_signed_difference": -387.7848836284065,
+          "time_s": 0.641
+        },
+        "climber_rope_force_N": {
+          "first_abs_crossing_s": {
+            "100": 0.64
+          },
+          "largest_signed_difference": -389.06039201152197,
+          "time_s": 0.641
+        }
+      }
+    },
+    {
+      "step_s": 5e-06,
+      "full_window": {
+        "draw1_passage_m": {
+          "first_abs_crossing_s": {
+            "0.0001": 0.005,
+            "0.001": 0.008
+          },
+          "largest_signed_difference": -0.5866032781673063,
+          "time_s": 0.457
+        },
+        "draw1_incoming_N": {
+          "first_abs_crossing_s": {
+            "25": 0.008,
+            "50": 0.008
+          },
+          "largest_signed_difference": -219.42334915319933,
+          "time_s": 0.673
+        },
+        "draw1_outgoing_N": {
+          "first_abs_crossing_s": {
+            "25": 0.008,
+            "50": 0.008
+          },
+          "largest_signed_difference": -214.67320878586912,
+          "time_s": 0.673
+        },
+        "draw2_passage_m": {
+          "first_abs_crossing_s": {
+            "0.0001": 0.005,
+            "0.001": 0.011000000000000001
+          },
+          "largest_signed_difference": -0.4970617518700524,
+          "time_s": 0.456
+        },
+        "draw2_incoming_N": {
+          "first_abs_crossing_s": {
+            "25": 0.012,
+            "50": 0.012
+          },
+          "largest_signed_difference": -279.0634569126226,
+          "time_s": 0.635
+        },
+        "draw2_outgoing_N": {
+          "first_abs_crossing_s": {
+            "25": 0.011000000000000001,
+            "50": 0.011000000000000001
+          },
+          "largest_signed_difference": -309.18106855067566,
+          "time_s": 0.638
+        },
+        "draw3_passage_m": {
+          "first_abs_crossing_s": {
+            "0.0001": 0.005,
+            "0.001": 0.008
+          },
+          "largest_signed_difference": -0.4759087725870046,
+          "time_s": 0.454
+        },
+        "draw3_incoming_N": {
+          "first_abs_crossing_s": {
+            "25": 0.008,
+            "50": 0.008
+          },
+          "largest_signed_difference": -284.47874320354254,
+          "time_s": 0.642
+        },
+        "draw3_outgoing_N": {
+          "first_abs_crossing_s": {
+            "25": 0.007,
+            "50": 0.008
+          },
+          "largest_signed_difference": -269.77852262203504,
+          "time_s": 0.659
+        },
+        "belayer_span_N": {
+          "first_abs_crossing_s": {
+            "25": 0.011000000000000001,
+            "50": 0.012
+          },
+          "largest_signed_difference": -360.29230187167633,
+          "time_s": 0.677
+        },
+        "climber_span_N": {
+          "first_abs_crossing_s": {
+            "25": 0.009000000000000001,
+            "50": 0.01
+          },
+          "largest_signed_difference": -398.15420563619455,
+          "time_s": 0.641
+        },
+        "climber_rope_force_N": {
+          "first_abs_crossing_s": {
+            "25": 0.009000000000000001,
+            "50": 0.01
+          },
+          "largest_signed_difference": -399.4349556811227,
+          "time_s": 0.641
+        }
+      },
+      "catch_pulse": {
+        "draw1_incoming_N": {
+          "first_abs_crossing_s": {
+            "100": 0.639
+          },
+          "largest_signed_difference": -122.72610716042412,
+          "time_s": 0.646
+        },
+        "draw1_outgoing_N": {
+          "first_abs_crossing_s": {
+            "100": 0.638
+          },
+          "largest_signed_difference": 115.0684518654305,
+          "time_s": 0.638
+        },
+        "draw2_incoming_N": {
+          "first_abs_crossing_s": {
+            "100": 0.635
+          },
+          "largest_signed_difference": -279.0634569126226,
+          "time_s": 0.635
+        },
+        "draw2_outgoing_N": {
+          "first_abs_crossing_s": {
+            "100": 0.635
+          },
+          "largest_signed_difference": -309.18106855067566,
+          "time_s": 0.638
+        },
+        "draw3_incoming_N": {
+          "first_abs_crossing_s": {
+            "100": 0.639
+          },
+          "largest_signed_difference": -284.47874320354254,
+          "time_s": 0.642
+        },
+        "draw3_outgoing_N": {
+          "first_abs_crossing_s": {
+            "100": 0.639
+          },
+          "largest_signed_difference": -237.52529671565333,
+          "time_s": 0.642
+        },
+        "belayer_span_N": {
+          "first_abs_crossing_s": {
+            "100": 0.639
+          },
+          "largest_signed_difference": -169.82632126464424,
+          "time_s": 0.64
+        },
+        "climber_span_N": {
+          "first_abs_crossing_s": {
+            "100": 0.64
+          },
+          "largest_signed_difference": -398.15420563619455,
+          "time_s": 0.641
+        },
+        "climber_rope_force_N": {
+          "first_abs_crossing_s": {
+            "100": 0.64
+          },
+          "largest_signed_difference": -399.4349556811227,
+          "time_s": 0.641
+        }
+      }
+    }
+  ]
+}

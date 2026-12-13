@@ -24,6 +24,7 @@ class SimulationStatistics {
         });
       } else {
         this.bodies.set(body.id, {
+          bolt: body.name === 'bolt', current: 0,
           forces: [], durations: [], duration: 0, weightedForce: 0,
           average: 0, peakForce: 0, peakSpeed: 0
         });
@@ -33,7 +34,24 @@ class SimulationStatistics {
 
   bodyStep(id, delta, force, speed) {
     const stats = this.bodies.get(id);
-    if (!stats) return;
+    // A fixed bolt also has a later velocity projection. Observe it once
+    // after that correction so the sample spans the complete interval.
+    if (!stats || stats.bolt) return;
+    this.observe(stats, delta, force, speed);
+  }
+
+  /** The legacy sling has mass and elastic joints. Its support feels
+   * the local force plus the impulse of the hard extension limit. Combine
+   * vectors before taking the magnitude, even if they oppose each other.
+   */
+  boltStep(id, delta, force, impulse) {
+    const stats = this.bodies.get(id);
+    if (!stats?.bolt || delta <= 0) return;
+    stats.current = (impulse ? force.plus(impulse.times(1 / delta)) : force).norm();
+    this.observe(stats, delta, stats.current, 0);
+  }
+
+  observe(stats, delta, force, speed) {
     stats.weightedForce += delta * force;
     stats.forces.push(force);
     stats.durations.push(delta);
@@ -44,8 +62,12 @@ class SimulationStatistics {
       stats.forces.shift();
       stats.durations.shift();
     }
-    // Before the window fills, extend its first observed force backwards.
-    stats.average = (stats.weightedForce - (stats.duration - this.forceWindow) * stats.forces[0]) / this.forceWindow;
+    // Before release a bolt carries zero load. Extending an initial
+    // impact backwards would count the same impulse many times.
+    const excess = stats.duration - this.forceWindow;
+    const edge = stats.bolt ? Math.max(0, excess) : excess;
+    stats.average = (stats.weightedForce - edge * stats.forces[0]) / this.forceWindow;
+    if (stats.bolt) stats.average = Math.max(0, stats.average);
     stats.peakForce = Math.max(stats.peakForce, stats.average);
     stats.peakSpeed = Math.max(stats.peakSpeed, speed);
   }
@@ -70,6 +92,10 @@ class SimulationStatistics {
     if (rope) return {runningMaxima: {...rope}};
     const body = this.bodies.get(id);
     if (body) {
+      if (body.bolt) return {
+        boltLoad: body.current, average: body.average, averageWindow: this.forceWindow,
+        runningMaxima: {force: body.peakForce, forceAvgWindow: this.forceWindow}
+      };
       return {
         average: body.average,
         averageWindow: this.forceWindow,

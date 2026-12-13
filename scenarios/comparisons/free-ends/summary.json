@@ -1,0 +1,87 @@
+{
+  "js": {
+    "exits_s": {
+      "4": 0.47151000000000004,
+      "3": 2.3572800000000003,
+      "2": 3.7030100000000004,
+      "1": 5.547470000000001
+    },
+    "tip_landing_s": 7.728370000000001,
+    "belayer_range_m": [
+      0,
+      0
+    ]
+  },
+  "hinge": {
+    "initial_material_segments": 56,
+    "step_s": 1e-05,
+    "rigidity_N_m2": 0,
+    "guide_contact_length_m": null,
+    "exits_s": {
+      "4": 0.3409547214655132,
+      "3": 1.3560700872252585,
+      "2": 1.8791556910598002,
+      "1": 2.732085952984864
+    },
+    "tip_landing_s": 3.618958087316227,
+    "belayer_range_m": [
+      0.0,
+      0.0
+    ],
+    "last_frame_s": 12.0
+  },
+  "bend": {
+    "initial_material_segments": 56,
+    "step_s": 1e-05,
+    "rigidity_N_m2": 0.0004,
+    "guide_contact_length_m": 0.02,
+    "exits_s": {
+      "4": 0.34109915400699964,
+      "3": 1.3332606829419906,
+      "2": 2.0954625025312925,
+      "1": 2.9993560083013473
+    },
+    "tip_landing_s": 3.807489086078446,
+    "belayer_range_m": [
+      0.0,
+      0.0
+    ],
+    "last_frame_s": 12.0
+  },
+  "half-step": {
+    "initial_material_segments": 56,
+    "step_s": 5e-06,
+    "rigidity_N_m2": 0.0004,
+    "guide_contact_length_m": 0.02,
+    "exits_s": {
+      "4": 0.34257468120120405,
+      "3": 1.3585782045643757,
+      "2": 2.0454281791173017,
+      "1": 2.7655539821239348
+    },
+    "tip_landing_s": 3.60682616257333,
+    "belayer_range_m": [
+      0.0,
+      0.0
+    ],
+    "last_frame_s": 12.0
+  },
+  "fine": {
+    "initial_material_segments": 112,
+    "step_s": 1e-05,
+    "rigidity_N_m2": 0.0004,
+    "guide_contact_length_m": 0.02,
+    "exits_s": {
+      "4": 0.33957639251598026,
+      "3": 1.35329141688519,
+      "2": 1.9247428345515238,
+      "1": 2.664582734983473
+    },
+    "tip_landing_s": 3.477401471165358,
+    "belayer_range_m": [
+      0.0,
+      0.0
+    ],
+    "last_frame_s": 12.0
+  }
+}

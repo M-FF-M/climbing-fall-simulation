@@ -1,0 +1,33 @@
+{
+  "order": [
+    "native",
+    "wasm"
+  ],
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-pc-windows-msvc\nrelease: 1.100.1\nLLVM version: 23.1.5",
+  "native": {
+    "integration_s": [
+      44.72716660000151
+    ],
+    "integration_and_sampling_s": 61.373234599999705,
+    "output_copy_s": 0.00024279999706777744,
+    "output_bytes": 792312,
+    "final_climber_y_m": [
+      2.3384307661619514
+    ]
+  },
+  "wasm": {
+    "integration_s": [
+      58.780541999999436
+    ],
+    "integration_and_sampling_s": 75.32971630000323,
+    "output_copy_s": 0.00028940000012516977,
+    "output_bytes": 792312,
+    "final_climber_y_m": [
+      2.3384292416363595
+    ],
+    "node": "v18.18.2",
+    "v8": "10.2.154.26-node.26"
+  }
+}

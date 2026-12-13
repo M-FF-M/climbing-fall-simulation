@@ -118,7 +118,7 @@ impl World {
         if rest <= 0.0 {
             return Err(invalid);
         }
-        let sample = self.guide_sample(path_id, guide).ok_or(invalid)?;
+        let sample = self.strand_sample(path_id, guide).ok_or(invalid)?;
         let [tail, inner] = [sample.strands[side], sample.strands[1 - side]];
         let axis = -tail.outward; // tip toward eye on either route end
         if axis == Vec3::ZERO {

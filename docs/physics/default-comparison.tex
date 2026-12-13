@@ -1,0 +1,148 @@
+% !TEX root = physics.tex
+\section*{The default SLS fall from the same release}
+Start the two 70\,kg harnesses from the recorded coordinates on the
+preceding page. Both engines use the same signed SLS, 10\,cm of slack,
+three fixed eyes and friction coefficient $\mu=0.125$. Both start with
+the same 73 elastic intervals and may subsequently redistribute material
+and change their mesh. The nominal integration interval is $10\,\mu$s.
+The comparison pairs frame $i$ with frame $i$ from release to 4\,s, at
+1\,ms intervals, without shifting either trace to align a peak.
+
+\begin{center}
+\resizebox{0.48\linewidth}{!}{\input{plots/default-heights.tex}}\hfill
+\resizebox{0.48\linewidth}{!}{\input{plots/default-rebound.tex}}
+\end{center}
+{\small Rust is solid blue and JavaScript is dashed orange throughout
+this comparison. Left, the climber falls from 6\,m and the belayer lifts
+off the floor. Right, the climber's first low point and subsequent rebound
+on an expanded height scale.}
+
+\begin{center}
+\begin{tabular}{l r r r}
+ & JavaScript & Rust & Rust $-$ JS\\
+\hline
+Time at first low point (s) & 1.08306 & 1.08399 & $+0.00093$\\
+Height at first low point (m) & 2.20947 & 2.19416 & $-0.01531$\\
+Time at first rebound apex (s) & 1.32648 & 1.32334 & $-0.00314$\\
+Height at first rebound apex (m) & 2.32344 & 2.30442 & $-0.01901$\\
+Rise from low point to apex (m) & 0.11397 & 0.11026 & $-0.00371$\\
+\end{tabular}
+\end{center}
+
+Each time is the end of the first nominal physics step on which the
+climber's vertical velocity changes sign in the chosen direction. This
+uses the original archive's event rule even when the turn lies between
+output frames. Most of the difference in apex height is already present
+at the low point. The Rust mass rebounds 3.7\,mm less from its own low
+point. Across all 4001 frames, the largest simultaneous height differences
+are 31.4\,mm for the climber and 29.1\,mm for the belayer. At 4\,s,
+the Rust climber is 2.7\,mm lower and the Rust belayer is 3.4\,mm higher.
+
+\textbf{Force definitions.}
+The signed force at either harness is the material force in its adjacent
+piece. Positive means tension and negative means compression. The rope
+force on the climber is a different observable,
+\[
+ F_{\rm rope} = \|\boldsymbol F_{\rm smooth}-m\boldsymbol g\| .
+\]
+It includes axial and transverse velocity damping and excludes gravity
+and contact impulses. JavaScript assembles the smooth force at the end of
+each step. For Rust, \path{examples/scenario_fall.rs} evaluates that same
+instant with a zero-duration force evaluation on a copy of the accepted
+world. All forces here are raw. The archive's separate 50\,ms averaging
+window applies to the UI force statistic.
+
+\clearpage
+\section*{Load builds differently during the first catch}
+\begin{center}
+\resizebox{0.48\linewidth}{!}{\input{plots/default-climber-span.tex}}\hfill
+\resizebox{0.48\linewidth}{!}{\input{plots/default-belayer-span.tex}}\\[1ex]
+\resizebox{0.85\linewidth}{!}{\input{plots/default-catch-force.tex}}
+\end{center}
+{\small Above, signed end-strand forces over 4\,s on the same vertical
+scale. Below, magnitude of the rope force on the climber during loading.
+Solid blue is Rust and dashed orange is JavaScript.}
+
+At 0.641\,s the climber experiences 406\,N in JavaScript and 17\,N in
+Rust, the largest pointwise force difference (389\,N) in the four-second
+record for this channel. The climber force first reaches 1\,kN at the
+0.718\,s JS sample and the 0.728\,s Rust sample. Later in the catch it
+has several nearby crests. On the common 1\,ms grid the largest is
+2.475\,kN at 0.943\,s in JS and 2.420\,kN at 0.919\,s in Rust.
+At the belayer the largest signed strand forces are 1.674\,kN at 0.957\,s
+and 1.643\,kN at 0.933\,s, respectively. All four peaks are taken
+between release and that engine's first rebound apex.
+
+\begin{center}\small
+\begin{tabular}{l r r r r r}
+Engine & Step ($\mu$s) & Low point (m) & Apex (m) & Climber peak (kN) & At (s)\\
+\hline
+\input{plots/default-refinement.tex}
+\end{tabular}
+\end{center}
+
+Refining only the Rust step moves its first low point by at most 1.6\,mm
+relative to the nominal run. All four Rust runs first exceed 1\,kN at
+0.728\,s. Their highest sampled crest occurs at either 0.919 or 0.946\,s.
+The early force difference survives refinement, while the peak timestamp
+alone is a poor measure of when the rope takes load. Comparing material
+passage and adjacent strand tensions at each eye during loading can narrow
+down the origin of the difference. It remains open how much comes from
+guide dynamics, remeshing or the two engines' force updates.
+
+Run \path{scenarios/compare_default.py} for the paired samples, event
+times and peak table, then \path{docs/physics/plots/default_comparison.py}
+to regenerate the panels.
+
+\clearpage
+\section*{When does the rope start moving through the draws?}
+For draw $i$, let $s_i(t)$ be the sum of the unloaded piece lengths
+from the belayer to the eye. Its net passage is $q_i(t)=s_i(0)-s_i(t)$.
+Positive $q_i$ means material moved towards the climber. At every output
+time, this sum in Rust agrees with the guide's independent passage
+counter within $10^{-9}$\,m. Both strand forces are signed SLS material
+forces. Incoming and outgoing refer to traversal from belayer to climber.
+
+\begin{center}
+\resizebox{0.48\linewidth}{!}{\input{plots/default-draws-passage.tex}}\hfill
+\resizebox{0.48\linewidth}{!}{\input{plots/default-draws-pulse.tex}}
+\end{center}
+{\small Differences are Rust minus JavaScript. Draws 1, 2 and 3 are solid
+blue, dashed orange and dotted teal in ascending order. Left, net passage.
+Right, signed force on the outgoing side of each eye during the pulse
+around 641\,ms. The black dash-dotted curve is the climber's signed strand force.}
+
+\begin{center}\small
+\begin{tabular}{l r r r}
+First sampled absolute difference & Draw 1 & Draw 2 & Draw 3\\
+\hline
+1\,mm net passage, from release & 8\,ms & 11\,ms & 8\,ms\\
+25\,N incoming / outgoing, from release & 8 / 8\,ms & 12 / 11\,ms & 8 / 7\,ms\\
+100\,N incoming / outgoing, within 630--646\,ms & 639 / 638\,ms & 634 / 635\,ms & 639 / 639\,ms\\
+\end{tabular}
+\end{center}
+
+By 5\,ms, JS has fed about 0.11\,mm back towards the belayer at each
+draw, while the Rust rope has yet to slide appreciably. The nearby pieces
+are still in compression from the initial slack. JS uses the difference
+of signed spring forces to drive sliding. Rust uses the difference of the
+tensile parts of the axial loads, including axial damping. Two compressed
+strands can therefore start sliding in JS while the same eye in Rust
+stays at rest. The signed climber strand first differs by 25\,N at 9\,ms.
+
+Later, Rust feeds \emph{more} rope back through the eyes. The largest
+passage difference is 0.589\,m at the lowest eye at 454\,ms. By 750\,ms
+the passage differences are within 14\,mm at all three eyes.
+
+In the 630--646\,ms window the middle eye first differs by 100\,N,
+then the other eyes, then the climber's strand at 640\,ms. At 641\,ms
+the rope force on the climber is 406\,N in JS and 17\,N in Rust.
+Halving the Rust step moves the middle eye's incoming threshold by one
+sample and preserves this ordering. These times locate a difference
+already present along the rope before the harness peak. Several force
+waves overlap, so the sequence does not identify a unique source for
+that peak. The resulting first low points differ by only 15\,mm.
+
+The paired 1\,ms channels and threshold calculations are reproduced by
+\path{scenarios/compare_draws.py}. Run \path{docs/physics/plots/default_draws.py}
+for the two panels.

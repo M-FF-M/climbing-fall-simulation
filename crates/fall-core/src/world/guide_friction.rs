@@ -24,11 +24,12 @@ impl GuideFriction {
 /// Accepted motion and frictional work for one visit to a guide.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct GuidePassage {
-    /// Net unloaded metres paid from span i into span i+1 since registration.
+    /// Net unloaded metres paid from span i into span i+1 since registration
+    /// or the last prepared release.
     pub paid_through_m: f64,
     /// Unloaded metres per second relative to the guide, initially zero.
     pub speed_m_s: f64,
-    /// Cumulative energy dissipated at this contact (J). Sticking adds zero.
+    /// Energy dissipated here since registration or release (J). Sticking adds zero.
     pub friction_loss_j: f64,
 }
 

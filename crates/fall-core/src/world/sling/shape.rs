@@ -42,6 +42,20 @@ impl SlingShape {
         length: f64,
         planes: &[Plane],
     ) -> Result<Self, StepError> {
+        // A shape correction may move free joints, never a fixed bolt or a
+        // harness. Reject an impossible setup before recording frame zero.
+        // Allow roundoff for wall bolts computed using tan(wall angle).
+        for end in &ends {
+            let scale = end.position_m.max_abs_component().max(1.0);
+            for plane in planes {
+                let gap = plane
+                    .gap_m(end.position_m)
+                    .ok_or(StepError::NonFiniteMotion)?;
+                if gap < -32.0 * f64::EPSILON * scale {
+                    return Err(StepError::UnresolvedPlaneContact);
+                }
+            }
+        }
         let mut shape = Self {
             positions_m: [Vec3::ZERO; LINKS + 1],
             velocities_m_s: [Vec3::ZERO; LINKS + 1],
@@ -88,6 +102,12 @@ impl SlingShape {
         let sideways = axis.cross(side);
         // Try the downward bow first. Where a floor or wall obstructs it,
         // rotate about the chord and retain the least penetrating orientation.
+        let tolerance = 32.0
+            * f64::EPSILON
+            * length
+                .max(1.0)
+                .max(a.position_m.length_and_direction().0)
+                .max(b.position_m.length_and_direction().0);
         let mut best_gap = f64::NEG_INFINITY;
         for k in 0_usize..16 {
             let angle = k.div_ceil(2) as f64 * std::f64::consts::TAU / 16.0
@@ -113,8 +133,45 @@ impl SlingShape {
                 best_gap = gap;
                 self.positions_m = candidate;
             }
-            if gap >= -32.0 * f64::EPSILON * length {
+            if gap >= -tolerance {
                 break;
+            }
+        }
+        // A long arc can curl past the bolt in *every* orientation. In
+        // that case seed a fold with two straight legs of length L/2.
+        // It preserves all twelve link lengths, even in a tight corner.
+        if best_gap < -tolerance {
+            let height = 0.5 * ((length - distance) * (length + distance)).sqrt();
+            let chord = b.position_m - a.position_m;
+            let middle = a.position_m + chord * 0.5;
+            // A transverse direction parallel to one plane can always be
+            // signed to face out of a second. Try the natural sideways
+            // direction first, as in the JavaScript setup preview.
+            let directions = [sideways, side]
+                .into_iter()
+                .chain(planes.iter().map(|p| axis.cross(p.normal)));
+            'search: for direction in directions {
+                let (size, unit) = direction.length_and_direction();
+                if size < 1e-8 {
+                    continue;
+                }
+                for sign in [1.0, -1.0] {
+                    let offset = unit.unwrap() * (sign * height);
+                    // Convex half-spaces contain the entire leg if both
+                    // endpoints are inside. Only the apex needs testing.
+                    if planes
+                        .iter()
+                        .any(|p| p.gap_m(middle + offset).is_none_or(|g| g < -tolerance))
+                    {
+                        continue;
+                    }
+                    for i in 1..LINKS {
+                        let f = i as f64 / n;
+                        self.positions_m[i] =
+                            a.position_m + chord * f + offset * (2.0 * f.min(1.0 - f));
+                    }
+                    break 'search;
+                }
             }
         }
         if best_gap < 0.0 {
@@ -206,6 +263,18 @@ impl SlingShape {
     ) -> Result<(), StepError> {
         let p = &mut self.positions_m;
         let v = &mut self.velocities_m_s;
+        // In an acute corner projection onto plane B can undo contact
+        // with A. Finish parallel to B, even on the last permitted sweep.
+        // For t = nA - (nA·nB)nB, nA·t = |t|² and nB·t = 0. Store the
+        // displacement that opens exactly one metre of clearance at A.
+        let corner = match planes {
+            [a, b] if a.normal.dot(b.normal) < 0.0 => {
+                let tangent = a.normal - b.normal * a.normal.dot(b.normal);
+                let scale = tangent.dot(tangent);
+                (scale > 1e-14).then(|| (a, tangent * (1.0 / scale)))
+            }
+            _ => None,
+        };
         // An end link moves only its free joint. Interior links split the
         // length error equally. Alternate sweep direction to reduce bias.
         let almost_straight = span(p[0], p[LINKS])?.0 > 0.95 * LINKS as f64 * link;
@@ -245,6 +314,13 @@ impl SlingShape {
                     }
                     if gap <= 0.0 {
                         *velocity = *velocity - plane.normal * velocity.dot(plane.normal).min(0.0);
+                    }
+                }
+                if let Some((a, correction)) = corner {
+                    let gap = a.gap_m(*point).ok_or(StepError::NonFiniteMotion)?;
+                    if gap < 0.0 {
+                        *point = *point - correction * gap;
+                        *velocity = *velocity - correction * velocity.dot(a.normal).min(0.0);
                     }
                 }
             }

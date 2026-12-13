@@ -20,12 +20,13 @@ SUBSTEPS = 16
 def legacy_frame(row, styles):
     time, points, vertices, rope, maxima, kinetic, potential, *hardware = row
     bodies = []
-    # Native order follows the loaded rope from the belayer up to the climber.
-    # Legacy order is climber, belayer, the three draws, then the rope.
-    for source, style in zip([4, 0, 1, 2, 3], styles):
+    # Native order follows the rope from the belayer to the climber or bare tip.
+    # The UI expects that far endpoint first, then the belayer, draws and rope.
+    last = len(points) - 1
+    for source, style in zip([last, *range(last)], styles[:-1], strict=True):
         x, y, z, force, average, peak, speed, peak_speed, ke, pe = points[source]
         body = {**style, "visibleState": {**style["visibleState"], "position": [x, y, z]}}
-        if hardware or source in (4, 0, 3):
+        if hardware or source in (last, 0, last - 1):
             body.update(forces={"current": force, "average": average, "averageWindow": 0.05},
                         speed={"current": speed}, energy={"kinetic": ke, "potential": pe, "overall": ke + pe},
                         runningMaxima={"speed": peak_speed, "force": peak, "forceAvgWindow": 0.05})
@@ -50,6 +51,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--substeps", type=int, default=SUBSTEPS, help="steps per archived 10 µs interval")
     parser.add_argument("--output", type=Path, help="override the default filename for the selected replay")
+    parser.add_argument("--guide-contact-length", type=float, metavar="METRES",
+                        help="include bending at the eyes of the fitted-rope replay (E0 uses 0.02 m)")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--remeshed", action="store_true",
                        help="export the default SLS replay with adaptive rope segments")
@@ -76,6 +79,11 @@ def main():
     parser.add_argument("--preview-seconds", type=float, metavar="SECONDS",
                         help="end a slung-draw preview on this 100 FPS frame and save it separately")
     args = parser.parse_args()
+    contact_length = args.guide_contact_length
+    if contact_length is not None and not (
+        args.slung_power_law and math.isfinite(contact_length) and contact_length > 0
+    ):
+        parser.error("--guide-contact-length needs --slung-power-law and a positive finite length in metres")
     if args.substeps < 1:
         parser.error("--substeps must be positive")
     contact = args.terminal_contact or args.contact_window
@@ -119,6 +127,8 @@ def main():
     for p in route:
         values.extend(p)
     values.extend(extra)
+    if contact_length is not None:
+        values.append(contact_length)
     command = ["cargo", "run", "--offline", "--locked", "--release", "--quiet",
                "-p", "fall-core", "--example", "default_replay"]
     if slung:
@@ -201,6 +211,9 @@ def main():
                                 "ropeRestLength_m": rest, "carabinerMass_kg": slung_draws.CARABINER_MASS,
                                 "slingLength_m": slung_draws.SLING_LENGTH,
                                 "plannedDuration_s": run["configuration"]["simulation-duration"]}
+        if contact_length is not None:
+            saved["rustCapture"]["guideContactLength_m"] = contact_length
+            filename = filename.replace("power-law", "power-law-guide-bending")
     output = args.output or HERE / filename
     data = json.dumps(saved, allow_nan=False, separators=(",", ":"))
     output.write_bytes((data + "\n").encode())

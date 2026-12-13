@@ -1,0 +1,71 @@
+% !TEX root = physics.tex
+\section*{How a sling clears the wall and floor}
+The setup treats the wall and floor as planes. With $\mathbf n$ the
+unit normal pointing into the open space and $\mathbf q$ a point on
+the plane, an admissible position $\mathbf p$ has signed gap
+$g=\mathbf n\cdot(\mathbf p-\mathbf q)\geq 0$ in metres. The gap varies
+linearly along a straight link. Checking every vertex therefore covers
+the entire sling centreline, including both attachments.
+
+\textbf{A low quickdraw.}
+First try the hanging position on page~106. If the eye would lie below
+the floor, keep the bolt and sideways coordinate fixed. For bolt height
+$h$ above the floor and sling length $L$ (both in m), the eye starts
+$\sqrt{L^2-h^2}$ outwards from the bolt and $h$ below it. A 20\,cm sling
+on a bolt 6\,cm above the floor reaches 19.1\,cm outwards. This choice
+keeps the full length before the climbing rope is threaded. Removing the
+floor restores the freely hanging position.
+
+\begin{center}
+\begin{tikzpicture}[font=\small,>=Latex]
+  \draw[gray,very thick] (0,0)--(5.5,0) node[below left]{floor};
+  \draw[gray,very thick] (0,0)--(0,2.1) node[above]{wall};
+  \draw[sectionblue,very thick] (0,1.2)--(3.816,0) node[midway,above,sloped]{$L$};
+  \draw[<->] (-.45,0)--(-.45,1.2) node[midway,left]{$h$};
+  \fill (0,1.2) circle (2pt) node[above right]{bolt};
+  \fill (3.816,0) circle (2pt) node[above right]{eye};
+  \node at (2.25,-.92) {Quickdraw, side view};
+  \begin{scope}[xshift=8cm]
+    \draw[gray,very thick] (0,-.15)--(0,2.1) node[above]{wall};
+    \draw[gray,dashed] (0,0)--(4.3,0) node[midway,above]{$r$};
+    \draw[sectionblue,very thick] (0,0)
+      foreach \i in {1,...,12} { -- ({2.15-2.15*cos(15*\i)},{2.15*sin(15*\i)}) };
+    \foreach \i in {1,...,11}
+      \fill[sectionblue] ({2.15-2.15*cos(15*\i)},{2.15*sin(15*\i)}) circle (1.5pt);
+    \fill (0,0) circle (2pt) node[below]{bolt};
+    \fill (4.3,0) circle (2pt) node[below]{harness};
+    \node at (2.15,-.92) {Tether on the floor, top view};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\textbf{A slack belayer tether.}
+Let $r$ be the straight distance between attachments in metres. For
+$r<L$, twelve equal links with a turn of $2u$ radians between successive
+links form an arc. Summing their projections onto the chord gives
+\[
+  \frac{r}{L}=\frac{\sin(12u)}{12\sin u},
+  \qquad 0<u\leq\frac{\pi}{12}.
+\]
+Bisect for $u$, then try a downward bend and rotate it about the chord
+in increments of $22.5^\circ$ to find a clear orientation. A long arc can
+curl behind its bolt in every orientation. In that case two legs of length
+$L/2$ meet at a point $\frac12\sqrt{L^2-r^2}$ from the chord midpoint,
+perpendicular to the chord. The bend can run parallel to one plane and
+point away from the other. The fold preserves the length even when a
+smooth arc would cross a barrier.
+
+\textbf{During motion.}
+JavaScript reconstructs the tether at each sample. Rust advances the
+joints as on page~45. Where an overhang meets the floor, correcting one
+gap can push the joint through the other plane. The joint can slide along
+the second plane to clear the first. For sustained simultaneous contact
+of a moving attachment, Rust solves the two contact reactions together
+after three ordinary sweeps. The interior shape transmits no extra load
+to the tether ends. Both models neglect webbing thickness and friction
+against the planes.
+
+{\small\textbf{Code.} See \path{HarnessTether.fold} in
+\path{resources/physics-engine/physics.js}, \path{SlingShape::place} in
+\path{world/sling/shape.rs} and \path{World::iterate_constraints} in
+\path{world/constraints.rs}.}

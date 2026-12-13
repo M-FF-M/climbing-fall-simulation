@@ -161,7 +161,10 @@ fn bent_spans_use_local_tangents_and_include_bending_and_damping_in_the_body_loa
         + w.rope(right).unwrap().bend_sample(1).unwrap().forces_n[0];
     same(
         s.rope_force_n(),
-        s.tension_resultant_n() + (Y - X) * 6.0 + bend,
+        s.tension_resultant_n()
+            + (Y - X) * 6.0
+            + bend
+            + w.guide_bend_sample(path, 0).unwrap().forces_n[1],
     );
     w.step(0.0, Vec3::ZERO, |_| Ok(())).unwrap();
     same(

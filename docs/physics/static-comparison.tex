@@ -1,0 +1,59 @@
+% !TEX root = physics.tex
+\section*{Do the static gauge readings reach equilibrium?}
+The archived tensile machine prescribes force on a uniform 1.5\,m SLS
+specimen with negligible jaw inertia and rope weight. It ramps from zero
+to 80\,kg in 10\,s, holds for 180\,s, unloads over 10\,s and rests for
+600\,s. It then ramps to 5\,kg and later to 80\,kg, each over 10\,s,
+holding each load for 60\,s. Mark a 1\,m gauge at the end of the 5\,kg
+hold. The same marks at the end of the 80\,kg hold give
+$s=100(L_{80}/L_5-1)\%$, where $L_5$ and $L_{80}$ are the jaw separations.
+
+\begin{center}
+\resizebox{0.48\linewidth}{!}{\input{plots/static-comparison-history.tex}}\hfill
+\resizebox{0.48\linewidth}{!}{\input{plots/static-comparison-lag.tex}}
+\end{center}
+{\small Rust is solid blue, JavaScript dashed orange. Left, extension
+of the entire specimen, with diamonds at the two readings. Right,
+equilibrium length at the current load minus simulated length. The final
+80\,kg ramp ends at 880\,s.}
+
+\textbf{Force control.} Let $C=7.9\,10^{-5}$\,N$^{-1}$ be the
+instantaneous compliance, $p=0.6$ the equilibrium spring's stiffness
+fraction, and $z$ the Maxwell dashpot strain. At each 1\,ms step, advance
+$z$ at the previous strain, then set the jaw position to satisfy
+\[
+   F=mg=\frac{\epsilon-(1-p)z}{C}, \qquad
+   L=L_0\big[1+CF+(1-p)z\big].
+\]
+Rust's \path{StandardLinearSolid::relax} uses exponential relaxation at
+fixed strain. JS uses a forward Euler update. Over 940\,001 paired frames
+the largest jaw-length difference is 5.17\,$\mu$m.
+
+At equilibrium $z=\epsilon$, so $L_{\rm eq}(F)=L_0(1+CF/p)$. Under
+constant force, $\dot z=(CF-pz)/\tau$ gives a creep time of
+$\tau/p=0.167$\,s for this rope. At the end of the final ramp the Rust
+specimen is 0.973\,mm short of equilibrium. One second later the gap is
+2.44\,$\mu$m. Both 60\,s holds are long enough to make this difference
+negligible at the gauge readings.
+
+\begin{center}\small
+\begin{tabular}{l r r r}
+ & $L_5$ at 870\,s (m) & $L_{80}$ at 940\,s (m) & Static elongation\\
+\hline
+JS SLS replay & 1.5096844 & 1.6549506 & 9.622288\%\\
+Rust SLS replay & 1.5096844 & 1.6549506 & 9.622288\%\\
+SLS equilibrium & 1.5096844 & 1.6549506 & 9.622288\%\\
+Fitted power-law equilibrium & 1.5159531 & 1.6618225 & 9.622288\%\\
+\end{tabular}
+\end{center}
+
+The fitter uses the same gauge ratio with its recovered equilibrium law
+$\epsilon(F)=(F/K)^{1/n}+F/K_{r0}$. Its existing fit to the three synthetic
+ratings predicts different absolute lengths for a 1.5\,m specimen, yet its
+1\,m gauge also reads 1.0962229\,m under 80\,kg. The static rating
+constrains this ratio. The replay shows why approximating the readings by
+equilibrium works for the reference SLS and how an earlier reading would
+retain a dependence on loading history.
+
+Run \path{scenarios/compare_static.py} for the comparison and
+\path{docs/physics/plots/static_comparison.py} for the panels.

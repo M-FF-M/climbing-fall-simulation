@@ -1,0 +1,35 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (10.02, 2.42);
+    \draw[black,line width=1.1pt] (0.316, 0.4) -- (9.673, 0.4);
+  \end{scope}
+  \node[circle,fill=black,minimum width=3.3pt,inner sep=0pt] at (0.316, 0.400) {};
+  \node[circle,fill=black,minimum width=3.3pt,inner sep=0pt] at (9.673, 0.400) {};
+  \node[diamond,fill=sectionblue,minimum width=5pt,minimum height=5pt,inner sep=0pt] at (1.655, 0.400) {};
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (10.02, 2.42);
+    \draw[black,line width=1.1pt] (0.316, 1.2) -- (9.673, 1.2);
+  \end{scope}
+  \node[circle,fill=black,minimum width=3.3pt,inner sep=0pt] at (0.316, 1.200) {};
+  \node[circle,fill=black,minimum width=3.3pt,inner sep=0pt] at (9.673, 1.200) {};
+  \node[diamond,fill=sectionblue,minimum width=5pt,minimum height=5pt,inner sep=0pt] at (4.234, 1.200) {};
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (10.02, 2.42);
+    \draw[black,line width=1.1pt] (0.316, 2) -- (9.673, 2);
+  \end{scope}
+  \node[circle,fill=black,minimum width=3.3pt,inner sep=0pt] at (0.316, 2.000) {};
+  \node[circle,fill=black,minimum width=3.3pt,inner sep=0pt] at (9.673, 2.000) {};
+  \node[diamond,fill=sectionblue,minimum width=5pt,minimum height=5pt,inner sep=0pt] at (7.915, 2.000) {};
+  \draw[->] (-0.20, 0.00) -- (10.40, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 2.80);
+  \draw (0.32, 0.10) -- (0.32, -0.10) node[below] {$0$};
+  \draw (2.42, 0.10) -- (2.42, -0.10) node[below] {$20$};
+  \draw (4.53, 0.10) -- (4.53, -0.10) node[below] {$40$};
+  \draw (6.63, 0.10) -- (6.63, -0.10) node[below] {$60$};
+  \draw (8.74, 0.10) -- (8.74, -0.10) node[below] {$80$};
+  \draw (0.10, 0.40) -- (-0.10, 0.40) node[left] {$1$};
+  \draw (0.10, 1.20) -- (-0.10, 1.20) node[left] {$2$};
+  \draw (0.10, 2.00) -- (-0.10, 2.00) node[left] {$3$};
+  \node[right] at (10.40, 0.00) {$s$ (mm)};
+  \node[above] at (0.00, 2.80) {Draw};
+\end{tikzpicture}

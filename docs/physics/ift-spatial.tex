@@ -1,0 +1,113 @@
+% !TEX root = physics.tex
+\section*{How does the IFT drop 4 rope transfer to the 3D norm rig?}
+An 80\,kg mass falls through the archived UIAA-style setup with the
+8.9\,mm specimen's power-law coefficients. They were fitted to the
+first two catches of this IFT test with one uniformly strained span.
+The dotted curves reproduce that 1D fit. The dashed curves use the same
+coefficients for each piece of the 3D rope, starting from the archived
+release above the eye. Both simulated ropes start fully recovered.
+
+\begin{center}
+\begin{minipage}{.48\linewidth}\centering
+\textbf{First catch and rebound}\\[2pt]
+\resizebox{\linewidth}{!}{\input{plots/ift-spatial-catch-1.tex}}
+\end{minipage}\hfill
+\begin{minipage}{.48\linewidth}\centering
+\textbf{Second catch and rebound}\\[2pt]
+\resizebox{\linewidth}{!}{\input{plots/ift-spatial-catch-2.tex}}
+\end{minipage}
+
+{\small\textcolor{sectionblue}{\rule[.5ex]{1.6em}{1pt}} IFT measurement
+\quad \textcolor{tumOrange}{\tikz\draw[dashed,thick](0,0)--(.55,0);} Rust 3D
+\quad \textcolor{black!60}{\tikz\draw[dotted,thick](0,0)--(.55,0);} original 1D fit}
+\end{center}
+Each panel follows force $F$ on the mass through loading and unloading.
+Travel $x=h_e-h$ is positive downwards from first engagement. The second
+panel keeps that same zero and uses an expanded force scale. Negative
+$x$ shows the mass rebounding above its engagement height.
+
+\begin{center}\small
+\begin{tabular}{l r r r}
+ & IFT measured & Rust 3D & Original 1D fit\\ \hline
+First peak force (kN) & 8.274 & 8.239 & 8.443\\
+First maximum travel from engagement (m) & 0.888 & 0.983 & 0.912\\
+Rise from first low point to rebound apex (m) & 1.031 & 0.931 & 1.059\\
+Second peak force (kN) & 2.918 & 2.679 & 3.135\\
+Second maximum travel from first engagement (m) & 0.643 & 0.654 & 0.658\\
+Time from first engagement to second low point (s) & 1.139 & 1.060 & 1.127\\
+\end{tabular}
+\end{center}
+
+\textbf{Where the extra 9.5\,cm comes from.}
+Relative to the eye, the first force rise occurs at $-2.249$\,m in 3D
+and $-2.293$\,m in the measurement. The 3D mass therefore starts accumulating
+travel 4.4\,cm higher. Its low point is also 5.1\,cm deeper ($-3.232$
+versus $-3.181$\,m). Both effects contribute even though the incident
+speeds agree within 0.011\,m/s. The first peaks differ by only 0.035\,kN.
+
+\textbf{What changes on rebound.}
+The 3D mass rises 10.0\,cm less. It descends 0.602\,m from that apex to
+the second bottom, compared with 0.786\,m at IFT. Less gravitational
+energy is available on this descent, consistent with the earlier second
+low point and the 0.239\,kN smaller second peak. A control run sets
+only the eye friction to zero. It recovers 4.1\,cm of rebound rise, but
+the first bottom moves another 4.9\,cm down and the second peak falls to
+2.578\,kN. Eye friction alone cannot explain all three differences.
+
+\clearpage
+\section*{Reading the two falls with the same specimen}
+\textbf{Norm-fall alignment.}
+In the IFT record the force and camera have separate clocks. We retain
+the report's affine camera clock fitted to acceleration through the
+first two catches. Heights are interpolated to the force clock.
+On each force record a 10\,ms moving average locates the first sustained
+rise above the baseline (at least 0.15\,kN for 10\,ms). Backtracking to
+the lower onset threshold (at least 0.04\,kN above baseline) sets $h_e$.
+The physical and numerical clocks have independent origins. No additional
+time or horizontal translation was fitted to the loops.
+
+The measured curves use baseline-corrected force at 0.5\,ms spacing.
+The 3D curves use the magnitude of the rope force on the mass, sampled
+every 1\,ms after subtracting gravity. A centred Gaussian with a 3\,ms
+standard deviation smooths both for plotting and peak comparisons.
+The 1D curve is the constitutive tension evaluated from its fitted
+initial conditions. The IFT report's 27.09\% dynamic elongation uses
+the preloaded hanging height and gauge length. The plotted $x$ is
+travel measured from the first detectable force rise.
+
+\textbf{What the comparison can identify.}
+The original fit uses a massless 2.593\,m effective span and the measured
+9.449\,m/s engagement speed. The 3D rig has 2.611\,m of distributed rope,
+71 initial elastic pieces, a 0.310\,m fixed-side leg, and a point eye
+with $\mu=0.125$. Each piece has its own strain and recovery state.
+The IFT apparatus includes a guided mass, a tie-in knot, an orifice
+and bollard wraps. The 3D rig represents the anchor with a fixed
+endpoint and permits sideways motion of the falling mass. The fitted
+1D coefficients already reflect the response of the test assembly.
+The recorded height and force do not determine separate losses in the
+rope, knot and fixture.
+
+\textbf{Four clipped draws on a gym overhang.}
+The same specimen arrests a 70\,kg climber on a $10^\circ$ overhang,
+with a freely moving 70\,kg belayer initially on the floor. The
+climber starts at 6.30\,m, exactly 1.00\,m above the fourth eye.
+Each eye hangs on a 0.20\,m sling. The fixed bolt depth is computed
+from the wall plane at the bolt's own height. Coordinates below are
+in metres, with sideways offsets measured from the belayer's line.
+
+\begin{center}\small
+\begin{tabular}{c r r r r}
+Draw & Bolt height & Eye height & Sideways offset & Distance from previous eye\\ \hline
+1 & 2.90 & 2.70 & 0.00 & ---\\
+2 & 3.75 & 3.55 & $+0.08$ & 0.867\\
+3 & 4.60 & 4.40 & $-0.05$ & 0.873\\
+4 & 5.50 & 5.30 & $+0.10$ & 0.926\\
+\end{tabular}
+\end{center}
+EN~12572-1:2017, \S4.1 limits the first protection point to 3.10\,m
+and measures permanent-draw spacing between the lower ends. All three
+distances are below 1.00\,m. The gym rope has 0.10\,m initial slack.
+At 100 frames/s the lowest recorded tie-in height is 1.484\,m at
+2.72\,s. Part of the descent lifts the belayer, whose height reaches
+1.662\,m. Open \emph{Load from file} and choose
+\path{captures/rust-gym/gym-ift4-100fps.json} to watch the fall.

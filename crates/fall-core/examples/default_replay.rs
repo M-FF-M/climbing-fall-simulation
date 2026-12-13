@@ -4,8 +4,15 @@
 use fall_core::sls::StandardLinearSolid;
 use fall_core::vec3::Vec3;
 use fall_core::world::recording::{WorldRecorder, WorldSample};
-use fall_core::world::{BodyId, GuideFriction, Plane, RopeId, RopeMaterial, SegmentDamping, World};
-use std::collections::VecDeque;
+use fall_core::world::{
+    BodyId, GuideFriction, Plane, RopeMaterial, RopePathId, SegmentDamping, World,
+};
+#[path = "fixtures/resolved_scenario.rs"]
+mod resolved_scenario;
+use resolved_scenario::RunSettings;
+#[path = "../../fall-cli/src/channels.rs"]
+mod channels;
+use channels::{BodyHistory, rope_values};
 use std::io::{self, Read};
 #[path = "fixtures/contact_window.rs"]
 mod contact_window;
@@ -22,63 +29,13 @@ mod slung_draws;
 #[path = "fixtures/terminal_contact.rs"]
 mod terminal_contact;
 
-/// The UI graphs the trailing 50 ms mean of the smooth body-force magnitude.
-/// During startup the first observation fills the part before release.
-#[derive(Default)]
-struct BodyHistory {
-    window: VecDeque<f64>,
-    sum: f64,
-    average: f64,
-    peak_average: f64,
-    peak_speed: f64,
-}
-
-impl BodyHistory {
-    fn observe(&mut self, force: f64, speed: f64, width: usize) {
-        if self.window.len() == width {
-            self.sum -= self.window.pop_front().unwrap();
-        }
-        self.window.push_back(force);
-        self.sum += force;
-        self.average =
-            (self.sum + (width - self.window.len()) as f64 * self.window[0]) / width as f64;
-        self.peak_average = self.peak_average.max(self.average);
-        self.peak_speed = self.peak_speed.max(speed);
-    }
-}
-
-/// Legacy rope graphs use the rest-length-weighted signed material force,
-/// the force in each terminal piece and the change in total contour length.
-/// Keep these view-specific averages and conventions out of the core recorder.
-fn rope_values(world: &World, spans: &[RopeId], rest: f64) -> [f64; 5] {
-    let mut extension = 0.0;
-    let mut signed_mean = 0.0;
-    let mut first = None;
-    let mut last = 0.0;
-    let mut elastic = 0.0;
-    for &span in spans {
-        let rope = world.rope(span).unwrap();
-        for i in 0..rope.nodes().len() - 1 {
-            if let Some(piece) = world.segment_sample(span, i) {
-                let force = piece.axial_force_n;
-                first.get_or_insert(force);
-                last = force;
-                extension += piece.strain * piece.rest_length_m;
-                signed_mean += force * piece.rest_length_m;
-                elastic += piece.stored_energy_j;
-            }
-        }
-    }
-    [extension, signed_mean / rest, first.unwrap(), last, elastic]
-}
-
 /// Write a row of numeric data for the legacy JSON adapter. Snapshot body
 /// IDs join shared guide nodes once, even if a span's membership has changed.
 fn write_frame(
     world: &World,
     frame: &WorldSample,
-    ids: &[BodyId; 5],
-    histories: &[BodyHistory; 5],
+    ids: &[BodyId],
+    histories: &[BodyHistory],
     mut values: [f64; 5],
     peaks: [f64; 5],
 ) {
@@ -107,19 +64,18 @@ fn write_frame(
         .collect();
     let mut vertices = Vec::new();
     let path = &frame.paths[0];
-    assert_eq!(path.spans.len(), ids.len() - 1);
-    assert!(
-        path.guides
-            .iter()
-            .copied()
-            .eq(ids[1..4].iter().map(|id| id.centre()))
-    );
+    for i in 0..path.guides.len() {
+        values[4] += world.guide_bend_sample(path.id, i).unwrap().stored_energy_j;
+    }
+    let route: Vec<_> = std::iter::once(ids[0].centre())
+        .chain(path.guides.iter().copied())
+        .chain(std::iter::once(ids.last().unwrap().centre()))
+        .collect();
     for (i, id) in path.spans.iter().enumerate() {
         let span = frame.spans.iter().find(|s| s.id == *id).unwrap();
-        // The two harnesses and the three eyes keep their identities.
-        // Read each strand's interior nodes from this frame's live mesh.
-        assert_eq!(span.nodes.first(), Some(&ids[i].centre()));
-        assert_eq!(span.nodes.last(), Some(&ids[i + 1].centre()));
+        // A bare tip can leave a draw. Use the actual threading at this frame.
+        assert_eq!(span.nodes.first(), Some(&route[i]));
+        assert_eq!(span.nodes.last(), Some(&route[i + 1]));
         // The fitted rope stores elastic energy in its bends as well as in
         // its axial material. Each interior joint belongs to exactly one span.
         let rope = world.rope(*id).unwrap();
@@ -147,6 +103,32 @@ fn write_frame(
 fn main() {
     let mut input = String::new();
     io::stdin().read_to_string(&mut input).unwrap();
+    if matches!(
+        std::env::args().nth(1).as_deref(),
+        Some("--free-traverse" | "--resolved-slings")
+    ) {
+        let setup = resolved_scenario::read(&input);
+        assert_eq!(setup.planes.len(), 2); // wall and floor in the current playback
+        // The legacy adapter displays a bolt and sling for every internal eye.
+        assert!(setup.slings.iter().all(Option::is_some));
+        let mut world = setup.world;
+        let path = setup.path;
+        let rest = world
+            .rope_path(path)
+            .unwrap()
+            .spans()
+            .iter()
+            .map(|&s| {
+                (0..world.rope(s).unwrap().nodes().len() - 1)
+                    .map(|j| world.segment_sample(s, j).unwrap().rest_length_m)
+                    .sum::<f64>()
+            })
+            .sum();
+        let ids: Vec<_> = setup.attachments.iter().map(|(_, a)| a.body_id()).collect();
+        world.step(0.0, setup.gravity, |_| Ok(())).unwrap();
+        write_replay(world, path, &ids, rest, setup.gravity, setup.run);
+        return;
+    }
     if std::env::args().nth(1).as_deref() == Some("--one-eye") {
         one_eye::run(&input);
         return;
@@ -174,12 +156,14 @@ fn main() {
     let output = std::env::args().nth(1);
     let slung = output.as_deref() == Some("--slung-power-law");
     let extra = slung.then(|| {
-        let law = slung_draws::material(std::array::from_fn(|_| next()));
+        let law = resolved_scenario::fitted_material(std::array::from_fn(|_| next()));
         let length = next();
         let eye_mass = next();
         let bolts = std::array::from_fn(|_| Vec3::new(next(), next(), next()));
         (law, length, eye_mass, bolts)
     });
+    // The optional final value selects a finite bearing in the fitted-rope experiment.
+    let guide_contact_m = if slung { numbers.next() } else { None };
     assert!(numbers.next().is_none());
     let gravity = Vec3::new(0.0, -9.807, 0.0);
     let mut world = World::new();
@@ -230,6 +214,10 @@ fn main() {
             .unwrap()
     });
     let path = world.add_rope_path(&spans).unwrap();
+    // Archived Phase D replays used freely turning eyes, including the fitted rope.
+    world
+        .set_guide_contact_length(path, guide_contact_m)
+        .unwrap();
     // Both replays use the same resolved scene. The original holds the node
     // counts fixed. The remeshed replay uses the policy validated in D15h.
     use fall_core::world::GuideMesh;
@@ -283,18 +271,44 @@ fn main() {
         default_mesh_trace::write(&mut world, path, ids, gravity, dt, stride, steps);
         return;
     }
-    let mut recorder = WorldRecorder::new(&world, dt, stride as u64).unwrap();
-    let mut histories = std::array::from_fn(|_| BodyHistory::default());
-    let mut values = rope_values(&world, &spans, rest);
+    write_replay(
+        world,
+        path,
+        &ids,
+        rest,
+        gravity,
+        RunSettings {
+            step_s: dt,
+            duration_s: duration,
+            capture_interval_s: 1.0 / fps,
+            force_average_s: 0.05,
+        },
+    );
+}
+
+fn write_replay(
+    mut world: World,
+    path: RopePathId,
+    ids: &[BodyId],
+    rest: f64,
+    gravity: Vec3,
+    run: RunSettings,
+) {
+    let dt = run.step_s;
+    let stride = (run.capture_interval_s / dt).round() as u64;
+    let steps = (run.duration_s / dt).round() as usize;
+    let mut recorder = WorldRecorder::new(&world, dt, stride).unwrap();
+    let mut histories: Vec<_> = ids.iter().map(|_| BodyHistory::at_release(0.0)).collect();
+    let mut values = rope_values(&world, world.rope_path(path).unwrap().spans(), rest);
     let mut peaks = [0.0, values[1], values[2], values[3], 0.0];
     let initial = recorder.sample(&world);
-    write_frame(&world, &initial, &ids, &histories, values, peaks);
-    let width = (0.05 / dt).round() as usize;
+    write_frame(&world, &initial, ids, &histories, values, peaks);
+    let width = (run.force_average_s / dt).round() as usize;
     for step in 1..=steps {
         let frame = recorder
             .step(&mut world, gravity, |_| Ok(()))
             .unwrap_or_else(|e| {
-                if slung {
+                if !initial.slings.is_empty() {
                     slung_draws::report_terminal_span(&world, path);
                 }
                 panic!("at step {step}, t={} s: {e:?}", step as f64 * dt)
@@ -309,7 +323,7 @@ fn main() {
         }
         values = rope_values(&world, world.rope_path(path).unwrap().spans(), rest);
         let speed = world
-            .body(ids[4])
+            .body(*ids.last().unwrap())
             .unwrap()
             .centre
             .velocity_m_s
@@ -323,7 +337,7 @@ fn main() {
             *peak = peak.max(value);
         }
         if let Some(frame) = frame {
-            write_frame(&world, &frame, &ids, &histories, values, peaks);
+            write_frame(&world, &frame, ids, &histories, values, peaks);
         }
     }
 }

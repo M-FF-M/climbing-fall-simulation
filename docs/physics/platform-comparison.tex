@@ -1,0 +1,95 @@
+% !TEX root = physics.tex
+\section*{Does the fitted five-draw fall run the same way in WebAssembly?}
+The Windows x64 native release library and the 32-bit WebAssembly module
+compiled from the same Rust source start from the fitted-rope release on
+page~101. Both hosts read the same input bytes, take 300,000 nominal
+steps of 10\,$\mu$s and report at the same 3,001 instants. At each
+millisecond we compare 3D positions of both harnesses and all five eyes,
+the climber's rope force, five eye loads and five bolt reactions.
+
+\begin{center}
+\resizebox{0.47\linewidth}{!}{\input{plots/platform-height.tex}}\hfill
+\resizebox{0.47\linewidth}{!}{\input{plots/platform-force.tex}}
+\end{center}
+{\small Native is solid blue, Wasm dashed orange. On the left the upper
+curves belong to the climber and the lower curves to the belayer.
+The rope force on the right includes damping and excludes gravity.
+The two targets' traces overlap at this scale.}
+
+Each host first records a complete fall. During the first catch a
+zero-time force probe on a copy of the world gives the raw peak at
+solver cadence. Vertical-velocity sign changes give the first low
+point and rebound apex. The native run also checks its measurements
+against the independently recorded E7 fall. The offline driver is
+\path{scenarios/compare_platforms.py}.
+
+\begin{center}\small
+\begin{tabular}{l r r r}
+ & Native & Wasm & Wasm minus native\\ \hline
+Time of peak force (s) & 1.08561 & 1.08561 & 0 steps\\
+Raw peak force (N) & 2408.637 & 2408.555 & $-0.082$\,N\\
+Time of first low point (s) & 1.39464 & 1.39466 & $+2$ steps\\
+Low point above floor (m) & 2.099720 & 2.099675 & $-0.045$\,mm\\
+Time of rebound apex (s) & 1.93717 & 1.93751 & $+34$ steps\\
+First rebound apex (m) & 2.272378 & 2.272340 & $-0.038$\,mm\\
+\end{tabular}
+\end{center}
+
+In the full three seconds, the largest simultaneous 3D separation of
+the two climber trajectories was 0.0702\,mm (RMS 0.0315\,mm).
+For the belayer it was 0.0278\,mm and for the five moving eyes the
+largest was 0.1482\,mm at draw~1. The greatest difference between
+climber rope forces at the same millisecond was 2.30\,N (RMS 0.081\,N).
+This compares the entire histories. Comparing only the two first-catch
+maxima gives the smaller 0.082\,N difference in the table.
+
+\clearpage
+\section*{Short force pulses and the cost of a complete fall}
+\begin{center}
+\resizebox{0.47\linewidth}{!}{\input{plots/platform-eye-pulse.tex}}\hfill
+\resizebox{0.47\linewidth}{!}{\input{plots/platform-bolt-pulse.tex}}
+\end{center}
+{\small Native is solid blue, Wasm dashed orange. On the left, lines
+join instantaneous eye-force samples at 1\,ms spacing. On the right
+each plateau covers the 1\,ms bin over which the sling delivered its
+impulse to the bolt. The time windows differ.}
+
+Two local loads distinguish the targets more clearly than the harness
+trajectories. At 1.763\,s, draw~5 carries 917.4\,N on native and
+863.9\,N on Wasm. Yet the maximum over the entire fall is 3986.02
+versus 3986.03\,N. At bolt~1, a pulse falls mostly in the bin ending at
+2.013\,s on native and the bin ending at 2.014\,s on Wasm. The greatest
+single-bin difference is 43.88\,N. Summing the two bin impulse
+magnitudes gives 0.04782 and 0.04765\,N\,s respectively. This explains
+how a small change in timing can produce a large difference between
+individual bolt samples.
+
+\textbf{Runtime on this machine.} After the recorded pass, reset the
+world from its input before each of three timed runs. A host wall clock
+surrounds one call that executes all 300,000 steps. The only output of
+this call is the final climber height, which must match the captured
+height exactly on its own target. The observed pass additionally probes
+force, locates events and stores frames. Its time includes first use of
+the module. The last column times the copy of the complete result into
+host memory. Compilation, initialization and file output are excluded.
+
+\begin{center}\small
+\begin{tabular}{l r r r r}
+ & \multicolumn{2}{c}{Integration only (s)} & With sampling (s) & Copy (ms)\\
+Target & Median & Range & One run & One copy\\ \hline
+\input{plots/platform-timing.tex}
+\end{tabular}
+\end{center}
+
+The two integration ranges overlap. In an earlier two-repeat check
+the native runs took 24.82--25.04\,s and the Wasm runs took
+37.21--37.39\,s, even though the recorded histories reproduced byte
+for byte. A further check with the target order reversed took
+44.73\,s native and 58.78\,s Wasm, with identical captures to the
+earlier comparisons on each target. The measured speed ranking
+therefore depends on the run.
+These are headless Windows x64 timings with Node/V8 hosting Wasm.
+The benchmark transfers one complete 792,312-byte result. A browser
+also has its own rendering costs. The paired traces, build details,
+timings and reproduction command are in
+\path{scenarios/comparisons/native-wasm/README.md}.

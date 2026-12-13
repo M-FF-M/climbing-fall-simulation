@@ -1,0 +1,351 @@
+{
+  "cpu": "12th Gen Intel(R) Core(TM) i7-1260P",
+  "os": "win32 10.0.26300 x64",
+  "node": "v18.18.2",
+  "source": "scenarios/default-fall.v1.json",
+  "id": "ui-fall",
+  "run": {
+    "step_s": 0.00001,
+    "duration_s": 1.4,
+    "capture_interval_s": 0.005,
+    "force_average_s": 0.05
+  },
+  "scenarioSHA256": "39947a0fa6a2ab272680738a5de24abed4d5bde08d2b342952cfd364d9ea4dba",
+  "medians": [
+    {
+      "engine": "javascript",
+      "solverMs": 7612.29999999702,
+      "toPlaybackMs": 10923.29999999702,
+      "setupMs": 6.100000001490116,
+      "drawMs": 1.1224999999893563,
+      "relativeToJS": 1
+    },
+    {
+      "engine": "wasm",
+      "solverMs": 5589.10000000149,
+      "batchMs": 7699.400000073016,
+      "toPlaybackMs": 8084.30000000447,
+      "deliveryMs": 256.09999986737967,
+      "decodeMs": 47.799999974668026,
+      "setupMs": 7.600000001490116,
+      "drawMs": 1.3693950178095031,
+      "relativeToJS": 1.3619903025522875
+    },
+    {
+      "engine": "native",
+      "solverMs": 4874.987,
+      "batchMs": 5480.3091,
+      "toPlaybackMs": 7611.10000000149,
+      "deliveryMs": 5,
+      "decodeMs": 20.5,
+      "setupMs": 6,
+      "drawMs": 1.318149466186868,
+      "relativeToJS": 1.561501599901091
+    }
+  ],
+  "runs": [
+    {
+      "engine": "javascript",
+      "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "toPlaybackMs": 6284,
+      "setupMs": 4.600000001490116,
+      "frames": 280,
+      "height": 2.2975808023297764,
+      "peakN": 2475.6575844856284,
+      "lowM": 2.2095059640071484,
+      "reboundM": 2.3234333029169916,
+      "panels": [
+        2,
+        3
+      ],
+      "viewport": [
+        1414,
+        860
+      ],
+      "drawMs": [
+        0.9867857142750706,
+        0.7717857142910362,
+        0.758214285703642,
+        0.7214285714285714
+      ],
+      "stepsMs": [
+        5489.89999999851,
+        6589.20000000298,
+        7454.29999999702,
+        6812
+      ]
+    },
+    {
+      "engine": "wasm",
+      "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "batches": 1095,
+      "batchMs": 7103.200000159442,
+      "decodeMs": 44.5,
+      "deliveryMs": 256.09999986737967,
+      "toPlaybackMs": 7503.89999999851,
+      "setupMs": 7.600000001490116,
+      "frames": 281,
+      "height": 2.2759688890531478,
+      "peakN": 2421.6405934002764,
+      "lowM": 2.1941686506965112,
+      "reboundM": 2.304406577918255,
+      "panels": [
+        2,
+        3
+      ],
+      "viewport": [
+        1414,
+        860
+      ],
+      "drawMs": [
+        1.433451957284768,
+        1.239145907457401,
+        1.2861209964359783,
+        1.2110320284856595
+      ],
+      "stepsMs": [
+        5071.19999999553,
+        6210.10000000149,
+        5292,
+        5457.29999999702
+      ]
+    },
+    {
+      "engine": "native",
+      "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "deliveryMs": 5,
+      "bytes": 584479,
+      "decodeMs": 20.5,
+      "toPlaybackMs": 7424.0999999940395,
+      "setupMs": 6,
+      "frames": 281,
+      "height": 2.275968887792636,
+      "peakN": 2421.6405931976487,
+      "lowM": 2.1941686497702655,
+      "reboundM": 2.304406576838761,
+      "panels": [
+        2,
+        3
+      ],
+      "viewport": [
+        1414,
+        860
+      ],
+      "drawMs": [
+        1.515658362984021,
+        1.3768683273968323,
+        1.3330960853880411,
+        1.3135231316779008
+      ],
+      "batchMs": 5480.3091,
+      "stepsMs": [
+        4895.1249,
+        5495.959,
+        5034.3009,
+        5070.1025
+      ]
+    },
+    {
+      "engine": "wasm",
+      "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "batches": 1095,
+      "batchMs": 8518.200000107288,
+      "decodeMs": 52.19999988377094,
+      "deliveryMs": 259.60000002384186,
+      "toPlaybackMs": 8961.40000000596,
+      "setupMs": 8.599999994039536,
+      "frames": 281,
+      "height": 2.2759688890531478,
+      "peakN": 2421.6405934002764,
+      "lowM": 2.1941686506965112,
+      "reboundM": 2.304406577918255,
+      "panels": [
+        2,
+        3
+      ],
+      "viewport": [
+        1414,
+        860
+      ],
+      "drawMs": [
+        1.6352313167259787,
+        1.5149466192011731,
+        1.4580071174483282,
+        1.4042704626387548
+      ],
+      "stepsMs": [
+        5696.39999999851,
+        5789.30000000447,
+        5764,
+        5546.89999999851
+      ]
+    },
+    {
+      "engine": "native",
+      "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "deliveryMs": 3.100000001490116,
+      "bytes": 584479,
+      "decodeMs": 18.899999998509884,
+      "toPlaybackMs": 7611.10000000149,
+      "setupMs": 5.699999995529652,
+      "frames": 281,
+      "height": 2.275968887792636,
+      "peakN": 2421.6405931976487,
+      "lowM": 2.1941686497702655,
+      "reboundM": 2.304406576838761,
+      "panels": [
+        2,
+        3
+      ],
+      "viewport": [
+        1414,
+        860
+      ],
+      "drawMs": [
+        1.5046263345354816,
+        1.3907473309767628,
+        1.318149466186868,
+        1.2996441281244848
+      ],
+      "batchMs": 5345.2436,
+      "stepsMs": [
+        5162.8484,
+        4832.028,
+        4797.3937,
+        4793.780500000001
+      ]
+    },
+    {
+      "engine": "javascript",
+      "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "toPlaybackMs": 10923.29999999702,
+      "setupMs": 6.100000001490116,
+      "frames": 280,
+      "height": 2.2975808023297764,
+      "peakN": 2475.6575844856284,
+      "lowM": 2.2095059640071484,
+      "reboundM": 2.3234333029169916,
+      "panels": [
+        2,
+        3
+      ],
+      "viewport": [
+        1414,
+        860
+      ],
+      "drawMs": [
+        1.3375,
+        1.1746428571375354,
+        1.1224999999893563,
+        1.0849999999893563
+      ],
+      "stepsMs": [
+        7830.29999999702,
+        7849.19999999553,
+        7778.30000000447,
+        7612.29999999702
+      ]
+    },
+    {
+      "engine": "native",
+      "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "deliveryMs": 5.200000002980232,
+      "bytes": 584479,
+      "decodeMs": 22.19999999552965,
+      "toPlaybackMs": 7909.89999999851,
+      "setupMs": 7.200000002980232,
+      "frames": 281,
+      "height": 2.275968887792636,
+      "peakN": 2421.6405931976487,
+      "lowM": 2.1941686497702655,
+      "reboundM": 2.304406576838761,
+      "panels": [
+        2,
+        3
+      ],
+      "viewport": [
+        1414,
+        860
+      ],
+      "drawMs": [
+        1.5868327402082203,
+        1.3427046263239137,
+        1.2875444839751593,
+        1.2982206405587893
+      ],
+      "batchMs": 6200.4554,
+      "stepsMs": [
+        4908.0835,
+        4900.378,
+        4874.987,
+        4752.8029
+      ]
+    },
+    {
+      "engine": "javascript",
+      "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "toPlaybackMs": 12102.5,
+      "setupMs": 7.700000002980232,
+      "frames": 280,
+      "height": 2.2975808023297764,
+      "peakN": 2475.6575844856284,
+      "lowM": 2.2095059640071484,
+      "reboundM": 2.3234333029169916,
+      "panels": [
+        2,
+        3
+      ],
+      "viewport": [
+        1414,
+        860
+      ],
+      "drawMs": [
+        1.6035714285714286,
+        1.4303571428571429,
+        1.3721428571268917,
+        1.2242857142750705
+      ],
+      "stepsMs": [
+        8092.5,
+        7676.79999999702,
+        7688.79999999702,
+        7585.60000000149
+      ]
+    },
+    {
+      "engine": "wasm",
+      "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "batches": 1095,
+      "batchMs": 7699.400000073016,
+      "decodeMs": 47.799999974668026,
+      "deliveryMs": 251.8999999538064,
+      "toPlaybackMs": 8084.30000000447,
+      "setupMs": 7.5,
+      "frames": 281,
+      "height": 2.2759688890531478,
+      "peakN": 2421.6405934002764,
+      "lowM": 2.1941686506965112,
+      "reboundM": 2.304406577918255,
+      "panels": [
+        2,
+        3
+      ],
+      "viewport": [
+        1414,
+        860
+      ],
+      "drawMs": [
+        1.5270462633504986,
+        1.3807829181494662,
+        1.3693950178095031,
+        1.300711743772242
+      ],
+      "stepsMs": [
+        5538.4000000059605,
+        5589.10000000149,
+        6315.80000000447,
+        5531.10000000149
+      ]
+    }
+  ]
+}

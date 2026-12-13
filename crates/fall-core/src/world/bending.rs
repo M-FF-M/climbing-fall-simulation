@@ -5,17 +5,17 @@
 use super::{Attachment, StepError, StepForces};
 use crate::vec3::Vec3;
 
-/// Elastic contribution of one interior joint at the accepted geometry.
+/// Elastic contribution of one interior rope joint or threaded eye at the accepted geometry.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BendSample {
-    /// Energy in J belonging to the joint's share of the unloaded rope length.
+    /// Energy in J stored in this turn of the rope.
     pub stored_energy_j: f64,
     /// Negative energy gradients in N, ordered as preceding, middle and following node.
     pub forces_n: [Vec3; 3],
 }
 
 impl BendSample {
-    const ZERO: Self = Self {
+    pub(super) const ZERO: Self = Self {
         stored_energy_j: 0.0,
         forces_n: [Vec3::ZERO; 3],
     };

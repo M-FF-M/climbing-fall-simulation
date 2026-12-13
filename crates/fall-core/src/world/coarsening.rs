@@ -121,7 +121,7 @@ impl World {
     /// Include the bending joints just outside the changed pieces. Their
     /// integration lengths also change even though the outer nodes survive.
     pub(super) fn patch_energy(&self, id: RopeId, i: usize, count: usize) -> Option<f64> {
-        let mut energy = 0.0;
+        let mut energy = self.guide_patch_energy(id, i, count, false)?;
         for k in i..i + count {
             energy += self.segment_sample(id, k)?.stored_energy_j;
         }

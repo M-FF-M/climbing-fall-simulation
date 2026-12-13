@@ -1,0 +1,79 @@
+% !TEX root = physics.tex
+\section*{How sensitive is the five-draw catch to the step and mesh?}
+The frictionless fall from page~96 starts with a 70\,kg climber and
+70\,kg belayer, 0.1\,m of slack and five eyes on 0.2\,m slings.
+Each run uses the same resolved route, SLS law and velocity damping.
+The finer mesh inserts one material node between each original pair.
+The eyes subdivide five segments, giving 75 or 145 elastic pieces at
+release. Both meshes allow pieces to split or merge during the fall.
+
+\begin{center}
+\begin{tabular}{@{}c@{\hspace{0.025\linewidth}}c@{}}
+\resizebox{0.47\linewidth}{!}{\input{plots/convergence-force.tex}} &
+\resizebox{0.47\linewidth}{!}{\input{plots/convergence-time.tex}}\\
+\resizebox{0.47\linewidth}{!}{\input{plots/convergence-bottom.tex}} &
+\resizebox{0.47\linewidth}{!}{\input{plots/convergence-rebound.tex}}
+\end{tabular}
+\end{center}
+{\small Solid blue circles start with 70 material segments, dashed
+orange squares with 140. Read each line from right to left to see the
+effect of shortening the solver interval. Compare vertically at a
+common interval to see the effect of refining the mesh. The lines
+connect the computed points.}
+
+The upper panels show the magnitude and time of the largest rope force
+on the climber from release through the first rebound apex. The force
+includes segment damping and excludes gravity. The search uses every
+nominal solver step without time averaging. The lower panels give
+height above the floor at the first two changes in sign of vertical
+velocity. Their difference is the rise during the first rebound.
+
+Across all five runs the catch reaches 2.145--2.172\,kN, the low point
+spans 6.0\,mm and the rebound apex spans 5.9\,mm. At 2.5\,$\mu$s,
+doubling the mesh lowers the first low point by 6.0\,mm and raises
+the rebound apex by 5.9\,mm. Halving the step on the 140-segment
+mesh itself changes these heights by 4.5 and 5.2\,mm. These differences
+indicate sensitivity on this case rather than a bound on the error.
+
+\clearpage
+\section*{Why does the time of peak force move by 41 ms?}
+\begin{center}\input{plots/convergence-crests.tex}\end{center}
+{\small Climber force at a common 2.5\,$\mu$s nominal step, displayed
+at 1\,ms intervals. Solid blue starts with 70 segments, dashed orange
+with 140. The blue circle and orange square mark the maximum for each
+mesh measured at the solver interval.}
+
+During the catch, both meshes produce several local maxima near
+2.15\,kN. On the coarse mesh the largest force occurs at 1.5230\,s,
+just before the low point. On the fine mesh it occurs at 1.5644\,s,
+during the first rebound. The two peak magnitudes differ by only
+8.1\,N even though they occur at different crests. The low point itself
+moves by only 0.87\,ms between these two runs.
+
+\begin{center}\small
+\begin{tabular}{r r r r r r r}
+Segments & Step & Peak & Peak time & Low point & Rebound apex & Runtime\\
+ & $\mu$s & kN & s & m & m & s\\
+\hline
+70 & 10  & 2.1535 & 1.52295 & 1.3898 & 5.4447 & 32.1\\
+70 & 5   & 2.1532 & 1.52296 & 1.3911 & 5.4437 & 57.7\\
+70 & 2.5 & 2.1453 & 1.52299 & 1.3917 & 5.4435 & 92.1\\
+140 & 5   & 2.1715 & 1.56463 & 1.3902 & 5.4443 & 110.0\\
+140 & 2.5 & 2.1534 & 1.56435 & 1.3857 & 5.4494 & 217.8\\
+\end{tabular}
+\end{center}
+
+Over all 3,001 frames per run, the greatest penetration of a rope
+vertex into the wall or floor was approximately $1.11\times10^{-16}$\,m.
+The greatest excess of a sling chord above 0.2\,m was approximately
+$4.72\times10^{-16}$\,m. These position residuals were measured at
+1\,ms intervals. Integration times cover the full three simulated
+seconds in a native release build and exclude capture and force probes.
+
+For archive comparisons of overall fall motion, retain the original
+70 segments and 10\,$\mu$s interval. The finest run cost 6.8 times
+as much on this machine. For work that depends on a precise peak time,
+compare the force histories on both meshes and identify the same
+local crest. This study does not establish a universal step or segment
+count. The machine-readable results and reproduction commands are in
+\path{scenarios/comparisons/frictionless-convergence/README.md}.

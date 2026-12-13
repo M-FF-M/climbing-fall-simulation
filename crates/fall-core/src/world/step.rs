@@ -219,7 +219,7 @@ impl World {
                 let side = usize::from(hit.end == super::PathEnd::Finish);
                 let held = !hit.clears_guide;
                 let strand = self
-                    .guide_sample(hit.path, i)
+                    .strand_sample(hit.path, i)
                     .ok_or(StepError::NonFiniteLoad)?
                     .strands[side];
                 let id = self.rope_paths[p].spans[i + side];
@@ -516,7 +516,7 @@ impl World {
         for &s in &self.seats {
             let path = s.hit.path;
             let sample = self
-                .guide_sample(path, s.index(&self.rope_paths[path.0]))
+                .strand_sample(path, s.index(&self.rope_paths[path.0]))
                 .ok_or(StepError::NonFiniteLoad)?;
             pulls.push((s, sample.strands[s.side()].force_on_guide_n));
         }
@@ -527,6 +527,18 @@ impl World {
         };
         for (seat, pull) in pulls {
             forces.add_force_pair(seat.guide, seat.tip, pull)?;
+        }
+        for path in self.rope_paths.iter().filter(|p| p.contact_m.is_some()) {
+            for i in 0..path.passage.len() {
+                let bend = path.bend(&self.ropes, i);
+                for (at, load) in bend
+                    .nodes
+                    .into_iter()
+                    .zip(bend.sample(&self.slots)?.forces_n)
+                {
+                    forces.add_force(at, load)?;
+                }
+            }
         }
         for (i, rope) in self.ropes.iter_mut().enumerate() {
             rope.trial_cells.clear();

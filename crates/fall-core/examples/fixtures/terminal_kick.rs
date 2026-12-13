@@ -104,6 +104,7 @@ pub fn rig_with_end(
         .add_rope_path_with_ends(&if reverse { [spans[1], spans[0]] } else { spans }, ends)
         .unwrap();
     world.set_guide_mesh(path, GuideMesh::Fixed).unwrap();
+    world.set_guide_contact_length(path, None).unwrap(); // Phase D local-kick reference.
     world
         .set_guide_friction(path, 0, GuideFriction::new(0.1, 0.08).unwrap())
         .unwrap();

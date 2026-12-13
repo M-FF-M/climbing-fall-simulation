@@ -837,24 +837,37 @@ class StaticSling extends Rope {
    * @param {boolean} [noTimeStepsForEnds=false] whether to exclude the rope end bodies from time stepping (useful if they are time-stepped separately)
    */
   timeStep(delta, clearForces = true, noTimeStepsForEnds = false) {
+    // Keep the force actually used during this interval. Body.timeStep
+    // clears it, and the next force evaluation belongs to the next step.
+    const bolt = this.bodies[0];
+    const force = bolt.appliedForces;
     super.timeStep(delta, clearForces, noTimeStepsForEnds);
-    const bodyA = this.bodies[0]; // body at end 1
-    const bodyB = this.bodies[this.bodies.length - 1]; // body at end 2
+    const impulse = StaticSling.limitExtension(bolt, this.bodies.at(-1), this.restLength + this.maxExtension);
+    if (bolt.mass === 0)
+      this.parentWorld?.stepObserver?.boltStep?.(bolt.id, delta, force, impulse);
+  }
 
+  /**
+   * Apply the historical position and velocity projections. The latter
+   * removes separating speed with impulse J = vRad / (1/mA + 1/mB).
+   * A fixed support receives this impulse even though its velocity stays
+   * zero. The position projection itself supplies no momentum change.
+   * @return {V|undefined} impulse on end A in N s, or undefined if zero
+   */
+  static limitExtension(bodyA, bodyB, limit) {
     const diff = bodyB.pos.minus(bodyA.pos); // vector pointing from end 1 to end 2 of sling
     const len = diff.norm(); // distance of the two sling ends
     if (len < PHYSICS_GLOBALS.EPS) return;
 
     const dir = diff.times(1 / len); // vector of length 1 pointing from end 1 to end 2 of sling
-    const limit = this.restLength + this.maxExtension; // maximal allowed sling length
     const excess = len - limit; // excess sling length
 
     // sling slack or just below limit => do nothing
     if (excess <= 0) return;
 
-    // according to ChatGPT, corrections should be distributed proportionally to inverse object masses
-    const invMassA = bodyA.mass > 0 ? 1 / bodyA.mass : 0;
-    const invMassB = bodyB.mass > 0 ? 1 / bodyB.mass : 0;
+    // Distribute corrections in proportion to inverse mass.
+    const invMassA = bodyA.mass > 0 && !bodyA.held ? 1 / bodyA.mass : 0;
+    const invMassB = bodyB.mass > 0 && !bodyB.held ? 1 / bodyB.mass : 0;
     const invMassSum = invMassA + invMassB;
     if (invMassSum === 0) return; // both sling end points are fixed => do nothing
 
@@ -874,7 +887,102 @@ class StaticSling extends Rope {
         bodyA.velocity = bodyA.velocity.plus(velocityCorr.times( invMassA / invMassSum));
       if (invMassB > 0)
         bodyB.velocity = bodyB.velocity.plus(velocityCorr.times(-invMassB / invMassSum));
+      return velocityCorr.times(1 / invMassSum);
     }
+  }
+}
+
+/**
+ * A massless tether constrains an existing harness after the climbing rope
+ * has advanced it. It contributes no gravity, springs or endpoint updates
+ * of its own. This is a single projection per step, so simultaneous wall
+ * and sling impacts are less accurate than the coupled Rust solution.
+ */
+class HarnessTether {
+  constructor(bolt, harness, length) {
+    if (harness.mass <= 0 || !Number.isFinite(length) || length <= 0 ||
+        harness.pos.minus(bolt.pos).norm() > length + 1e-13)
+      throw Error('A belayer tether needs a moving belayer within reach of its bolt.');
+    this.id = PHYSICS_GLOBALS.idCounter++;
+    this.bolt = bolt;
+    this.harness = harness;
+    this.length = length;
+  }
+
+  project(delta, observer) {
+    const impulse = StaticSling.limitExtension(this.bolt, this.harness, this.length);
+    observer?.boltStep?.(this.bolt.id, delta, this.bolt.appliedForces, impulse);
+  }
+
+  /**
+   * Reconstruct the massless tether at a sample, without feeding any force
+   * back to the harness. Use the same initial shape as Rust SlingShape::place.
+   * In a convex half-space a straight link is clear if both vertices are clear.
+   * @param {{normal:V,shift:number}[]} barriers outward unit normals and offsets in metres
+   * @return {RopeSample} ordered points, including the two actual attachments
+   */
+  sample(barriers = []) {
+    const a = this.bolt.pos, b = this.harness.pos;
+    const points = HarnessTether.fold(a, b, this.length, barriers);
+    return {type:'rope', name:'sling', id:this.id, segmentPositions:points.map(p => p.arr), elongation:0};
+  }
+
+  /** For N links turning through 2u at each joint the chord is
+   * L sin(Nu)/(N sin u). Bisect for u, then rotate the arc about the chord
+   * until the whole sling clears both the wall and the floor. All distances
+   * are in metres. Only the displayed geometry uses this construction.
+   */
+  static fold(a, b, length, barriers) {
+    const n = 12;
+    const span = b.minus(a);
+    const distance = span.norm();
+    const line = Array.from({length:n+1}, (_,i) => a.plus(span.times(i/n)));
+    line[n] = b;
+    if (distance >= length * (1 - 32 * Number.EPSILON)) return line;
+
+    let lo = 0, hi = Math.PI / n;
+    for (let j = 0; j < 48; j++) {
+      const u = (lo + hi) / 2;
+      if (Math.sin(n*u) / (n*Math.sin(u)) > distance / length) lo = u;
+      else hi = u;
+    }
+    const turn = (lo + hi) / 2;
+    const axis = distance ? span.normalize() : new V(1,0,0);
+    const down = new V(0,-1,0);
+    let side = down.minus(axis.times(down.dot(axis)));
+    if (side.norm() < 1e-8) side = new V(1,0,0).minus(axis.times(axis.x));
+    side = side.normalize();
+    const across = axis.cross(side);
+    const tolerance = 32 * Number.EPSILON * Math.max(1, length, a.norm(), b.norm());
+    const clear = p => barriers.every(({normal,shift}) => normal.dot(p) >= shift - tolerance);
+    for (let k = 0; k < 16; k++) {
+      // Prefer gravity, then try alternate sides at 22.5 degree intervals.
+      const angle = Math.ceil(k/2) * Math.PI / 8 * (k%2 ? 1 : -1);
+      const bend = side.times(Math.abs(angle) === Math.PI/2 ? 0 : Math.cos(angle)).plus(across.times(Math.sin(angle)));
+      for (let i = 1; i < n; i++) {
+        const theta = (n + 1 - 2*i) * turn;
+        const tangent = axis.times(Math.cos(theta)).plus(bend.times(Math.sin(theta)));
+        line[i] = line[i-1].plus(tangent.times(length/n));
+        if (!clear(line[i])) break;
+        if (i === n-1) return line;
+      }
+    }
+
+    // A very long arc can curl behind the bolt in every orientation.
+    // Two straight half-length legs meet on the perpendicular bisector.
+    // Bend parallel to one plane and choose the sign facing out of the other.
+    const height = 0.5 * Math.sqrt((length-distance) * (length+distance));
+    for (const transverse of [across, side, ...barriers.map(p => axis.cross(p.normal))]) {
+      if (transverse.norm() < 1e-8) continue;
+      for (const sign of [1,-1]) {
+        const offset = transverse.normalize().times(sign * height);
+        if (!clear(a.plus(span.times(0.5)).plus(offset))) continue;
+        for (let i = 1; i < n; i++)
+          line[i] = a.plus(span.times(i/n)).plus(offset.times(2*Math.min(i,n-i)/n));
+        return line;
+      }
+    }
+    throw Error('Cannot place this tether between the supplied barriers.');
   }
 }
 
@@ -907,6 +1015,9 @@ class Body {
     this.mass = mass;
     /** @type {number} damping coefficient for the velocity (1 = no damping, 0 = body doesn't move, all velocity absorbed immediately) */
     this.velocityDamping = 1; // 0.9;
+    /** A temporary hold fixes the position without changing the mass
+     * used for gravity, rope damping or the next unconstrained step. */
+    this.held = false;
     /** @type {number} friction coefficient of the body (the higher, the more friction occurs between a carabiner and the rope) */
     this.frictionCoefficient = 0.125;
     /** @type {PhysicsWorld} the parent world of this body */
@@ -947,7 +1058,7 @@ class Body {
    * @return {void|V} returns nothing if applyChanges is true, otherwise, the function returns the vector containing the body's displacement within the current time step in meters
    */
   timeStep(delta, clearForces = true, applyChanges = true) {
-    if (this.mass > 0) { // if the body can move
+    if (this.mass > 0 && !this.held) { // if the body can move
       const acceleration = this.appliedForces.times(1 / this.mass); // calculate acceleration
       this.velocity = this.velocity.plus(acceleration.times(delta)).times(Math.pow(this.velocityDamping, delta)); // update velocity, including potential damping
       if (applyChanges)

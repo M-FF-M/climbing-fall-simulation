@@ -1,0 +1,62 @@
+{
+  "IFT": {
+    "engagement_time_s": 0.9090383410197727,
+    "engagement_height_m": -2.292756616644085,
+    "incident_speed_m_s": 9.449080422035188,
+    "first_peak_kN": 8.273890528340683,
+    "second_peak_kN": 2.9178174373820376,
+    "first_bottom_m": -3.181,
+    "first_extension_m": 0.8882433833559151,
+    "first_rebound_apex_m": -2.15,
+    "rebound_rise_m": 1.0310000000000001,
+    "first_apex_after_engagement_s": 0.644191580132353,
+    "second_extension_m": 0.643243383355915,
+    "second_bottom_after_engagement_s": 1.138749186933559,
+    "second_apex_after_engagement_s": 1.4637441856886375
+  },
+  "3D": {
+    "engagement_time_s": 0.9635531176612614,
+    "engagement_height_m": -2.248854959248311,
+    "incident_speed_m_s": 9.438847190746845,
+    "first_peak_kN": 8.238511542593585,
+    "second_peak_kN": 2.6787494285167828,
+    "first_bottom_m": -3.231630814056593,
+    "first_extension_m": 0.9827758548082817,
+    "first_rebound_apex_m": -2.3007792281764834,
+    "rebound_rise_m": 0.9308515858801094,
+    "first_apex_after_engagement_s": 0.6344468823387387,
+    "second_extension_m": 0.6541803027880113,
+    "second_bottom_after_engagement_s": 1.0604468823387387,
+    "second_apex_after_engagement_s": 1.3634468823387391
+  },
+  "1D": {
+    "engagement_time_s": 0.0,
+    "engagement_height_m": -2.292756616644085,
+    "incident_speed_m_s": 9.449080422035188,
+    "first_peak_kN": 8.44305057563543,
+    "second_peak_kN": 3.1351811606072313,
+    "first_bottom_m": -3.2048669041082345,
+    "first_extension_m": 0.9121102874641496,
+    "first_rebound_apex_m": -2.1454122432081393,
+    "rebound_rise_m": 1.0594546609000952,
+    "first_apex_after_engagement_s": 0.652,
+    "second_extension_m": 0.65838999166589,
+    "second_bottom_after_engagement_s": 1.127,
+    "second_apex_after_engagement_s": 1.442
+  },
+  "3D_zero_friction": {
+    "engagement_time_s": 0.9635323896105881,
+    "engagement_height_m": -2.248657327784678,
+    "incident_speed_m_s": 9.43861616633582,
+    "first_peak_kN": 7.9523656904186515,
+    "second_peak_kN": 2.578231780305305,
+    "first_bottom_m": -3.28014885999424,
+    "first_extension_m": 1.0314915322095617,
+    "first_rebound_apex_m": -2.3083829224870964,
+    "rebound_rise_m": 0.9717659375071435,
+    "first_apex_after_engagement_s": 0.652467610389412,
+    "second_extension_m": 0.6792804049280194,
+    "second_bottom_after_engagement_s": 1.088467610389412,
+    "second_apex_after_engagement_s": 1.407467610389412
+  }
+}

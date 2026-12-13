@@ -1,0 +1,37 @@
+{
+  "nominalStep_s": 1e-05,
+  "captureInterval_s": 0.001,
+  "drawHeight_m": 0.26,
+  "fixedSide_m": 0.30983135781086985,
+  "restLength_m": 2.6107329938312294,
+  "fallSamples": 4001,
+  "hangingSamples": 12001,
+  "js": {
+    "rawImpactForce_kN": 5.426314587203767,
+    "rawPeakTime_s": 1.18758,
+    "impactForce_kN": 5.412096242056,
+    "filteredPeakTime_s": 1.1860000000000002,
+    "fallBottomHeight_m": -3.5668106432353714,
+    "firstBottomTime_s": 1.2184300000000001,
+    "firstReboundTime_s": 2.1371700000000002,
+    "hangingMassHeight_m": -2.308107947496031,
+    "hangingLastSecondRange_m": 3.2824951365917343e-06,
+    "hangingReferenceLength_m": 2.877939305306901,
+    "extraDescent_m": 1.2587026957393403,
+    "dynamicElongation_percent": 43.73624882978946
+  },
+  "rust": {
+    "rawImpactForce_kN": 5.427568904753574,
+    "rawPeakTime_s": 1.1813500000000001,
+    "impactForce_kN": 5.405301043620621,
+    "filteredPeakTime_s": 1.183,
+    "fallBottomHeight_m": -3.5653325925363313,
+    "firstBottomTime_s": 1.2186100000000002,
+    "firstReboundTime_s": 2.1363600000000003,
+    "hangingMassHeight_m": -2.3081061497130806,
+    "hangingLastSecondRange_m": 3.2820367930064265e-06,
+    "hangingReferenceLength_m": 2.87793750752395,
+    "extraDescent_m": 1.2572264428232507,
+    "dynamicElongation_percent": 43.684980634096966
+  }
+}

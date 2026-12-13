@@ -201,6 +201,47 @@ fn a_floor_added_after_the_sling_gives_the_same_first_step_as_a_floor_added_firs
 }
 
 #[test]
+fn floor_and_overhang_keep_a_long_fold_clear_from_frame_zero() {
+    let wall = Plane::new(Vec3::ZERO, X - Y * 2.0).unwrap();
+    let floor = Plane::new(Vec3::ZERO, Y).unwrap();
+    for planes in [[wall, floor], [floor, wall]] {
+        let mut world = World::new();
+        for plane in planes {
+            world.add_plane(plane);
+        }
+        let bolt = world.add_fixed(Vec3::ZERO).centre();
+        let harness = world.add_moving(1.0, X * 0.1, -X * 0.8).centre();
+        // The circular arc would turn back behind the bolt. The midpoint
+        // of a folded 1 m sling can lie on the floor to either side.
+        let id = world.add_static_sling([bolt, harness], 1.0).unwrap();
+        for step in 0..=100 {
+            let points = world.sling(id).unwrap().centreline_m();
+            if step == 0 {
+                assert!(largest_link_error(points, 1.0) < 1e-12);
+                assert!(points.iter().any(|p| p.z.abs() > 0.4));
+            }
+            for p in points {
+                for plane in planes {
+                    assert!(plane.query(*p).unwrap().signed_gap_m >= -1e-12, "{p:?}");
+                }
+            }
+            world.step(0.002, G, |_| Ok(())).unwrap();
+        }
+    }
+}
+
+#[test]
+fn neither_attachment_can_start_behind_a_barrier() {
+    let mut world = World::new();
+    world.add_plane(Plane::new(Vec3::ZERO, Y).unwrap());
+    let clear = world.add_fixed(Vec3::ZERO).centre();
+    let hidden = world.add_fixed(-Y * 0.01).centre();
+    let low = world.add_moving(1.0, -Y * 0.01, Vec3::ZERO).centre();
+    assert!(world.add_static_sling([hidden, clear], LENGTH).is_none());
+    assert!(world.add_static_sling([clear, low], LENGTH).is_none());
+}
+
+#[test]
 fn coincident_attachments_leave_room_for_the_entire_slack_loop() {
     let mut world = World::new();
     let a = world.add_fixed(Y).centre();

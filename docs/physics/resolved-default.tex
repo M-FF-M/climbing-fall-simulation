@@ -1,0 +1,55 @@
+% !TEX root = physics.tex
+\section*{Starting both engines with the same rope}
+The default fall starts with a 70\,kg climber, a 70\,kg belayer and three fixed eyes at
+heights 1.67, 3.33 and 5.00\,m. Both ends are tied and every body starts
+at rest. The coordinates in \path{scenarios/default-fall.v1.json} include
+the original random offsets. The initial centreline follows the four
+straight strands through the draws and measures 6.122429630\,m. Adding
+0.10\,m of slack gives 6.222429630\,m of unloaded rope.
+
+\textbf{Where the eyes cut the mesh.}
+JavaScript placed 71 material nodes at equal intervals along the route,
+including the two harnesses. The three eyes fall between nodes. Each
+divides a material segment into two elastic intervals. Rust uses these
+same 74 vertices and 73 intervals, in spans of 20, 20, 20 and 13 pieces.
+The positions of the individual material nodes matter even on a straight
+strand because each node carries inertia.
+
+\begin{center}\input{plots/resolved-mesh.tex}\end{center}
+{\small Each row shows one original material segment. The coordinate $s$
+measures unloaded distance from its belayer-side node. Circles mark its two material
+nodes. The diamond marks the eye. At draw 1 the two spring lengths are
+12.72 and 76.17\,mm. Replacing them by equal lengths would change the
+strain and the initial forces.}\par
+
+The rope weighs 0.062\,kg/m, giving 0.385790637\,kg in total. An ordinary
+material node carries 5.5113\,g. The first and last interior nodes carry
+8.2669\,g each because the end segments put their entire mass on the rope
+side. The harnesses retain their bare masses and the fixed eyes carry
+zero rope mass. For a segment crossed by an eye, its two outer material
+nodes each carry half of its mass, however far along the segment the
+eye lies. The adapter stores both mass shares of each elastic interval.
+
+\textbf{Checking the preload.}
+For current length $l_i$ and unloaded length $r_i$, the signed strain is
+$\epsilon_i=(l_i-r_i)/r_i$. The initial Maxwell dashpot strain is
+$z_i=\epsilon_i$, so the Maxwell spring is relaxed. The equilibrium spring
+alone supplies the initial force. With compliance $C=7.9\,10^{-5}$\,N$^{-1}$
+and equilibrium stiffness fraction $p=0.6$, the uniform compression gives
+\[
+ \epsilon_i \simeq -0.016071,\qquad
+ F_i=(p/C)\epsilon_i \simeq -122.0574\,\mathrm N .
+\]
+Positive force denotes tension. The signed SLS initially pushes because
+the 10\,cm of extra material is represented by compression along the
+straight strands. A sagged, relaxed rope would describe a different release.
+
+\path{World::add_resolved_rope} uses each $r_i$ both for the initial
+material memory and for the lengths represented by adjacent bending joints.
+The archived SLS has zero flexural rigidity. The checker reads the native
+world at $t=0$ and compares every position, velocity, nodal mass, piece
+length and dashpot strain. The largest difference from the archived
+signed end and strand forces and the Cartesian eye reactions was below
+$10^{-12}$\,N. The reference clock is 10\,$\mu$s per step, 1\,ms per
+capture and 50\,ms per force average. Run \path{scenarios/check_default.py}
+with Python to repeat the checks.

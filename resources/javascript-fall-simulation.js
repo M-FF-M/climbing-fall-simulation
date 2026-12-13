@@ -14,12 +14,17 @@ class JavaScriptFallSimulation {
     this.barriers = world.barriers.map(({normal, shift}) => ({normal: normal.copy(), shift}));
 
     // Sample the geometry of every visible body. Record force histories and
-    // peaks for the rope, its endpoints and the draw nearest the climber.
+    // peaks for the rope, its endpoints, the top draw and every bolt.
     const lastDrawId = this.fall.deflectionPoint?.id;
     const measuredBodies = world.capturedBodies.filter(body =>
-      body.name !== 'bolt' && body.name !== 'sling' && (body.name !== 'quickdraw' || body.id === lastDrawId)
+      body.name !== 'sling' && (body.name !== 'quickdraw' || body.id === lastDrawId)
     );
     this.runner = new SimulationRunner(world, stepSize, duration, frameRate, new SimulationStatistics(measuredBodies));
+    const seconds = input.settleSeconds ?? 0;
+    if (!Number.isFinite(seconds) || seconds < 0 || seconds / stepSize > 1e7)
+      throw Error('Invalid preparation duration.');
+    this.preparationSteps = seconds === 0 ? 0 : Math.max(1, Math.round(seconds / stepSize));
+    this.preparedSteps = 0;
     this.stopRequested = false;
   }
 
@@ -28,8 +33,35 @@ class JavaScriptFallSimulation {
     return this.runner.capture();
   }
 
-  /** Initialize forces and capture the run's first frame at time zero. */
+  /** Advance the held setup without ticking the recording clock. The
+   * observer stays detached until release, so even a brief initial force
+   * transient cannot enter a peak or the 50 ms averaging window.
+   * @param {() => boolean} shouldYield host scheduling callback
+   * @return {boolean} whether the complete release is now available
+   */
+  prepareRelease(shouldYield) {
+    if (this.preparedSteps === this.preparationSteps) return true;
+    const {world, stepSize, statistics} = this.runner;
+    if (this.preparedSteps === 0) {
+      world.stepObserver = null;
+      this.fall.holdRoute();
+      world.timeStep(0);
+    }
+    while (this.preparedSteps < this.preparationSteps) {
+      world.timeStep(stepSize);
+      this.preparedSteps++;
+      if (this.preparedSteps < this.preparationSteps && shouldYield()) return false;
+    }
+    this.fall.releaseRoute();
+    world.stepObserver = statistics;
+    return true;
+  }
+
+  /** Headless callers can start directly. The browser prepares in batches.
+   * Recompute forces after removing the holds before capturing time zero.
+   */
   start() {
+    this.prepareRelease(() => false);
     this.runner.start();
   }
 
@@ -49,6 +81,10 @@ class JavaScriptFallSimulation {
    */
   advanceBatch(shouldYield, onProgress) {
     const runner = this.runner;
+    // Keep the historical batch boundary for a running fall. A request
+    // received during preparation has no fall step to finish.
+    if (this.stopRequested && this.preparationSteps && runner.stepsDone === 0)
+      return {completed:false, time:0, frames:runner.frames.splice(0)};
     while (runner.stepsDone < runner.totalSteps) {
       runner.step();
       if (shouldYield()) {

@@ -1,8 +1,8 @@
 # Climbing Fall Simulation
 
-This repository contains a webpage which can be used to simulate a climbing fall. Forces and rope stretching are simulated as accurately as possible and the simulation result is displayed using an animation as well as force, energy and position graphs.
+Simulate a climbing fall, replay the motion and inspect graphs of force, rope stretch, energy and position. The simulator is a work in progress.
 
-The webpage is still work in progress. You can check out the current version at [https://m-ff-m.github.io/climbing-fall-simulation/](https://m-ff-m.github.io/climbing-fall-simulation/).
+**[Run in your browser](https://m-ff-m.github.io/climbing-fall-simulation/)** · **[Download for Windows x64](distribution/releases/2.0.0/fall-windows-x64.zip?raw=true)** (v2.0.0, 1.81 MiB) · [Windows setup](#windows-x64-preview)
 
 The [drop-test analysis](measurements/drop_fit/README.md) compares three rope models against four measured falls and includes force–elongation plots, fitted parameters and reproduction instructions.
 
@@ -10,7 +10,80 @@ The [proposed architecture](ARCHITECTURE.md) describes a shared browser and loca
 
 The [JavaScript SLS reference captures](baselines/js-sls/README.md) include downloadable 1,000 FPS replays, the rope's synthetic manufacturer ratings and instructions for opening the captures in the simulator.
 
-To see the Rust simulation in the current UI, choose **Load from file** and open one of the [four-second Rust replays](captures/rust-default/README.md). The default SLS replay uses fixed draws. The fitted power-law replay uses three carabiners on slings. Both play at 100 FPS.
+Open `index.html` directly or use the hosted page. Both support JavaScript and **Rust in browser** (WebAssembly). For **Rust on this computer**, start [`fall serve`](crates/fall-cli/README.md#native-loopback-service) and open the address it prints.
+
+Select **Power law with recovery** under **Rope properties** to fit the rope from the manufacturer’s impact force, static elongation and dynamic elongation. The form shows the 1D fit and rating errors. Choose either Rust engine for the 3D fall. The standard linear solid (SLS) keeps its approximate elasticity estimate. [Model controls and switching](crates/fall-cli/README.md#rope-models-and-manufacturer-ratings) · [Four-second Rust replays](captures/rust-default/README.md)
+
+On the first setup screen, use **Load from file** to open a saved JSON replay or a compact `.fallcap` recording. Playback works with both formats even when you open `index.html` directly.
+
+After a run, click the save icon to download a `.fallcap` file. **Settings & Menu** also lets you name a copy in the browser. The browser keeps up to three automatic saves when space permits. For a long run, download the file. Opening an old JSON replay and downloading it again converts it to the compact format. [Saving and storage limits](docs/capture-format-v1.md#save-a-recording) · [Offline converter](docs/capture-format-v1.md#convert-a-legacy-replay)
+
+## Quickdraws and belayer tether
+
+Select **Add quickdraw slings** to place bolts on the wall and choose each sling length in metres. The carabiner hangs below its bolt, or down the face of an inward-sloping wall. If the carabiner would hang below ground, it rests on the floor with the sling extended away from the wall. The sling keeps its full length. With fixed draws, the positions specify where the rope passes through the hardware.
+
+Select **Tether moving belayer to wall bolt** on Basic setup. On the wall distance step, enter the bolt height and sideways shift relative to the belay origin, then choose a sling long enough to reach the harness. The form shows the actual distance, including the small random harness offset. The belayer can move until the tether becomes taut. Choosing a fixed rope anchor clears this option.
+
+Place every bolt at or above the ground. The preview and both solvers keep the sling centreline clear of the wall and floor. When both ends of a slack tether lie on the floor, it can bend sideways along the floor. JavaScript reconstructs the tether at each sample. Rust lets the bend swing as the harness moves. [Placement and limitations, handbook p. 108](docs/physics/physics.pdf#page=108)
+
+Clear **Ground is present** to remove the floor while keeping the wall. A moving belayer without a tether starts falling at release. The belay origin stays at height zero. Switching the ground back on restores the previous floor height.
+
+In the force graph each bolt has a separate colour and averaging duration. The statistics table includes catches between captured frames. The peak is the largest moving average over the indicated interval. [How loads are measured](docs/capture-format-v1.md#fixed-bolt-loads)
+
+## Letting slack settle
+
+**Let slack settle before release** is on by default for new setups. With positive slack, both people and every draw stay in place for 0.25 seconds while the rope moves. The preview shows the initial layout. Playback begins at release with the rope already bent. This preparation stays outside the fall clock, force averages and peak statistics.
+
+Clearing the checkbox restores the immediate start used by the original captures. No hold is applied to a zero-slack setup. The hold reduces the initial disturbance, but the rope can still move at release. [Measured comparison](scenarios/comparisons/settling/README.md) · [Physics handbook, pp. 106–107](docs/physics/physics.pdf#page=106)
+
+## Save and edit a setup
+
+1. On the final **Start the simulation** screen, choose **Download setup (.json)**. You can also download the inputs from **Settings & Menu** after running the fall.
+2. On the first screen, use **Load from file** and choose the `.setup.json` file. The simulator opens **Basic setup** so you can review or change the values before starting.
+3. Check the rope and engine choices. Direct elasticity, the approximate SLS estimate and the power-law fit each keep their own input method. Both rating-based methods recompute their parameters from the saved manufacturer ratings.
+
+A setup saves the editable inputs, including individual draw coordinates, and gets fresh random position offsets when opened. To inspect the exact original motion and forces, save the `.fallcap` recording as well. Loading a recording goes straight to playback.
+
+If the selected engine is unavailable, the form identifies a compatible alternative for the same rope model. A power-law setup needs the browser fitter. The local HTML page includes it. [File contents and checks](crates/fall-cli/README.md#verify-setup-files)
+
+## Windows x64 preview
+
+1. Download the [portable Windows x64 ZIP](distribution/releases/2.0.0/fall-windows-x64.zip?raw=true) and extract the entire folder. Version 2.0.0 is an unsigned preview. No installation is required.
+2. Double-click **Start Fall.cmd**, leave the window open and open the address it prints in your browser.
+3. Choose **Rust on this computer** on the final setup screen to run the native engine. Close the command window when you finish.
+
+You can also run the included `fall.exe` from PowerShell. [SHA-256 checksum](distribution/releases/2.0.0/fall-windows-x64.zip.sha256) · [Included guide](distribution/windows/README.txt) · [Build and test the package](distribution/README.md)
+
+## Run a resolved fall locally
+
+Build the native runner from the repository root. Cargo fetches the host packages on the first build. The compiled executable runs on its own.
+
+```sh
+cargo build --release --locked --manifest-path crates/fall-cli/Cargo.toml --target-dir target
+```
+
+In PowerShell, run the four-second default fall or request a reproducible early stop. Give each run a new output filename. On macOS or Linux, invoke `./target/release/fall` with the same arguments.
+
+```powershell
+./target/release/fall.exe run scenarios/default-fall.v1.json --output target/default.fallcap
+./target/release/fall.exe run scenarios/default-fall.v1.json --output target/stopped.fallcap --stop-at 0.13745
+```
+
+Ctrl+C also saves the frames captured so far. The native runner reads signed SLS scenarios and version 4 scenarios with fitted power-law coefficients. To run the IFT drop 4 specimen, use `scenarios/ift-drop4.v4.json` as the input. Select the output `.fallcap` file in the simulator to watch the fall and inspect the graphs. [Resolved scenarios](scenarios/README.md#resolved-scenario-fields) · [Capture contents and verification](crates/fall-cli/README.md)
+
+The same resolved scenarios can run in a WebAssembly browser worker. The worker loads over HTTP and streams progress and frames to JavaScript. [Run or cancel a fall in the browser](crates/fall-cli/README.md#browser-worker)
+
+### Serve the site and native solver locally
+
+After building the executable, run this from the repository root in PowerShell.
+
+```powershell
+./target/release/fall.exe serve
+```
+
+Open the printed address, normally `http://127.0.0.1:8000/`. Choose **Rust on this computer** in the final setup step to run the native solver. After completion or Stop, the site displays the captured frames and measurements. [Engine controls and verification](crates/fall-cli/README.md#using-the-engine-selector) · [Native API](crates/fall-cli/README.md#native-loopback-service)
+
+Once the executable and site assets are present, this works offline. The site includes its icons, both WebAssembly modules and the JavaScript solver. The [runtime comparison](scenarios/comparisons/runtime/README.md) measures the same SLS fall in JavaScript, browser Rust and native Rust, including the wait for playback.
 
 ## Build the Rust core
 
@@ -62,13 +135,10 @@ The CSV data in the measurements folder was provided by the [IFT Stuttgart](http
 
 The entire code in this repository is licensed under the [MIT License](LICENSE.md).
 
+The UI uses [Google Material Symbols](resources/material-symbols/README.md) under the [Apache License 2.0](resources/material-symbols/LICENSE.txt).
+
 ## To-Do List
 
-- improve force reporting for static slings: force transferral to bolt (0-mass end) when taut
-- when using quickdraws with slings, add option to specify each sling length
-- add possibility of a movable belayer attached to a fixed point
-- improve slack handling (pre-simulation step with fixed climber and belayer)
 - add some pre-calculated simulations
-- add option to only save the simulation configuration (without the result)
 - highlight key moments and calculate key forces (wall / ground impact, maximal force)
 - decrease the axis legend text size if it covers too much of the available space

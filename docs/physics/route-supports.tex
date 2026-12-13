@@ -1,0 +1,77 @@
+% !TEX root = physics.tex
+\section*{Where do the sling forces act?}
+Let $y$ be the height above the belay origin, $z$ the sideways coordinate
+along the wall and $d$ the horizontal distance of the origin from the wall,
+all in metres. The angle $\theta$ is positive for an overhang. A bolt has
+only two freely chosen coordinates. Its position on the plane is
+\[
+  \mathbf p_{\rm bolt}=(y\tan\theta-d,\ y,\ z).
+\]
+The two ends of a quickdraw are distinct points. For a sling of length
+$L$ in metres, the displacement when clear of the floor (see page~108) is
+\[
+ \mathbf p_{\rm eye}-\mathbf p_{\rm bolt}=
+ \begin{cases}
+ (0,-L,0) & \theta\ge 0,\\
+ L(-\sin\theta,-\cos\theta,0) & \theta<0 .
+ \end{cases}
+\]
+On a slab, the second expression keeps the eye on the wall as it hangs
+down the slope. The rope passes through the eyes. Changing one sling length
+therefore changes the starting contour and possibly the fall height.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,>=Latex,font=\small]
+  \draw[gray,very thick] (0,0)--(1.05,3.8) node[above]{wall};
+  \fill (.88,3.18) circle (2pt) node[left=3pt]{bolt};
+  \draw[sectionblue,very thick] (.88,3.18)--(.88,2.1) node[midway,right]{$L$};
+  \draw[tumOrange,thick] (1.7,.35)--(.88,2.1)--(2.4,3.75) node[right]{to climber};
+  \draw[fill=white,thick] (.88,2.1) circle (3pt) node[left=12pt]{eye};
+  \fill (.1,.36) circle (2pt) node[left=3pt]{bolt};
+  \draw[sectionblue,thick] (.1,.36) .. controls (.65,-.3) and (1.28,-.35) .. (1.7,.35);
+  \fill (1.7,.35) circle (2.5pt) node[right=3pt]{harness};
+  \node at (1.2,-.55) {Slack tether};
+  \begin{scope}[xshift=7cm]
+    \draw[gray,very thick] (0,0)--(1.05,3.8);
+    \draw[tumOrange,thick] (1.55,1.53)--(1.77,3.55) node[right]{climbing rope};
+    \draw[sectionblue,very thick] (.1,.36)--(1.55,1.53);
+    \fill (.1,.36) circle (2pt) node[left=3pt]{bolt};
+    \fill (1.55,1.53) circle (2.5pt) node[right=3pt]{harness};
+    \draw[->,thick] (.21,.21)--(.81,.694) node[below right]{$+J\mathbf n$};
+    \draw[->,thick] (1.44,1.68)--(.84,1.196) node[midway,above=5pt]{$-J\mathbf n$};
+    \node at (1.2,-.55) {Taut tether};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+The belayer's harness is shared by the climbing rope and the optional
+tether. Both act on one body. The tether is independent of the rope path.
+In Rust a slack tether transmits no force. Its lightweight chain follows
+the ends. At the limit the sling constraint can remove outward radial
+velocity. The bolt receives an impulse $+J\mathbf n$ along the tether,
+the harness its opposite. Here $J$ is in N\,s and $\mathbf n$ points
+from bolt to harness. The wall and ground participate in the same solve.
+
+\textbf{What does a bolt peak mean?}
+For step duration $h$ and averaging interval $W=Nh$, sum the magnitudes
+of all sling impulses $J_{ij}$ during each solver step $i$.
+\[
+ T_i=\frac{\sum_j J_{ij}}{h},\qquad
+ \overline T_k=\frac{1}{N}\sum_{i=k-N+1}^{k}T_i,\qquad
+ T_{\max,k}=\max_{0\le i\le k}\overline T_i .
+\]
+The load before release counts as zero. The graph centres each mean in
+its window. The table keeps the peak even when the catch falls between
+frames. A 1\,N\,s impulse contributes 20\,N over 50\,ms. The ideal
+constraint cannot predict a finite instantaneous peak.
+
+The historical JavaScript draw uses elastic joints and a radial correction.
+Its support load is the magnitude of the local force plus the correction
+impulse per second of step time. The separate JavaScript belayer tether
+uses only the radial limit. It projects once after contact, so simultaneous
+impacts can differ from Rust.
+
+{\small\textbf{Code.} \texttt{Mount::attach} in \path{crates/fall-cli/src/scenario.rs}
+joins the ends. \texttt{Recorder::observe} in \path{record.rs}
+averages \texttt{SlingLoad::mean\_tension\_n} from
+\path{crates/fall-core/src/world/sling.rs}.}

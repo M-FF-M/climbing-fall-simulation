@@ -12,6 +12,38 @@ fn near(a: f64, b: f64) {
 }
 
 #[test]
+fn bare_exit_restores_the_mass_share_of_an_independent_rope_on_the_eye() {
+    use fall_core::sls::StandardLinearSolid;
+
+    // The main fixture uses binary-exact masses. Add a non-binary share
+    // so removing the main rope by subtracting nodal totals loses digits.
+    for reverse in [false, true] {
+        let fixture::Fixture {
+            mut world,
+            path,
+            at: [_, eye, _],
+            ..
+        } = rig(reverse, false, true, 1);
+        let other = world.add_fixed(-Y).centre();
+        let density = 0.0017;
+        world
+            .add_straight_rope(
+                [other, eye],
+                1.0,
+                density,
+                1,
+                StandardLinearSolid::from_compliance(0.5, 1.0, 0.05),
+            )
+            .unwrap();
+        world.step(H, Vec3::ZERO, |_| Ok(())).unwrap();
+        assert_eq!(world.rope_path(path).unwrap().spans().len(), 1);
+        let body = world.body(eye.body_id()).unwrap();
+        assert_eq!(body.rope_mass_kg, density / 2.0);
+        near(body.mass_kg.unwrap(), 2.0 + density / 2.0);
+    }
+}
+
+#[test]
 fn passing_tip_replaces_only_the_eye_and_finishes_the_external_step() {
     for reverse in [false, true] {
         let fixture::Fixture {

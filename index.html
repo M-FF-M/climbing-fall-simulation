@@ -8,8 +8,7 @@
   <meta name="author" content="Fabian Michel">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <!-- <link rel="shortcut icon" href="XXX.ico"> -->
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:FILL@0..1" rel="stylesheet">
+  <link rel="icon" href="resources/rope.svg" type="image/svg+xml">
   <link rel="stylesheet" href="resources/user-interface/style.css">
   <script src="resources/physics-engine/vec.js"></script>
   <script src="resources/physics-engine/geometry.js"></script>
@@ -19,6 +18,11 @@
   <script src="resources/simulation-runner.js"></script>
   <script src="resources/javascript-fall-simulation.js"></script>
   <script src="resources/colors.js"></script>
+  <script src="resources/resolved-scenario.js"></script>
+  <script src="resources/capture-fields.js"></script>
+  <script src="resources/capture-manifest.js"></script>
+  <script src="resources/capture-reader.js"></script>
+  <script src="resources/wasm/browser.js"></script>
   <script src="resources/user-interface/simulation-view.js"></script>
   <script src="resources/globals.js"></script>
   <script src="resources/units.js"></script>
@@ -26,8 +30,15 @@
   <script src="resources/user-interface/graphics.js"></script>
   <script src="resources/user-interface/graphs.js"></script>
   <script src="resources/user-interface/setup-mask.js"></script>
+  <script src="resources/legacy-replay.js"></script>
+  <script src="resources/capture-quantities.js"></script>
+  <script src="resources/capture-columns.js"></script>
+  <script src="resources/capture-writer.js"></script>
   <script src="resources/user-interface/storage-manager.js"></script>
+  <script src="resources/user-interface/replay.js"></script>
   <script src="resources/user-interface/menu-helper.js"></script>
+  <script src="resources/user-interface/rope-setup.js"></script>
+  <script src="resources/user-interface/setup-file.js"></script>
   <script src="resources/user-interface/setup-workflow.js"></script>
   <script src="resources/user-interface/layout.js"></script>
   <script src="main.js"></script>
@@ -35,11 +46,27 @@
 
 <body onLoad="main();">
 
+  <!-- Google Material Symbols Outlined, FILL 1, 24px, Apache 2.0.
+       Preserve the original paths in local symbols for offline playback.
+       Sources and license in resources/material-symbols/. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="icon-info" viewBox="0 -960 960 960"><path d="M440-280h80v-240h-80v240Zm68.5-331.5Q520-623 520-640t-11.5-28.5Q497-680 480-680t-28.5 11.5Q440-657 440-640t11.5 28.5Q463-600 480-600t28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z"/></symbol>
+    <symbol id="icon-check" viewBox="0 -960 960 960"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></symbol>
+    <symbol id="icon-close" viewBox="0 -960 960 960"><path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"/></symbol>
+    <symbol id="icon-play" viewBox="0 -960 960 960"><path d="M320-200v-560l440 280-440 280Z"/></symbol>
+    <symbol id="icon-pause" viewBox="0 -960 960 960"><path d="M560-200v-560h160v560H560Zm-320 0v-560h160v560H240Z"/></symbol>
+    <symbol id="icon-previous" viewBox="0 -960 960 960"><path d="M220-240v-480h80v480h-80Zm520 0L380-480l360-240v480Z"/></symbol>
+    <symbol id="icon-next" viewBox="0 -960 960 960"><path d="M660-240v-480h80v480h-80Zm-440 0v-480l360 240-360 240Z"/></symbol>
+    <symbol id="icon-download" viewBox="0 -960 960 960"><path d="M560 0v-80h320V0H560Zm160-120L560-280l56-56 64 64v-167h80v167l64-64 56 56-160 160Zm-480-40q-33 0-56.5-23.5T160-240v-560q0-33 23.5-56.5T240-880h280l240 240v121H480v359H240Zm240-440h200L480-800v200Z"/></symbol>
+    <symbol id="icon-settings" viewBox="0 -960 960 960"><path d="m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm112-260q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Z"/></symbol>
+    <symbol id="icon-delete" viewBox="0 -960 960 960"><path d="m376-300 104-104 104 104 56-56-104-104 104-104-56-56-104 104-104-104-56 56 104 104-104 104 56 56Zm-96 180q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Z"/></symbol>
+  </svg>
+
   <div id="setup-mask">
     <div class="setup-header">Choose simulation configuration <span id="version-info"></span></div>
 
     <div class="setup-step" id="saved-configs">
-      <div class="step-header"><span class="step-header-num">1.</span> Choose configuration saved in browser or on disk <span class="inline-icon material-symbols-outlined step-done">check</span></div>
+      <div class="step-header"><span class="step-header-num">1.</span> Choose a setup or open a recording <svg class="icon step-done" aria-hidden="true"><use href="#icon-check"/></svg></div>
 
       <div class="step-body">
         <form class="step-form">
@@ -51,32 +78,31 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 Configures the simulation to match the setup of a UIAA norm fall (see <a href="https://www.theuiaa.org/safety/safety-standards/">UIAA safety standards</a>).
                 Note that the UIAA standard setup cannot be exactly reproduced because a simplified model is used in this simulation.
-                Also note that the simulation currently does not yet fully support configuring a viscoelastic rope model (only the linear spring
-                model can be fully configured). This means that the forces measured by rope manufacturers during a UIAA norm fall will not match
-                the simulated forces exactly, even if you input the exact rope specifications.
+                Choose the power-law rope to fit manufacturer ratings in the 1D test rig. The 3D fall can give different
+                results because the rope has mass, bends and passes through an eye with friction.
               </td>
             </tr>
             <tr class="additional-input-info">
               <td colspan="2">
-                <span class="info-icon material-symbols-outlined">info</span>
-                Below, you can load saved simulation results. Saving and loading only the simulation configurations is currently not yet supported.
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                Open a setup to edit the inputs before starting a new fall. Open a recording to replay the original fall.
               </td>
             </tr>
             <tr>
               <td>
-                Load from file:
+                <label for="simulation-file-loader">Load from file:</label>
               </td>
               <td>
-                <input id="simulation-file-loader" type="file" accept=".json,application/json" />
+                <input id="simulation-file-loader" type="file" accept=".json,.fallcap,application/json" />
               </td>
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
-                <span id="simulation-file-loader-text">Load simulation result from a JSON file that you saved on your computer&rsquo;s disk.</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                <span id="simulation-file-loader-text" role="status">Choose a setup (.setup.json), a .fallcap recording or a saved JSON replay.</span>
               </td>
             </tr>
           </table>
@@ -103,16 +129,17 @@
     </div>
 
     <div class="setup-step" id="basic-setup">
-      <div class="step-header"><span class="step-header-num">1.</span> Basic setup <span class="inline-icon material-symbols-outlined step-done">check</span></div>
+      <div class="step-header"><span class="step-header-num">1.</span> Basic setup <svg class="icon step-done" aria-hidden="true"><use href="#icon-check"/></svg></div>
 
       <div class="step-body">
+        <p id="setup-import-status" role="status" hidden></p>
         <form class="step-form">
           <button class="back-button" type="button">Back</button> <button type="reset">Reset</button> <button type="submit">Next</button>
 
           <table class="step-form-table">
             <tr class="additional-input-info">
               <td colspan="2">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 This simulation runs in 3D space.
                 The belayer (or fixed anchor) is always assumed to be located at the point with x-, y-, and z-coordinate equal
                 to 0 meters. Everything else is placed relative to the belayer or fixed anchor. The simulation uses a coordinate
@@ -127,7 +154,7 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 Supply a number in degrees, between -30 and 70. Positive values correspond to the angle at which the wall
                 is overhanging. 0&deg; corresponds to vertical, 70&deg; corresponds to an extremely overhanging wall, which is
                 almost a horizontal roof. Negative values correspond to inclined, slabby terrain.
@@ -135,26 +162,24 @@
             </tr>
             <tr>
               <td><label for="ground-present">Ground is present</label></td>
-              <td><input type="checkbox" id="ground-present" checked disabled /></td>
+              <td><input type="checkbox" id="ground-present" checked aria-controls="ground-level" /></td>
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
-                Whether the ground is present at the height specified below. If unchecked (<b>currently not yet supported</b>),
-                no ground will be present in the simulation, which would correspond to multipitch settings, for example.
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                Clear this option to remove the ground, for example on a multipitch route.
+                A moving belayer then starts falling at release. A tether can arrest the fall once it becomes taut.
               </td>
             </tr>
-            <tr>
+            <tr class="ground-setting">
               <td><label for="ground-level">Ground level:</label></td>
               <td><input type="number" id="ground-level" min="-8" max="0" value="0" step="0.01" /> meters</td>
             </tr>
-            <tr class="additional-input-info">
+            <tr class="additional-input-info ground-setting">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
-                Supply a number in meters, between -8 and 0. This number corresponds to how many meters the ground (if present at all)
-                is placed below the belayer (or fixed anchor). In a multipitch setting, you can use this to indicate that a big ledge
-                is located not far beneath the anchor, for example. If the ground is placed below a moving belayer, who is not attached
-                to an anchor, then the belayer will fall downwards at the start of the simulation.
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                Enter a height from −8 to 0 meters relative to the starting belayer or fixed anchor.
+                Zero places the ground at the belay. A negative value can represent a ledge below it.
               </td>
             </tr>
             <tr>
@@ -163,9 +188,9 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 Supply a number in meters, between -2 and 50. This corresponds to the number of meters the climber
-                is located above the belayer (or fixed anchor). Only values above the ground level are allowed.
+                is located above the belayer (or fixed anchor). If ground is present, the climber must start at or above it.
               </td>
             </tr>
             <tr>
@@ -174,7 +199,7 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 Supply a number in meters, between -25 and 25. This corresponds to the number of meters the climber
                 is placed to the left (negative value) or to the right (positive value) of the belayer (or fixed anchor).
               </td>
@@ -185,7 +210,7 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 Supply a weight in kilograms, between 1 and 150.
                 The climber is currently represented only as a point of zero volume, but with a positive mass.
               </td>
@@ -196,10 +221,10 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 Supply a number in meters, between -2 and 50. This corresponds to the number of meters the last clipped
-                quick draw (or other protection point) is located above the belayer (or fixed anchor). Only values above the
-                ground level are allowed. This value is ignored if you specify 0 clipped draws in the next field.
+                quick draw (or other protection point) is located above the belayer (or fixed anchor). If ground is present,
+                the draw must be at or above it. This value is ignored if you specify 0 clipped draws in the next field.
               </td>
             </tr>
             <tr>
@@ -208,7 +233,7 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 Supply a number between 0 and 15. This corresponds to the number of clipped
                 quick draws (or other protection points) between the belayer (or fixed anchor) and the climber.
                 0 draws corresponds to a fall directly into the anchor (interesting for multipitch settings).
@@ -221,7 +246,7 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 Whether the belayer&rsquo;s end of the rope is attached to a fixed point. If this box is checked, the
                 end of the rope opposite to the climber&rsquo;s end is assumed to be fixedly attached to a protection point
                 in the wall with a knot. Otherwise, a moving belayer is assumed to be attached to the end of the rope.
@@ -229,15 +254,15 @@
               </td>
             </tr>
             <tr>
-              <td><label for="belayer-fixed">Belayer attached to anchor</label></td>
-              <td><input type="checkbox" id="belayer-fixed" disabled /></td>
+              <td><label for="belayer-fixed">Tether moving belayer to wall bolt</label></td>
+              <td><input type="checkbox" id="belayer-fixed" /></td>
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
-                Whether the belayer is attached to an anchor via a static or dynamic sling (<b>currently not yet supported</b>),
-                which is usually the case in multipitch settings.
-                If you have selected fixed anchor above, then this setting has no effect.
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                The rope ends at the belayer. A separate static sling limits how far the belayer can move.
+                Set the bolt position and sling length in the wall distance step.
+                Selecting this option clears the fixed rope anchor and vice versa.
               </td>
             </tr>
             <tr>
@@ -246,7 +271,7 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 Supply a weight in kilograms, between 1 and 150.
                 The belayer is currently represented only as a point of zero volume, but with a positive mass.
                 If you have selected fixed anchor above, then this setting has no effect.
@@ -258,14 +283,20 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
-                Supply a number in meters, between 0 and 1. This number corresponds to how much slack will be added to the rope.
-                0 meters of slack means that the rope is tight at the beginning of the simulation. <b>Please note</b>: slack is currently
-                not well integrated into the simulation. If you supply a large amount of slack, the rope will still start as a straight line
-                between belayer, quick draws and climber at the beginning of the simulation, but in a compressed state. The rope will then
-                explode outwards at the beginning of the simulation to reach its actual length. This causes large forces to appear at
-                the beginning of the simulation, which do not match what would happen in reality. It is planned to improve the slack
-                handling in the simulation at some point in the future.
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                Add up to 1 meter to the rope length measured along the route in the preview.
+              </td>
+            </tr>
+            <tr>
+              <td><label for="settle-rope">Let slack settle before release</label></td>
+              <td><input type="checkbox" id="settle-rope" checked /></td>
+            </tr>
+            <tr class="additional-input-info">
+              <td colspan="2" class="small-info">
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                The preview shows the starting layout. With slack, the simulation holds both people and every draw
+                in place for 0.25 seconds while the rope moves. Playback and force statistics begin at release.
+                Clear this option to compare with the original immediate start.
               </td>
             </tr>
           </table>
@@ -275,8 +306,9 @@
       </div>
     </div>
 
+    <input hidden type="number" id="sling-length-template" min="0.01" max="50" step="0.01" required />
     <div class="setup-step" id="draw-setup">
-      <div class="step-header"><span class="step-header-num">1.</span> Quick draw setup <span class="inline-icon material-symbols-outlined step-done">check</span></div>
+      <div class="step-header"><span class="step-header-num">1.</span> Quick draw setup <svg class="icon step-done" aria-hidden="true"><use href="#icon-check"/></svg></div>
 
       <div class="step-body">
         <form class="step-form">
@@ -289,7 +321,7 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 Supply a (unitless) number between 0 and 10. This specifies the coefficient of friction between carabiners and rope.
                 The higher the coefficient of friction, the more friction occurs between rope and carabiners. Check
                 <a href="https://en.wikipedia.org/wiki/Capstan_equation">Wikipedia on the capstan equation</a> to see how the
@@ -298,26 +330,24 @@
               </td>
             </tr>
             <tr>
-              <td><label for="draw-slings">Add quick draw slings</label></td>
+              <td><label for="draw-slings">Add quickdraw slings</label></td>
               <td><input type="checkbox" id="draw-slings" /></td>
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
-                Whether to add slings to every quick draw for a more realistic animation. If unchecked, each quick draw is
-                simply a fixed point at the specified location and does not move (as if the rope was passing directly through
-                the bolts). If checked, the carabiners are attached to a fixed bolt on the wall via a static sling with a
-                length of 20 cm (the quick draw to wall distance setting is ignored in this case). The overall effect on
-                the simulation is relatively small. However, note that when using slings, carabiners will be hanging 20 cm
-                lower than when using fixed quick draw positions, resulting in an increased fall height.
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                With slings enabled, each position specifies a wall bolt. Set the sling length below each bolt
+                (default 0.20 m). The carabiner hangs lower, which changes the rope path and fall height.
+                If it would hang below ground, it starts on the floor with the sling extended away from the wall.
+                The draw wall distances are ignored. Without slings, the rope passes through fixed points.
               </td>
             </tr>
             <tr class="additional-input-info">
               <td colspan="2">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 Below, you can change the height of every quick draw (or other protection point).
                 The draws are numbered from the belayer&rsquo;s (or fixed anchor&rsquo;s) side, starting with 1, in ascending
-                order up to the climber&rsquo;s side. Heights may be between -2 and 50 meters, and must be above the ground level.
+                order up to the climber&rsquo;s side. Heights may be between -2 and 50 meters. If ground is present, each draw must be at or above it.
                 Next to the height, you can also specify sideways shifts between -25 and 25 meters. These correspond to the
                 number of meters the corresponding draw is placed to the left (negative value) or to the right (positive value)
                 of the belayer (or fixed anchor).
@@ -331,7 +361,7 @@
     </div>
 
     <div class="setup-step" id="distance-setup">
-      <div class="step-header"><span class="step-header-num">1.</span> Distances to the wall <span class="inline-icon material-symbols-outlined step-done">check</span></div>
+      <div class="step-header"><span class="step-header-num">1.</span> Distances to the wall <svg class="icon step-done" aria-hidden="true"><use href="#icon-check"/></svg></div>
 
       <div class="step-body">
         <form class="step-form">
@@ -344,9 +374,43 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 Supply a number between 0.01 and 10. This specifies the distance of the belayer to the wall, measured parallel to the
                 ground (that is, along a horizontal line).
+              </td>
+            </tr>
+            <tr class="belayer-mount" hidden>
+              <td><label for="belayer-bolt-height">Height of belayer bolt:</label></td>
+              <td><input type="number" id="belayer-bolt-height" min="-2" max="50" value="0" step="0.01" required aria-describedby="belayer-height-info" /> meters</td>
+            </tr>
+            <tr class="belayer-mount additional-input-info" hidden>
+              <td colspan="2" class="small-info" id="belayer-height-info">
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                Enter a height from −2 to 50 meters relative to the belayer's starting height.
+                Positive values place the wall bolt above the belayer and negative values below.
+                If ground is present, place the bolt at or above it.
+              </td>
+            </tr>
+            <tr class="belayer-mount" hidden>
+              <td><label for="belayer-bolt-sideways">Sideways shift of belayer bolt:</label></td>
+              <td><input type="number" id="belayer-bolt-sideways" min="-25" max="25" value="0" step="0.01" required aria-describedby="belayer-sideways-info" /> meters</td>
+            </tr>
+            <tr class="belayer-mount additional-input-info" hidden>
+              <td colspan="2" class="small-info" id="belayer-sideways-info">
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                Enter a horizontal shift along the wall from −25 to 25 meters relative to the belay.
+                As for quickdraws, negative values move the bolt to the left and positive values to the right.
+              </td>
+            </tr>
+            <tr class="belayer-mount" hidden>
+              <td><label for="belayer-sling-length">Belayer sling length:</label></td>
+              <td><input type="number" id="belayer-sling-length" min="0.01" max="50" value="0.8" step="0.01" required aria-describedby="belayer-length-info" /> meters</td>
+            </tr>
+            <tr class="belayer-mount additional-input-info" hidden>
+              <td colspan="2" class="small-info" id="belayer-length-info">
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                Choose a sling long enough to reach the belayer's harness. Any extra length gives the belayer room to move before the sling pulls tight.
+                <span id="belayer-span" role="status"></span>
               </td>
             </tr>
             <tr>
@@ -355,14 +419,14 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 Supply a number between 0.01 and 10. This specifies the distance of the climber to the wall, measured parallel to the
                 ground (that is, along a horizontal line).
               </td>
             </tr>
             <tr class="additional-input-info">
               <td colspan="2">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 Below, you can change the distance of every quick draw (or other protection point) to the wall.
                 The distances may be between 0.01 and 10 and are measured parallel to the ground (that is, along a horizontal line).
               </td>
@@ -375,24 +439,49 @@
     </div>
 
     <div class="setup-step" id="rope-setup">
-      <div class="step-header"><span class="step-header-num">1.</span> Rope properties <span class="inline-icon material-symbols-outlined step-done">check</span></div>
+      <div class="step-header"><span class="step-header-num">1.</span> Rope properties <svg class="icon step-done" aria-hidden="true"><use href="#icon-check"/></svg></div>
 
       <div class="step-body">
         <form class="step-form">
           <button class="back-button" type="button">Back</button> <button type="reset">Reset</button> <button type="submit">Next</button>
 
           <table class="step-form-table">
+            <tr>
+              <td><label for="rope-model">Rope model:</label></td>
+              <td><select id="rope-model" aria-describedby="rope-model-info">
+                <option value="linear">Linear spring</option>
+                <option value="sls" selected>Standard linear solid (SLS)</option>
+                <option value="power-law">Power law with recovery</option>
+              </select></td>
+            </tr>
+            <tr class="additional-input-info">
+              <td colspan="2" class="small-info">
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                <span id="rope-model-info"></span>
+                <span id="power-law-unavailable" hidden>The power-law fitter requires WebAssembly, workers and the simulator's worker files.</span>
+              </td>
+            </tr>
+            <tr id="sls-estimate-row">
+              <td class="centered" colspan="2">
+                <button id="change-elasticity-setup" type="button" aria-expanded="false" aria-describedby="sls-estimate-info">Estimate SLS elasticity from manufacturer data</button>
+              </td>
+            </tr>
+            <tr id="sls-estimate-help" class="additional-input-info">
+              <td colspan="2" class="small-info" id="sls-estimate-info">
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                Enter the elasticity constant directly or use the manufacturer's impact force, static elongation
+                and dynamic elongation to estimate it. This approximation applies only to the SLS model.
+              </td>
+            </tr>
             <tr class="rope-manufacturer-info">
               <td><label for="impact-force">Impact force:</label></td>
-              <td><input type="number" id="impact-force" min="1" max="12" value="8.8" step="0.01" /> kilonewton</td>
+              <td><input type="number" id="impact-force" min="1" max="12" value="8.8" step="0.01" /> kN</td>
             </tr>
             <tr class="additional-input-info rope-manufacturer-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
-                The impact force in kilonewton, measured during a UIAA norm fall of an 80 kg mass with a fall factor of around 1.8 and with a rope of
-                approximate length 2.6 meters.
-                The force is measured between the rope and the falling mass. Rope manufacturers must provide
-                this information for UIAA certification (UIAA norm 101, EN 892, see <a href="https://www.theuiaa.org/safety/safety-standards/">UIAA safety standards</a>).
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                Peak rope force on the 80 kg mass in the first
+                <a href="https://www.theuiaa.org/safety/safety-standards/">UIAA single-rope test fall</a>.
               </td>
             </tr>
             <tr class="rope-manufacturer-info">
@@ -401,8 +490,8 @@
             </tr>
             <tr class="additional-input-info rope-manufacturer-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
-                The relative static elongation of a rope of length 1 meter under a load of 80 kg. Rope manufacturers must provide this value.
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                The increase in length under 80 kg relative to the length under 5 kg.
               </td>
             </tr>
             <tr class="rope-manufacturer-info">
@@ -411,31 +500,34 @@
             </tr>
             <tr class="additional-input-info rope-manufacturer-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
-                The relative dynamic elongation of a rope with a length of about 2.6 meters under a UIAA norm fall of an 80 kg mass with a fall factor of around 1.8. Rope manufacturers must provide this value.
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                Maximum elongation reported for the first test fall.
               </td>
             </tr>
-            <tr>
-              <td class="centered" colspan="2"><button id="change-elasticity-setup" type="button">Enter rope manufacturer data</button></td>
-            </tr>
-            <tr class="additional-input-info">
-              <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
-                You can either enter the elasticity constant of the rope directly (see next input field), or you can enter data provided
-                by a rope manufacturer (impact force, static elongation, dynamic elongation). If entering rope manufacturer data, the elasticity
-                constant will be estimated automatically.
+            <tr id="power-law-result" hidden>
+              <td colspan="2" class="fullwidth-text">
+                <div role="status" id="fit-status"></div>
+                <button type="button" id="fit-retry" hidden>Retry power-law fit</button>
+                <table id="fit-ratings" class="highlighted-table" hidden>
+                  <caption>Elongation differences are in percentage points (pp).</caption>
+                  <thead><tr><th scope="col">Rating</th><th scope="col">1D fit</th><th scope="col">Fit − input</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">Impact force</th><td></td><td></td></tr>
+                    <tr><th scope="row">Static elongation</th><td></td><td></td></tr>
+                    <tr><th scope="row">Dynamic elongation</th><td></td><td></td></tr>
+                  </tbody>
+                </table>
               </td>
             </tr>
-            <tr>
+            <tr class="rope-compliance">
               <td><label for="elasticity-constant">Elasticity constant:</label></td>
               <td><input type="number" id="elasticity-constant" min="0.001" max="10" value="0.079" step="0.001" /> &times;10<sup>-3</sup> per Newton</td>
             </tr>
-            <tr class="additional-input-info">
+            <tr class="additional-input-info rope-compliance">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
-                The elasticity constant measures the relative amount by which the rope stretches if a stretching force of 1 Newton is applied. That is,
-                if a rope has a rest length of 5 meters, the elasticity constant is 0.1&times;10<sup>-3</sup> per Newton, and a force of 2 Newton is applied,
-                then the rope will stretch by 5 &times; 0.1&times;10<sup>-3</sup> &times; 2 = 10<sup>-3</sup> meters. <span id="elasticity-constant-hint"></span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                This constant gives the instantaneous strain per newton of tension.
+                <span id="elasticity-constant-hint"></span>
               </td>
             </tr>
             <tr>
@@ -444,25 +536,8 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 The weight of 1 meter of rope. This value will be multiplied with the rope length to obtain the rope weight.
-              </td>
-            </tr>
-            <tr>
-              <td><label for="rope-model">Rope model:</label></td>
-              <td><select id="rope-model">
-                <option value="linear">Linear spring</option>
-                <option value="sls" selected>Standard linear solid model</option>
-              </select></td>
-            </tr>
-            <tr class="additional-input-info">
-              <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
-                How to model the climbing rope. If modelled as a linear spring, the contracting spring force is proportional to
-                the spring's (i.e., rope's) extension. The standard linear solid (SLS) model (<a href="https://en.wikipedia.org/wiki/Standard_linear_solid_model">Wikipedia</a>)
-                adds viscous damping. In the current version, the SLS model parameters are set to reasonable values, given the
-                elasticity constant supplied above. In future versions, it is planned to add more fine-grained control over the
-                SLS model parameters.
               </td>
             </tr>
             <tr>
@@ -471,9 +546,8 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
-                How much to damp rope bends. The value has no direct physical meaning, but the higher the value, the stiffer the rope
-                is (the less oscillations orthogonal to the rope appear and the less the rope bends at rope segment joins).
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                Damps transverse motion between neighboring rope nodes. Higher values reduce sideways oscillations.
               </td>
             </tr>
             <tr>
@@ -482,11 +556,8 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
-                How much to damp rope stretching. The value has no direct physical meaning, but the higher the value, the less &ldquo;springy&rdquo;
-                the rope is (rope length changes due to stretching are damped to a higher extent). Note that the rope is currently modelled as
-                a linear spring. The effect of the stretch damping parameter is quite limited, in contrast to the viscous damping in the
-                standard linear solid model which you can choose above.
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                Damps changes in segment length. This acts in addition to any internal damping of the selected rope model.
               </td>
             </tr>
           </table>
@@ -497,7 +568,7 @@
     </div>
 
     <div class="setup-step" id="physics-setup">
-      <div class="step-header"><span class="step-header-num">1.</span> Physics engine settings <span class="inline-icon material-symbols-outlined step-done">check</span></div>
+      <div class="step-header"><span class="step-header-num">1.</span> Physics engine settings <svg class="icon step-done" aria-hidden="true"><use href="#icon-check"/></svg></div>
 
       <div class="step-body">
         <form class="step-form">
@@ -510,7 +581,7 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 Supply a number between 2 and 500. This corresponds to the number of rope segments into which the
                 climbing rope is subdivided. The more segments, the more realistic the rope behavior will look in the
                 final simulation. However, a higher number also requires more processing power during the simulation,
@@ -523,7 +594,7 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 The step size of a single simulation step. During such a step, constant forces are assumed,
                 and the forces are recalculated before every simulation step. This value must be small enough
                 in order to avoid instabilities. <span id="physics-step-size-info"></span>
@@ -537,7 +608,7 @@
     </div>
 
     <div class="setup-step" id="simulation-start">
-      <div class="step-header"><span class="step-header-num">1.</span> Start the simulation <span class="inline-icon material-symbols-outlined step-done">check</span></div>
+      <div class="step-header"><span class="step-header-num">1.</span> Start the simulation <svg class="icon step-done" aria-hidden="true"><use href="#icon-check"/></svg></div>
 
       <div class="step-body">
         <form class="step-form">
@@ -545,12 +616,28 @@
 
           <table class="step-form-table">
             <tr>
+              <td><label for="simulation-engine">Simulation engine:</label></td>
+              <td>
+                <select id="simulation-engine" aria-describedby="engine-status">
+                  <option value="javascript" selected>JavaScript</option>
+                  <option value="wasm" disabled>Rust in browser</option>
+                  <option value="native" disabled>Rust on this computer</option>
+                </select>
+              </td>
+            </tr>
+            <tr class="additional-input-info">
+              <td colspan="2" class="small-info">
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                <span id="engine-status" role="status"></span>
+              </td>
+            </tr>
+            <tr>
               <td><label for="frame-rate">Capturing frame rate:</label></td>
               <td><input type="number" id="frame-rate" min="1" max="10000" value="40" step="1" /> FPS</td>
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 The frame rate (number of frames per second) at which the simulation results will be captured. This is not related
                 to the step size of the physics simulation engine; instead, this just indicates at which rate simulation results will
                 be captured and stored for the resulting animation and graphs. To get a fluid animation, a frame rate of at least
@@ -565,8 +652,18 @@
             </tr>
             <tr class="additional-input-info">
               <td colspan="2" class="small-info">
-                <span class="info-icon material-symbols-outlined">info</span>
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
                 Number of seconds for which the climbing fall should be simulated.
+              </td>
+            </tr>
+            <tr>
+              <td class="centered" colspan="2"><button type="button" id="download-setup" aria-describedby="download-setup-info">Download setup (.json)</button></td>
+            </tr>
+            <tr class="additional-input-info">
+              <td colspan="2" class="small-info">
+                <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
+                <span id="download-setup-info">Save just the inputs. You can edit them after loading the file. A new fall gets fresh random position offsets.</span>
+                <div id="setup-export-status" role="status"></div>
               </td>
             </tr>
           </table>
@@ -580,7 +677,7 @@
 
   <div id="simulation-menu">
     <div class="menu-container">
-      <div class="menu-header"><span>Menu</span><button id="close-menu" class="icon-button material-symbols-outlined" type="button">close</button></div>
+      <div class="menu-header"><span>Menu</span><button id="close-menu" class="icon-button" type="button" aria-label="Close menu"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button></div>
 
       <div class="menu-section" id="menu-stats">
         <span class="menu-section-header">Key statistics</span><br />
@@ -657,9 +754,10 @@
 
       <div class="menu-section" id="menu-save">
         <span class="menu-section-header">Save simulation</span><br />
-        <span id="saved-automatically"></span><br />
-        <button id="save-on-disk" type="button">Save simulation result on disk</button><br />
-        <span id="save-in-browser-hint"></span><br />
+        <span id="saved-automatically" role="status"></span><br />
+        <button id="save-on-disk" type="button">Download .fallcap recording</button><br />
+        <div><button id="download-run-setup" type="button" hidden>Download setup (.json)</button></div>
+        <span id="save-in-browser-hint" role="status"></span><br />
         Name for saving: <input type="text" id="save-in-browser-name" /> <button id="save-in-browser" type="button">Save simulation result in browser</button>
       </div>
       

@@ -27,6 +27,8 @@ class PhysicsWorld {
     this.barriers = [];
     /** @type {PhysicsStepObserver|null} optional observer for diagnostics at the points where values are computed */
     this.stepObserver = null;
+    /** @type {HarnessTether[]} Links between existing bodies, with no mass to integrate. */
+    this.tethers = [];
   }
   
   /**
@@ -119,7 +121,7 @@ class PhysicsWorld {
    */
   ensureBarrierConstraints() {
     for (const {body} of this.bodyEntries) {
-      if (body instanceof Rope) continue;
+      if (body instanceof Rope || body.held) continue;
       for (const barrier of this.barriers) {
         const dist = barrier.normal.dot(body.pos);
         if (dist <= barrier.shift) {
@@ -127,9 +129,29 @@ class PhysicsWorld {
           const velocityIntoBarrier = -barrier.normal.dot(body.velocity);
           if (velocityIntoBarrier > 0)
             body.velocity = body.velocity.plus(barrier.normal.times(velocityIntoBarrier));
+          // Projecting onto the floor can put a joint back through an
+          // overhang. Finish along the floor, keeping both gaps nonnegative.
+          if (this.barriers.length === 2 && barrier === this.barriers[1])
+            this.resolveCorner(body, this.barriers[0], barrier);
         }
       }
     }
+  }
+
+  /** Resolve the remaining contact along the second plane. The component
+   * t of the first unit normal parallel to that plane satisfies n·t = |t|².
+   * A displacement of -gap t/|t|² therefore closes just the first gap.
+   */
+  resolveCorner(body, first, second) {
+    const n = first.normal;
+    const gap = n.dot(body.pos) - first.shift;
+    if (gap > 0 || n.dot(second.normal) >= 0) return;
+    const tangent = n.minus(second.normal.times(n.dot(second.normal)));
+    const scale = tangent.normsq();
+    if (scale < 1e-14) return;
+    if (gap < 0) body.pos = body.pos.minus(tangent.times(gap / scale));
+    const inward = n.dot(body.velocity);
+    if (inward < 0) body.velocity = body.velocity.minus(tangent.times(inward / scale));
   }
 
   /**
@@ -152,6 +174,11 @@ class PhysicsWorld {
         body.clearForces();
     }
     this.ensureBarrierConstraints();
+    // Project the harness only after its ordinary integration. Both ends
+    // are in the permitted half-spaces, as is every point between them.
+    if (delta > 0) {
+      for (const tether of this.tethers) tether.project(delta, this.stepObserver);
+    }
     for (const {body, timeStepping} of this.bodyEntries) {
       if (!timeStepping) continue;
       body.applyGravity(GRAVITY_VEC);
@@ -166,7 +193,9 @@ class PhysicsWorld {
    * @return {(BodySample|RopeSample)[]} an array with the captured snapshots for every relevant body
    */
   sample() {
-    return this.capturedBodies.map(body => body.sample());
+    const samples = this.capturedBodies.map(body => body.sample());
+    for (const tether of this.tethers) samples.push(tether.sample(this.barriers));
+    return samples;
   }
 
   /**
@@ -196,6 +225,7 @@ class PhysicsWorld {
       }
     }
     this.bodyEntries.length = 0;
+    this.tethers.length = 0;
     this.bodyEntriesById.clear();
     this.barriers = [];
   }
@@ -206,6 +236,9 @@ class PhysicsWorld {
  * change the state being integrated. The callbacks are also used for updates
  * delegated through a rope, including the bodies at its endpoints.
  * @typedef {Object} PhysicsStepObserver
+ * @property {(id: number, delta: number, force: V, impulse?: V) => void} [boltStep]
+ *           Fixed sling support, step duration in seconds, applied force
+ *           in N and optional velocity correction impulse in N s.
  * @property {(id: number, delta: number, force: number, speed: number) => void} [bodyStep]
  *           Current net force in newtons before clearing, speed in m/s after integration,
  *           and the duration in seconds of this body update.
@@ -223,10 +256,13 @@ class PhysicsWorld {
  * @property {number[]} belayerPosition resolved initial coordinates in meters
  * @property {number} climberMass mass in kilograms
  * @property {number} belayerMass mass in kilograms (zero for a fixed anchor)
+ * @property {{boltPosition: number[], length: number}} [belayerSling] wall bolt and tether length in metres
  * @property {number[][]} boltPositions resolved bolt coordinates in rope order, in meters
  * @property {boolean} drawSlings whether each quickdraw is connected to its bolt by a static sling
+ * @property {number[]} [slingLengths] lengths in metres, indexed in rope order from the belayer
  * @property {number} [frictionCoefficient] dimensionless friction coefficient at quickdraws
  * @property {number} slack extra rope length in meters
+ * @property {number} [settleSeconds] pre-release hold in seconds, zero for historical releases
  * @property {number} ropeSegments initial number of rope segments
  * @property {Object} ropeSettings material and damping settings in the units accepted by Rope
  * @property {number|null} groundLevel floor height in meters, or null for no floor
@@ -250,16 +286,28 @@ class ClimbingFallWorld {
     let ropeLength = 0;
     const deflectionPoints = [];
     let lastPosition = this.anchor.pos;
-    for (const position of input.boltPositions) {
-      const slingLength = 0.2;
+    for (const [index, position] of input.boltPositions.entries()) {
+      const slingLength = input.slingLengths?.[index] ?? 0.2;
       const bolt = new Body(...position, 0, 'bolt');
       let carabinerPosition = bolt.pos;
       if (input.drawSlings) {
+        if (!(slingLength > 0) || !Number.isFinite(slingLength)) throw Error('Invalid sling length.');
+        // A plumb sling clears an overhang. On a slab the eye rests on
+        // the wall, one sling length down its steepest descent.
         const slingAngle = Math.PI * (90 + input.wallAngle) / 180;
         const offset = input.wallAngle < 0
           ? new V(Math.cos(slingAngle) * slingLength, -Math.sin(slingAngle) * slingLength, 0)
           : new V(0, -slingLength, 0);
         carabinerPosition = bolt.pos.plus(offset);
+        // A low bolt cannot support a fully hanging draw. Lay the eye
+        // outwards on the floor at the same lateral coordinate, before
+        // measuring the rope path or distributing the sling joints.
+        if (input.groundLevel !== null && carabinerPosition.y < input.groundLevel) {
+          const drop = bolt.pos.y - input.groundLevel;
+          if (drop < 0) throw Error('A quickdraw bolt must be at or above the floor.');
+          const reach = Math.sqrt(Math.max(0, (slingLength - drop) * (slingLength + drop)));
+          carabinerPosition = new V(bolt.pos.x + reach, input.groundLevel, bolt.pos.z);
+        }
       }
 
       const draw = new Body(...carabinerPosition.arr, input.drawSlings ? 0.04 : 0, 'quickdraw');
@@ -279,8 +327,17 @@ class ClimbingFallWorld {
 
     ropeLength += this.climber.pos.minus(lastPosition).norm() + input.slack;
     this.deflectionPoint = deflectionPoints[deflectionPoints.length - 1] ?? null;
+    this.route = [this.anchor, ...deflectionPoints, this.climber];
     this.rope = new Rope(ropeLength, input.ropeSegments, this.anchor, this.climber, input.ropeSettings, ...deflectionPoints);
     world.addBody(this.rope, true, true);
+
+    if (input.belayerSling) {
+      const {boltPosition, length} = input.belayerSling;
+      const bolt = new Body(...boltPosition, 0, 'bolt');
+      world.addBody(bolt, false, true);
+      this.belayerTether = new HarnessTether(bolt, this.anchor, length);
+      world.tethers.push(this.belayerTether);
+    }
 
     world.addBarrier(new V(Math.cos(wallRadians), -Math.sin(wallRadians), 0), new V(-input.belayerWallDistance, 0, 0), 'wall');
     if (input.groundLevel !== null)
@@ -297,5 +354,29 @@ class ClimbingFallWorld {
       segmentLength: this.rope.defaultSegmentLength,
       minSegmentLength: this.rope.minSegmentLength
     };
+  }
+
+  /** Hold both ends and every guide simultaneously. The points in the
+   * rope between them remain free, as do the material sliding coordinates.
+   * Settle only from a valid preview, with all contacts already projected.
+   */
+  holdRoute() {
+    this.physicsWorld.ensureBarrierConstraints();
+    this.releaseVelocities = this.route.map(body => body.velocity);
+    for (const body of this.route) {
+      body.held = true;
+      body.velocity = new V(0, 0, 0);
+    }
+  }
+
+  /** Restore only the prescribed route velocities. Rope-joint velocities,
+   * spring memory, mesh and friction state carry through into the fall.
+   */
+  releaseRoute() {
+    for (const [i, body] of this.route.entries()) {
+      body.held = false;
+      body.velocity = this.releaseVelocities[i];
+    }
+    this.releaseVelocities = null;
   }
 }

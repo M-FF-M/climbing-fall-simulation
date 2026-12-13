@@ -255,7 +255,7 @@ impl World {
             });
         }
         let sample = self
-            .guide_sample(RopePathId(p), i)
+            .strand_sample(RopePathId(p), i)
             .ok_or(StepError::NonFiniteLoad)?;
         let path = &self.rope_paths[p];
         path.friction[i].advance(path.passage[i], sample, self.sliding_mass(p, i), h)

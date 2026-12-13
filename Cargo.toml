@@ -1,3 +1,5 @@
 [workspace]
 members = ["crates/fall-core", "crates/fall-wasm"]
+# Keep the offline core and Wasm builds independent of native host packages.
+exclude = ["crates/fall-cli"]
 resolver = "3"

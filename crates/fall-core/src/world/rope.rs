@@ -20,7 +20,17 @@ pub use split::RopeSplit;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RopeId(pub(super) usize);
 
-/// Initially equal pieces share coefficients and evolve independently.
+/// One initial material interval between consecutive spatial nodes.
+#[derive(Clone, Copy, Debug)]
+pub struct RopePieceInput {
+    /// Unloaded length (m). Current length comes from the two node positions.
+    pub rest_length_m: f64,
+    /// Mass (kg) assigned to the preceding and following node, respectively.
+    /// A fixed eye can carry zero even when it divides a material segment.
+    pub end_mass_kg: [f64; 2],
+}
+
+/// Pieces in one span share coefficients and evolve independently.
 #[derive(Clone)]
 pub struct SegmentedRope {
     pub(super) draining: bool, // freeze the final tail strain up to its terminal remap
@@ -29,7 +39,7 @@ pub struct SegmentedRope {
     pub(super) start_strains: Vec<f64>,
     // Reference lengths immediately after any zero-time mesh change.
     pub(super) rezoned_rest_m: Vec<f64>,
-    /// Initial mesh spacing (m). Use `segment_sample` for current piece lengths.
+    /// Nominal unloaded spacing for remeshing (m). Individual pieces may differ.
     pub piece_rest_m: f64,
     pub(super) cells: Vec<RopeCell>,
     pub(super) trial_cells: Vec<RopeCell>,
@@ -159,8 +169,77 @@ impl World {
         interior: &[(PointState, f64)],
         law: impl Into<RopeMaterial>,
     ) -> Option<RopeId> {
+        let count = interior.len().checked_add(1)?;
+        let piece_rest_m = rest_m / count as f64;
+        // Partition the supplied nodal lumps among pieces. Fill each piece
+        // to the mean mass where possible, including meshes whose end share
+        // was assigned to the adjacent mobile node. Keep every supplied kg.
+        let lumps = interior.iter().map(|(_, m)| *m).chain([ends[1].1]);
+        let scaled = |m| m / count as f64;
+        let mean = scaled(ends[0].1) + lumps.clone().map(scaled).sum::<f64>();
+        let mut left = ends[0].1;
+        let pieces = lumps.enumerate().map(|(i, lump)| {
+            let right = if i + 1 == count {
+                lump
+            } else {
+                (mean - left).clamp(0.0, lump)
+            };
+            let end_mass_kg = [left, right];
+            left = lump - right;
+            RopePieceInput {
+                rest_length_m: piece_rest_m,
+                end_mass_kg,
+            }
+        });
+        self.build_rope_mesh(ends, piece_rest_m, interior, pieces, law)
+    }
+
+    /// Construct a resolved span, preserving the unloaded length and both nodal
+    /// mass shares of each piece. Endpoints keep their existing hardware mass.
+    /// Each interior node receives the two adjacent shares and its supplied
+    /// velocity. Material memory starts as in [`World::add_shaped_rope`].
+    /// The nominal spacing sets later remeshing thresholds. It need not divide
+    /// the span evenly, particularly where a guide cuts a material segment.
+    /// Invalid geometry, lengths, masses or counts leave the world untouched.
+    pub fn add_resolved_rope(
+        &mut self,
+        ends: [Attachment; 2],
+        nominal_piece_m: f64,
+        interior: &[PointState],
+        pieces: &[RopePieceInput],
+        law: impl Into<RopeMaterial>,
+    ) -> Option<RopeId> {
+        if pieces.len() != interior.len().checked_add(1)? {
+            return None;
+        }
+        let ends = [
+            (ends[0], pieces.first()?.end_mass_kg[0]),
+            (ends[1], pieces.last()?.end_mass_kg[1]),
+        ];
+        let interior: Vec<_> = interior
+            .iter()
+            .zip(pieces.windows(2))
+            .map(|(&state, pair)| (state, pair[0].end_mass_kg[1] + pair[1].end_mass_kg[0]))
+            .collect();
+        self.build_rope_mesh(
+            ends,
+            nominal_piece_m,
+            &interior,
+            pieces.iter().copied(),
+            law,
+        )
+    }
+
+    fn build_rope_mesh(
+        &mut self,
+        ends: [(Attachment, f64); 2],
+        piece_rest_m: f64,
+        interior: &[(PointState, f64)],
+        pieces: impl Iterator<Item = RopePieceInput>,
+        law: impl Into<RopeMaterial>,
+    ) -> Option<RopeId> {
         let [(a, _), (b, _)] = ends;
-        if a == b || !rest_m.is_finite() || rest_m <= 0.0 {
+        if a == b || !piece_rest_m.is_finite() || piece_rest_m <= 0.0 {
             return None;
         }
         for (at, share) in ends {
@@ -175,63 +254,48 @@ impl World {
         let start = self.attachment_state(a)?;
         let end = self.attachment_state(b)?;
         let count = interior.len().checked_add(1)?;
-        let piece_rest_m = rest_m / count as f64;
+        if interior
+            .iter()
+            .any(|(s, m)| !m.is_finite() || *m <= 0.0 || !s.velocity_m_s.is_finite())
+        {
+            return None;
+        }
         let mut nodes = Vec::new();
         nodes.try_reserve_exact(count.checked_add(1)?).ok()?;
         let mut material = law.into();
         let id = RopeId(self.ropes.len());
         let mut sections = Vec::with_capacity(count);
-        let mut add_piece = |a, b| {
-            let (strain, _) = geometry(a, b, piece_rest_m, material.needs_axis()).ok()?;
-            sections.push(vec![material.section(
-                (id, sections.len()),
-                piece_rest_m,
-                strain,
-            )]);
-            Some(())
-        };
-        let mut previous = start.position_m;
-        for &(state, mass) in interior {
-            if !mass.is_finite() || mass <= 0.0 || !state.velocity_m_s.is_finite() {
-                return None;
-            }
-            add_piece(previous, state.position_m)?;
-            previous = state.position_m;
-        }
-        add_piece(previous, end.position_m)?;
-
         let positions = std::iter::once(start.position_m)
             .chain(interior.iter().map(|(s, _)| s.position_m))
             .chain(std::iter::once(end.position_m));
-        material.bends.prepare(|_| piece_rest_m, positions).ok()?;
-        material.bends.accept();
-
-        // Partition the supplied nodal lumps among pieces. Fill each piece
-        // to the mean mass where possible, including meshes whose end share
-        // was assigned to the adjacent mobile node. Keep every supplied kg.
-        let lumps = interior.iter().map(|(_, m)| *m).chain([ends[1].1]);
-        let scaled = |m| m / count as f64;
-        let mean = scaled(ends[0].1) + lumps.clone().map(scaled).sum::<f64>();
-        let mut left = ends[0].1;
         let mut cells = Vec::with_capacity(count);
-        for (i, lump) in lumps.enumerate() {
-            let right = if i + 1 == count {
-                lump
-            } else {
-                (mean - left).clamp(0.0, lump)
-            };
-            if !(left + right).is_finite() {
+        let mut previous = start.position_m;
+        for (i, (piece, next)) in pieces.zip(positions.clone().skip(1)).enumerate() {
+            let r = piece.rest_length_m;
+            let kg = piece.end_mass_kg;
+            if !r.is_finite()
+                || r <= 0.0
+                || kg.iter().any(|&m| m < 0.0)
+                || !(kg[0] + kg[1]).is_finite()
+            {
                 return None;
             }
+            let (strain, _) = geometry(previous, next, r, material.needs_axis()).ok()?;
+            let mut section = material.section((id, i), r, strain);
+            section.kg = kg;
+            sections.push(vec![section]);
             cells.push(RopeCell {
-                single_state: false,
-                rest_m: piece_rest_m,
-                rest_rate: 0.0,
-                kg: [left, right],
+                rest_m: r,
+                kg,
+                ..RopeCell::default()
             });
-            sections[i][0].kg = [left, right];
-            left = lump - right;
+            previous = next;
         }
+        material
+            .bends
+            .prepare(|i| cells[i].rest_m.midpoint(cells[i + 1].rest_m), positions)
+            .ok()?;
+        material.bends.accept();
         nodes.push(a);
         for &(state, mass) in interior {
             let id = self.add_moving(mass, state.position_m, state.velocity_m_s);

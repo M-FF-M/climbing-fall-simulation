@@ -5,7 +5,7 @@
 class SimulationStorageManager {
   /**
    * Get all simulation results which have been auto-saved to local storage
-   * @type {{date: string, configuration: ClimbingFallSetup, result: {time: number, bodies: ObjectSnapshot[]}[]}[]}
+   * @type {{date: string, configuration?: ClimbingFallSetup, result?: object[], fallcap?: string}[]}
    */
   static get autoSavedResults() {
     return this.readResults('auto-saved-results');
@@ -13,27 +13,26 @@ class SimulationStorageManager {
 
   /**
    * Get all simulation results which have been saved to local storage by the user
-   * @type {{name: string, date: string, configuration: ClimbingFallSetup, result: {time: number, bodies: ObjectSnapshot[]}[]}[]}
+   * @type {{name: string, date: string, configuration?: ClimbingFallSetup, result?: object[], fallcap?: string}[]}
    */
   static get savedResults() {
     return this.readResults('saved-results');
   }
 
-  /** Read a browser storage list, restoring drawing colors in each saved result. */
-  static readResults(key) {
-    const serialized = localStorage.getItem(key);
-    if (serialized === null) return [];
+  /** Leave entries in their original representation until the user opens one.
+   * In particular, adding or deleting a save should not restyle older saves.
+   */
+  static readResults(key, forUpdate = false) {
     try {
-      const results = JSON.parse(serialized);
-      for (const saved of results) {
-        try {
-          restoreResultColors(saved.result);
-        } catch {
-          // A damaged entry should not prevent other saves from appearing.
-        }
-      }
+      const raw = localStorage.getItem(key);
+      if (raw === null) return [];
+      const results = JSON.parse(raw);
+      if (!Array.isArray(results)) throw Error('Invalid saved results list.');
       return results;
-    } catch {
+    } catch (error) {
+      // The setup screen can work without storage. An append must never
+      // replace an unreadable library with a new one-entry list.
+      if (forUpdate) throw error;
       return [];
     }
   }
@@ -55,25 +54,42 @@ class SimulationStorageManager {
     this.writeResults(key, results);
   }
 
-  /**
-   * Auto save a simulation result (if the string length in serialized form is at most 1.5MB (approximately)).
-   * This method automatically keeps only the last three simulation results that have been saved automatically, and discards older auto-saved results.
-   * @param {ClimbingFallSetup} configuration the simulation configuration object
-   * @param {{time: number, bodies: ObjectSnapshot[]}[]} result the simulation result
-   * @return {boolean} returns true if the result was saved (because its size was not too high), and false otherwise
+  // The historical cap applies to the whole serialized entry, including
+  // its timestamp, JSON punctuation and base64 padding, in UTF-16 code units.
+  static autoSaveLimit = 1.5 * 1024 * 1024;
+
+  static async autoSaveResult(recording) {
+    return this.storeRecording(await recording.file());
+  }
+
+  static async saveResultInBrowser(name, recording) {
+    return this.storeRecording(await recording.file(), name);
+  }
+
+  /** Store the same file bytes as the download. Compute the encoded length
+   * before allocating a potentially large string. Only automatic saves have
+   * an application limit. Named saves are subject to the browser's quota.
    */
-  static autoSaveResult(configuration, result) {
-    const autoSaveObject = {
-      date: (new Date()).toISOString(),
-      configuration,
-      result
-    };
-    // The existing limit is measured in serialized characters.
-    if (JSON.stringify(autoSaveObject).length > 1.5 * 1024 * 1024) return false;
-    const results = this.autoSavedResults;
-    if (results.length === 3) results.pop();
-    results.unshift(autoSaveObject);
-    return this.writeResults('auto-saved-results', results);
+  static async storeRecording(file, name) {
+    const automatic = name === undefined;
+    const entry = {name, date: new Date().toISOString(), fallcap: ''};
+    const length = JSON.stringify(entry).length + 4 * Math.ceil(file.size / 3);
+    if (automatic && length > this.autoSaveLimit) return false;
+
+    entry.fallcap = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.slice(reader.result.indexOf(',') + 1));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+
+    // Read after the asynchronous work, then append and rotate in one
+    // setItem call. A quota failure leaves even the oldest entry intact.
+    const key = automatic ? 'auto-saved-results' : 'saved-results';
+    const results = this.readResults(key, true);
+    results.unshift(entry);
+    if (automatic && results.length > 3) results.length = 3;
+    return this.writeResults(key, results);
   }
 
   /**
@@ -92,38 +108,18 @@ class SimulationStorageManager {
     this.deleteResult('saved-results', this.savedResults, idx);
   }
 
-  /**
-   * Save a simulation result in the browser
-   * @param {string} name the name under which the result should be saved
-   * @param {ClimbingFallSetup} configuration the simulation configuration object
-   * @param {{time: number, bodies: ObjectSnapshot[]}[]} result the simulation result
-   * @return {boolean} whether saving was successful (can fail if the local storage quota is exceeded)
-   */
-  static saveResultInBrowser(name, configuration, result) {
-    const saveObject = {
-      name,
-      date: (new Date()).toISOString(),
-      configuration,
-      result
-    };
-    const results = this.savedResults;
-    results.unshift(saveObject);
-    return this.writeResults('saved-results', results);
+  /** Download the original or encoded binary recording. */
+  static async saveResultAsFile(recording) {
+    this.download(await recording.file(), 'fallcap');
   }
 
-  /**
-   * Save a simulation result as a file
-   * @param {ClimbingFallSetup} configuration the simulation configuration object
-   * @param {{time: number, bodies: ObjectSnapshot[]}[]} result the simulation result
-   */
-  static saveResultAsFile(configuration, result) {
-    const saveObject = {
-      date: (new Date()).toISOString(),
-      configuration,
-      result
-    };
-    const saveString = JSON.stringify(saveObject);
-    const blob = new Blob([saveString], { type: 'application/json' });
+  /** Editable inputs and sampled results are separate types of download. */
+  static saveSetup(setup) {
+    const text = JSON.stringify(setup, null, 2) + '\n';
+    this.download(new Blob([text], {type: 'application/json'}), 'setup.json');
+  }
+
+  static download(blob, extension) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     const formatDate = (d) => {
@@ -135,9 +131,13 @@ class SimulationStorageManager {
       const minute = pad(d.getMinutes());
       return `${year}_${month}_${day}-${hour}_${minute}`;
     };
-    a.download = `climbing-fall-${formatDate(new Date())}.json`; // suggested filename
-    a.click();
-    URL.revokeObjectURL(a.href);
+    a.download = `climbing-fall-${formatDate(new Date())}.${extension}`;
+    try {
+      a.click();
+    } finally {
+      // Let the browser consume the URL before releasing its reference.
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
   }
 }
 
@@ -161,12 +161,11 @@ function restoreResultColors(frames) {
  * @return {ObjectSnapshot} the fully deserialized object snapshot. Attention: this method may also modify the object passed as the objSnapshot parameter!
  */
 function deserializeObjectSnapshot(objSnapshot, mayNeedParsing = true) {
-  if (mayNeedParsing && typeof objSnapshot === 'string')
-    objSnapshot = JSON.parse(objSnapshot);
+  if (mayNeedParsing) objSnapshot = decodeLegacyBody(objSnapshot);
   for (const prop of Object.keys(objSnapshot)) {
     if (prop === 'color')
       objSnapshot[prop] = new Color(objSnapshot[prop]);
-    else if (typeof objSnapshot[prop] === 'object')
+    else if (objSnapshot[prop] !== null && typeof objSnapshot[prop] === 'object')
       objSnapshot[prop] = deserializeObjectSnapshot(objSnapshot[prop], false);
   }
   return objSnapshot;

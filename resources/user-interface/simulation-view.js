@@ -68,11 +68,18 @@
  * @property {number} [draw-i-sideways] number of meters the i-th draw (0-indexed) is placed to the right of the belay. i should be replaced by a number in the property name.
  * @property {number} [friction-coefficient] friction coefficient of quickdraws (default is 0.125, see constructor of Body class)
  * @property {boolean} draw-slings whether to model the quickdraws as being attached to a bolt in the wall via a sling (otherwise, they are just fixed points)
+ * @property {number} [draw-i-sling-length] length of each sling in metres, indexed from zero
+ * @property {boolean} [belayer-fixed] tether the moving belayer to an independent wall bolt
+ * @property {number} [belayer-bolt-height] bolt height from the belay origin in metres
+ * @property {number} [belayer-bolt-sideways] lateral coordinate along the wall in metres
+ * @property {number} [belayer-sling-length] maximum distance to the bolt in metres
  * @property {number} [slack] amount of rope slack in the system in meters (default is 0.1)
+ * @property {boolean} [settle-rope] allow positive slack to settle before starting the fall clock
  * @property {number} rope-segments number of segments used for the simulation of the rope
- * @property {number} elasticity-constant elasticity constant of the rope in 10^-3 per Newton ("milli" per Newton)
+ * @property {number} [elasticity-constant] linear or SLS compliance in 10^-3 per Newton
+ * @property {Object} [rope-fit] manufacturer ratings, predictions, residuals and full-precision power-law coefficients
  * @property {number} rope-weight weight of the rope in kilograms per meter
- * @property {'linear'|'sls'} rope-model which physical model to use for the rope (available models: linear spring, standard linear solid model)
+ * @property {'linear'|'sls'|'power-law'} rope-model physical rope law
  * @property {number} rope-bend-damping the higher the value, the stiffer the rope (less bending)
  * @property {number} rope-stretch-damping the higher the value, the less springy the rope is
  * @property {boolean} ground-present whether the ground should be inserted as a barrier into the model (like the climbing wall); it might make sense to remove the ground in multi-pitch settings
@@ -80,6 +87,7 @@
  * @property {number} physics-step-size the time step size for a single step of the simulation in milliseconds
  * @property {number} frame-rate the rate at which snapshots are captured in the simulation in frames per second
  * @property {number} simulation-duration the time in seconds for which the fall simulation should be run (not computation time, but simulated time)
+ * @property {'javascript'|'wasm'|'native'} [simulation-engine] execution host, defaulting to JavaScript for old configurations
  * @property {string} version the version of the climbing simulation for which this setup object was created
  * @property {string} versionDate the date corresponding to the above version
  */
@@ -89,9 +97,10 @@
  * Draw positions are resolved in rope order with the same jitter as the original
  * setup. Headless callers can supply coordinates directly to ClimbingFallWorld.
  * @param {ClimbingFallSetup} settings
+ * @param {() => number} [random] source of the unit samples for the release offsets
  * @return {ClimbingFallInput}
  */
-function resolveFallInput(settings) {
+function resolveFallInput(settings, random = Math.random) {
   const has = key => Object.prototype.hasOwnProperty.call(settings, key);
   const belayerWallDistance = has('belayer-wall-distance') ? settings['belayer-wall-distance'] : 0.5;
   const climberWallDistance = has('climber-wall-distance') ? settings['climber-wall-distance'] : 0.3;
@@ -99,21 +108,37 @@ function resolveFallInput(settings) {
   const wallSlope = Math.tan(Math.PI * wallAngle / 180);
   const climberHeight = settings['climber-height'];
   const climberPosition = [
-    climberHeight * wallSlope + (climberWallDistance - belayerWallDistance) - 0.01 + 0.02 * Math.random(),
+    climberHeight * wallSlope + (climberWallDistance - belayerWallDistance) - 0.01 + 0.02 * random(),
     climberHeight,
-    settings['climber-sideways'] - 0.01 + 0.02 * Math.random()
+    settings['climber-sideways'] - 0.01 + 0.02 * random()
   ];
-  const belayerPosition = [-0.01 + 0.02 * Math.random(), 0, -0.01 + 0.02 * Math.random()];
+  const belayerPosition = [-0.01 + 0.02 * random(), 0, -0.01 + 0.02 * random()];
+  // Specify a bolt by height and lateral coordinate just like a draw.
+  // The wall determines its third coordinate without normal jitter.
+  const boltHeight = settings['belayer-bolt-height'];
+  const belayerSling = settings['belayer-fixed'] ? {
+    boltPosition: [boltHeight * wallSlope - belayerWallDistance, boltHeight, settings['belayer-bolt-sideways']],
+    length: settings['belayer-sling-length']
+  } : null;
   const drawSlings = settings['draw-slings'];
+  const slack = has('slack') ? settings.slack : 0.1;
   const boltPositions = [];
+  const slingLengths = drawSlings && has('draw-0-sling-length') ? [] : null;
   for (let i = 0; i < settings['draw-number']; i++) {
     const height = settings[`draw-${i}-height`];
     const distanceKey = `draw-${i}-wall-distance`;
-    const drawWallDistance = drawSlings ? 0 : (has(distanceKey) ? settings[distanceKey] : 0.1);
+    const drawWallDistance = has(distanceKey) ? settings[distanceKey] : 0.1;
+    const lengthKey = `draw-${i}-sling-length`;
+    slingLengths?.push(settings[lengthKey] ?? 0.2);
+    // Keep the jitter sequence stable across equipment changes. New bolts
+    // lie exactly on the wall. The archived setup generator has no length
+    // fields and retains its original random wall-normal offsets.
+    const xJitter = 0.02 * random();
+    const x = height * wallSlope + ((drawSlings ? 0 : drawWallDistance) - belayerWallDistance);
     boltPositions.push([
-      height * wallSlope + (drawWallDistance - belayerWallDistance) - 0.01 + 0.02 * Math.random(),
+      slingLengths ? x : x - 0.01 + xJitter,
       height,
-      settings[`draw-${i}-sideways`] - 0.01 + 0.02 * Math.random()
+      settings[`draw-${i}-sideways`] - 0.01 + 0.02 * random()
     ]);
   }
   return {
@@ -123,20 +148,87 @@ function resolveFallInput(settings) {
     belayerPosition,
     climberMass: settings['climber-weight'],
     belayerMass: settings['fixed-anchor'] ? 0 : settings['belayer-weight'],
+    ...(belayerSling ? {belayerSling} : {}),
     boltPositions,
     drawSlings,
+    ...(slingLengths ? {slingLengths} : {}),
     frictionCoefficient: settings['friction-coefficient'],
-    slack: has('slack') ? settings.slack : 0.1,
+    slack,
+    ...(settings['settle-rope'] && slack > 0 ? {settleSeconds: 0.25} : {}),
     ropeSegments: settings['rope-segments'],
     ropeSettings: {
-      elasticityConstant: settings['elasticity-constant'] / 1000,
+      // The JS preview builds the release mesh for all engines. The Rust
+      // power-law run takes only geometry and masses from these JS springs.
+      elasticityConstant: settings['rope-model'] === 'power-law' ? undefined : settings['elasticity-constant'] / 1000,
       weightPerMeter: settings['rope-weight'],
-      ropeModel: settings['rope-model'],
+      ropeModel: settings['rope-model'] === 'power-law' ? 'sls' : settings['rope-model'],
       bendDamping: settings['rope-bend-damping'],
       stretchDamping: settings['rope-stretch-damping']
     },
     groundLevel: settings['ground-present'] ? settings['ground-level'] ?? 0 : null
   };
+}
+
+/** One visit to the setup form owns the offsets for its harnesses and draws. */
+class FallSetupPreview {
+  constructor() {
+    this.offsets = [];
+  }
+
+  prepare(settings) {
+    // A changed fit can reuse the same preview geometry.
+    this.powerLaw = settings['rope-model'] === 'power-law';
+    this.fit = this.powerLaw ? settings['rope-fit'] : undefined;
+    // Sample an offset only on first seeing its coordinate. A clock change
+    // or a new engine selection must not jitter the route again.
+    let coordinate = 0;
+    const input = resolveFallInput(settings, () => {
+      if (coordinate === this.offsets.length) this.offsets.push(Math.random());
+      return this.offsets[coordinate++];
+    });
+    // Allow intermediate edits, including changing the wall distance
+    // before increasing the tether length. Never stretch a static sling
+    // to make the preview feasible. Block starting until it fits.
+    this.tetherProblem = '';
+    this.tetherSpan = null;
+    if (input.belayerSling) {
+      const {boltPosition, length} = input.belayerSling;
+      this.tetherSpan = Math.hypot(...boltPosition.map((x, i) => x - input.belayerPosition[i]));
+      if (input.belayerMass === 0) this.tetherProblem = 'Select a moving belayer to use a tether.';
+      else if (input.groundLevel !== null && boltPosition[1] < input.groundLevel)
+        this.tetherProblem = 'Place the belayer bolt at or above the ground.';
+      else if (this.tetherSpan > length + 1e-13)
+        this.tetherProblem = 'Increase the sling length to at least ' + (Math.ceil(this.tetherSpan * 100) / 100).toFixed(2) + ' m.';
+      if (this.tetherProblem) delete input.belayerSling;
+    }
+    const run = {stepSize: settings['physics-step-size'] / 1000,
+      duration: settings['simulation-duration'], frameRate: settings['frame-rate']};
+    const key = JSON.stringify([input, run]);
+    if (this.key !== key || this.view.simulation.runner.stepsDone || this.view.simulation.runner.frames.length) {
+      const simulation = new JavaScriptFallSimulation(input, run);
+      // The JS runner projects the same points onto the wall and floor at
+      // release. Show these coordinates in both previews before time advances.
+      simulation.fall.physicsWorld.ensureBarrierConstraints();
+      this.view = new FallSimulationView(settings, simulation);
+      this.input = input;
+      this.duration = run.duration;
+      this.key = key;
+    }
+    return this.view;
+  }
+
+  /** Build a detached release description for a Rust worker or the native service. */
+  spatialScenario() {
+    if (this.tetherProblem) throw Error(this.tetherProblem);
+    const {fall, runner} = this.view.simulation;
+    if (runner.stepsDone || runner.frames.length)
+      throw new Error('Build the spatial scenario before starting the JavaScript run.');
+    if (this.powerLaw && !this.fit?.material) throw Error('Complete the power-law fit in Rope properties.');
+    return resolvedRopeScenario(fall, this.input, {
+      step_s: runner.stepSize, duration_s: this.duration,
+      capture_interval_s: runner.captureInterval, force_average_s: runner.statistics.forceWindow
+    }, {fit: this.fit});
+  }
 }
 
 /** Approximate rope compliance from manufacturer inputs in SI units. */
@@ -166,14 +258,6 @@ class FallSimulationView {
     });
     this.summary = this.simulation.summary;
     this.barriers = this.simulation.barriers;
-    this.styles = new Map([
-      ['climber', {color: new Color(151, 95, 96)}],
-      ['belayer', {color: new Color(77, 136, 78)}],
-      ['quickdraw', {color: new Color(52, 90, 93)}],
-      ['bolt', {color: new Color(153, 153, 153), radius: 0.04}],
-      ['rope', {color: new Color(241, 160, 45)}],
-      ['sling', {color: new Color(102, 102, 102), radius: 0.015}]
-    ]);
   }
 
   /** Build the browser and saved-result shape from a physical frame. */
@@ -186,14 +270,20 @@ class FallSimulationView {
         const geometry = isRope
           ? {segmentPositions: body.segmentPositions, elongation: body.elongation}
           : {position: body.position};
-        const {color, radius = isRope ? 0.03 : 0.07} = this.styles.get(name);
         const snapshot = {
           type, id: `${name} [${id}]`, name,
-          visibleState: {...geometry, color, radius}
+          visibleState: geometry
         };
-        if (isRope) snapshot.visibleState.thickness = 0.03;
+        const tether = this.simulation.fall.belayerTether;
+        if (id === tether?.id) snapshot.id = 'sling:belayer';
+        if (id === tether?.bolt.id) snapshot.id = 'bolt:belayer';
+        FallSimulationView.styleBody(snapshot);
         // Keep geometry for every object, even when its force and energy are omitted.
-        if (statistics) {
+        if (statistics?.boltLoad !== undefined) {
+          snapshot.forces = {current: statistics.boltLoad, average: statistics.average,
+            averageWindow: statistics.averageWindow};
+          snapshot.runningMaxima = statistics.runningMaxima;
+        } else if (statistics) {
           const {current, climberStretching} = body.forces;
           snapshot.forces = isRope
             ? {current, climberStretching}
@@ -214,29 +304,90 @@ class FallSimulationView {
     return this.displayFrame(this.simulation.preview()).bodies;
   }
 
+  /** Shared defaults for previews, live runs and captures without styling. */
+  static styles = new Map([
+    ['climber', {color: new Color(151, 95, 96)}],
+    ['belayer', {color: new Color(77, 136, 78)}],
+    ['quickdraw', {color: new Color(52, 90, 93)}],
+    ['bolt', {color: new Color(153, 153, 153), radius: 0.04}],
+    ['rope', {color: new Color(241, 160, 45)}],
+    ['sling', {color: new Color(102, 102, 102), radius: 0.015}],
+    ['point mass', {color: new Color(128, 128, 128)}]
+  ]);
+
+  /** A saved replay can override any subset of the drawing properties. */
+  static styleBody(body, role) {
+    const isRope = body.type === 'rope';
+    const key = role ?? body.name ?? body.type;
+    const style = this.styles.get(key === 'eye' ? 'quickdraw' : key) ?? this.styles.get('point mass');
+    body.visibleState.color ??= style.color;
+    body.visibleState.radius ??= style.radius ?? (isRope ? 0.03 : 0.07);
+    if (isRope) body.visibleState.thickness ??= 0.03;
+  }
+
   /** Ask the engine to finish with the frames captured so far. */
   stop() {
-    this.simulation.stop();
+    if (this.spatialStop) this.spatialStop.abort();
+    else this.simulation.stop();
+  }
+
+  /** Load the selected Rust host only after Run. Keep an early Stop request
+   * while the module loads or the native job is being created.
+   */
+  async runSpatial(engine, scenario, onProgress) {
+    this.spatialStop = new AbortController();
+    const signal = this.spatialStop.signal;
+    const progress = run => onProgress(100 * run.lastSolverTime_s / run.requestedDuration_s, run.lastSolverTime_s);
+    try {
+      if (engine === 'wasm') {
+        return await BrowserRust.run(scenario, {signal, onBatch: batch => progress(batch.run)});
+      }
+      if (engine === 'native') {
+        const {runNativeFall} = await import('../native-run.mjs');
+        return await runNativeFall(scenario, {signal, onProgress: progress});
+      }
+      throw Error('Unknown simulation engine.');
+    } finally {
+      this.spatialStop = null;
+    }
   }
 
   /**
    * Advance in browser-sized batches and deliver the result at completion or Stop.
    * @param {(percent: number, time: number) => void} onProgress
-   * @param {(completed: boolean, time: number, frames: {time: number, bodies: ObjectSnapshot[]}[]) => void} onDone
+   * @param {(completed: boolean, time: number, frames: {time: number, bodies: ObjectSnapshot[]}[], failure?: string, recording?: object) => void} onDone
+   * @param {'javascript'|'wasm'|'native'} [engine]
+   * @param {Object} [scenario] resolved release for a Rust host
    */
-  run(onProgress, onDone) {
+  async run(onProgress, onDone, engine = 'javascript', scenario) {
+    if (engine !== 'javascript') {
+      const {frames, run, scene, file} = await this.runSpatial(engine, scenario, onProgress);
+      for (const frame of frames) {
+        for (const body of frame.bodies) FallSimulationView.styleBody(body);
+      }
+      this.frameRate = run.nominalFps;
+      onDone(run.outcome === 'completed', run.lastSolverTime_s, frames, run.reason, {run, scene, file});
+      return;
+    }
+
+    // Keep controls responsive during a long hold. A Stop here returns
+    // the prepared frame at zero, never an intermediate preparation frame.
+    let slice = Date.now();
+    while (!this.simulation.prepareRelease(() => Date.now() - slice > 60)) {
+      onProgress(0, 0);
+      await new Promise(resolve => window.setTimeout(resolve, 0));
+      slice = Date.now();
+    }
     this.simulation.start();
-    const runBatch = () => {
+    for (;;) {
       const started = Date.now();
       const result = this.simulation.advanceBatch(() => Date.now() - started > 500, onProgress);
-      if (result === null) {
-        window.setTimeout(runBatch, 10);
+      if (result !== null) {
+        onDone(result.completed, result.time, result.frames.map(frame => this.displayFrame(frame)));
         return;
       }
-      const frames = result.frames.map(frame => this.displayFrame(frame));
-      onDone(result.completed, result.time, frames);
-    };
-    runBatch();
+      await new Promise(resolve => window.setTimeout(resolve, 10));
+    }
   }
 }
 

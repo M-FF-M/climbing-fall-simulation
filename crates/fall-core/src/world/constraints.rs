@@ -389,6 +389,33 @@ impl World {
             for row in &mut self.constraints {
                 project(row, &mut self.trial)?;
             }
+            // A harness or eye sliding into the foot of a steep overhang
+            // can exhaust the sweep budget. After the cheap single-plane
+            // passes, solve both normals together with the existing pair
+            // projection. Plane rows are last, grouped by moving body.
+            if sweep >= 4
+                && self.planes.len() == 2
+                && self.planes[0].normal.dot(self.planes[1].normal) < 0.0
+            {
+                for rows in self.constraints.rchunks_exact_mut(2) {
+                    let [a, b] = rows else { unreachable!() };
+                    if !matches!(a.boundary, Boundary::Plane(..)) {
+                        break;
+                    }
+                    if !velocity && a.shift_m == Vec3::ZERO && b.shift_m == Vec3::ZERO {
+                        continue;
+                    }
+                    // Both gaps use the same point after subtracting both
+                    // support corrections. Even at the coordinate origin,
+                    // roundoff in the floor correction affects the wall.
+                    if !velocity {
+                        let tolerance = a.gap_tol_m.max(b.gap_tol_m);
+                        a.gap_tol_m = tolerance;
+                        b.gap_tol_m = tolerance;
+                    }
+                    a.project_pair(b, &mut self.trial, velocity)?;
+                }
+            }
             if !self.seats.is_empty() {
                 // A light eye trapped between a heavy harness and a taut
                 // sling can otherwise require thousands of individual sweeps.

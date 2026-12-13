@@ -1,4 +1,5 @@
 
+const BELAYER_MOUNT_INPUTS = ['belayer-bolt-height', 'belayer-bolt-sideways', 'belayer-sling-length'];
 const SETUP_MASK_STEPS = {
   order: ['saved-configs', 'basic-setup', 'draw-setup', 'distance-setup', 'rope-setup', 'physics-setup', 'simulation-start'],
   'saved-configs': {
@@ -17,7 +18,8 @@ const SETUP_MASK_STEPS = {
       { type: 'boolean', id: 'fixed-anchor' },
       { type: 'boolean', id: 'belayer-fixed' },
       { type: 'float', id: 'belayer-weight' },
-      { type: 'float', id: 'slack' }
+      { type: 'float', id: 'slack' },
+      { type: 'boolean', id: 'settle-rope' }
     ]
   },
   'draw-setup': {
@@ -29,6 +31,7 @@ const SETUP_MASK_STEPS = {
   'distance-setup': {
     inputs: [
       { type: 'float', id: 'belayer-wall-distance' },
+      ...BELAYER_MOUNT_INPUTS.map(id => ({type:'float', id})),
       { type: 'float', id: 'climber-wall-distance' }
     ]
   },
@@ -49,6 +52,7 @@ const SETUP_MASK_STEPS = {
   },
   'simulation-start': {
     inputs: [
+      { type: 'select', id: 'simulation-engine' },
       { type: 'int', id: 'frame-rate' },
       { type: 'float', id: 'simulation-duration' }
     ]
@@ -68,6 +72,7 @@ const UIAA_NORM_FALL_SETUP = {
   "belayer-fixed": false,
   "belayer-weight": 70,
   "slack": 0,
+  "settle-rope": false,
   "friction-coefficient": 0.125,
   "draw-slings": false,
   "draw-0-height": 0.26,
@@ -137,7 +142,18 @@ function verifySetupMaskStep(stepNumber, settingsObject) {
     return;
   }
   const stepId = SETUP_MASK_STEPS.order[stepNumber];
+  // An earlier visit may have submitted a fit. The rope step attaches its
+  // current result only after all three manufacturer fields are valid.
+  if (stepId === 'rope-setup') delete settingsObject['rope-fit'];
   for (const { type, id } of SETUP_MASK_STEPS[stepId].inputs) {
+    if (BELAYER_MOUNT_INPUTS.includes(id) && !settingsObject['belayer-fixed']) {
+      delete settingsObject[id];
+      continue;
+    }
+    if (id === 'elasticity-constant' && document.getElementById('rope-model').value === 'power-law') {
+      delete settingsObject[id];
+      continue;
+    }
     if (type === 'float' || type === 'int') {
       if (settingsObject['ground-present'] && (id === 'climber-height' || id === 'last-draw-height'))
         settingsObject[id] = readNumberFromInput(document.getElementById(id), type, settingsObject['ground-level']);
@@ -158,6 +174,10 @@ function verifySetupMaskStep(stepNumber, settingsObject) {
       else
         settingsObject[`draw-${i}-height`] = readNumberFromInput(document.getElementById(`draw-${i}-height`), 'float');
       settingsObject[`draw-${i}-sideways`] = readNumberFromInput(document.getElementById(`draw-${i}-sideways`), 'float');
+      const length = `draw-${i}-sling-length`;
+      if (settingsObject['draw-slings'])
+        settingsObject[length] = readNumberFromInput(document.getElementById(length), 'float');
+      else delete settingsObject[length];
       i++;
     }
   } else if (stepId === 'distance-setup') {
@@ -176,6 +196,7 @@ function verifySetupMaskStep(stepNumber, settingsObject) {
  */
 function deleteSetupMaskStepSettings(stepNumber, settingsObject) {
   const stepId = SETUP_MASK_STEPS.order[stepNumber];
+  if (stepId === 'rope-setup') delete settingsObject['rope-fit'];
   for (const { id } of SETUP_MASK_STEPS[stepId].inputs) {
     delete settingsObject[id];
   }
@@ -184,6 +205,7 @@ function deleteSetupMaskStepSettings(stepNumber, settingsObject) {
     while (settingsObject.hasOwnProperty(`draw-${i}-height`)) {
       delete settingsObject[`draw-${i}-height`];
       delete settingsObject[`draw-${i}-sideways`];
+      delete settingsObject[`draw-${i}-sling-length`];
       i++;
     }
   } else if (stepId === 'distance-setup') {
@@ -218,6 +240,25 @@ function changeSetupDefaults(defaultObject) {
   }
 }
 
+/** Physical model support is independent of which hosts are available here. */
+function compatibleEngines(model) {
+  if (model === 'linear') return ['javascript'];
+  if (model === 'power-law') return ['wasm', 'native'];
+  return ['javascript', 'wasm', 'native'];
+}
+
+// Keep the input order used by the SLS estimate and power-law fitter.
+const ROPE_RATING_INPUTS = ['impact-force', 'dynamic-elongation', 'static-elongation'];
+
+// Generated rows and the setup file validator use these controls' units,
+// bounds and step sizes. The last height is edited on the basic setup form.
+const DRAW_INPUT_TEMPLATES = {
+  height: 'last-draw-height',
+  sideways: 'climber-sideways',
+  'sling-length': 'sling-length-template',
+  'wall-distance': 'climber-wall-distance'
+};
+
 /** Initial quickdraw values, used by both the preview and the generated form rows. */
 function quickdrawDefaults(index, settings, overrides) {
   const number = index + 1;
@@ -227,9 +268,11 @@ function quickdrawDefaults(index, settings, overrides) {
     return Object.prototype.hasOwnProperty.call(overrides, id) ? overrides[id] : fallback;
   };
   return {
-    height: value('height', Math.round(100 * number * settings['last-draw-height'] / count) / 100),
+    height: number === count ? settings['last-draw-height'] :
+      value('height', Math.round(100 * number * settings['last-draw-height'] / count) / 100),
     sideways: value('sideways', Math.round(100 * number * settings['climber-sideways'] / (count + 1)) / 100),
-    wallDistance: value('wall-distance', 0.1)
+    wallDistance: value('wall-distance', 0.1),
+    slingLength: value('sling-length', 0.2)
   };
 }
 
@@ -246,8 +289,11 @@ function fillWithRemainingSteps(stepNumber, settingsObject, defaultObject = {}) 
     verifySetupMaskStep(i, retObj);
     if ((SETUP_MASK_STEPS.order[i] === 'draw-setup') && (retObj['draw-number'] > 0) && (!retObj.hasOwnProperty('draw-0-height'))) {
       for (let k = 0; k < retObj['draw-number']; k++) {
-        const {height, sideways} = quickdrawDefaults(k, retObj, defaultObject);
-        retObj[`draw-${k}-height`] = height;
+        const {height, sideways, slingLength} = quickdrawDefaults(k, retObj, defaultObject);
+        if (retObj['draw-slings']) retObj[`draw-${k}-sling-length`] = slingLength;
+        // A loaded draft may have a lower floor. Keep the temporary
+        // preview above the current one until the draw rows are editable.
+        retObj[`draw-${k}-height`] = retObj['ground-present'] ? Math.max(height, retObj['ground-level']) : height;
         retObj[`draw-${k}-sideways`] = sideways;
       }
     } else if ((SETUP_MASK_STEPS.order[i] === 'distance-setup') && (retObj['draw-number'] > 0) && (!retObj.hasOwnProperty('draw-0-wall-distance'))) {

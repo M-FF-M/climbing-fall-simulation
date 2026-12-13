@@ -1,0 +1,172 @@
+{
+  "70seg-10us": {
+    "initial_material_segments": 70,
+    "step_s": 1e-05,
+    "firstBottom": {
+      "time_s": 1.52712,
+      "height_m": 1.3898354672124749
+    },
+    "firstRebound": {
+      "time_s": 2.80066,
+      "height_m": 5.444663050529571
+    },
+    "firstImpact": {
+      "time_s": 1.52295,
+      "force_N": 2153.486871012354
+    },
+    "max_plane_penetration_m": 1.1102230246251565e-16,
+    "max_sling_excess_m": 4.440892098500626e-16,
+    "rebound_rise_m": 4.054827583317096,
+    "first_climber_1kN_sample_s": 0.8890000000000001,
+    "first_catch_sampled_peaks": {
+      "climber_span_N": {
+        "force_N": 2153.349055466496,
+        "time_s": 1.5230000000000001
+      },
+      "belayer_span_N": {
+        "force_N": 2145.7022920374443,
+        "time_s": 1.544
+      },
+      "climber_rope_force_N": {
+        "force_N": 2153.330924525565,
+        "time_s": 1.5230000000000001
+      }
+    }
+  },
+  "70seg-5us": {
+    "initial_material_segments": 70,
+    "step_s": 5e-06,
+    "firstBottom": {
+      "time_s": 1.5271500000000002,
+      "height_m": 1.3910564390041498
+    },
+    "firstRebound": {
+      "time_s": 2.8005850000000003,
+      "height_m": 5.443656044833888
+    },
+    "firstImpact": {
+      "time_s": 1.522955,
+      "force_N": 2153.214266004966
+    },
+    "max_plane_penetration_m": 1.1102230246251565e-16,
+    "max_sling_excess_m": 4.718447854656915e-16,
+    "rebound_rise_m": 4.052599605829739,
+    "first_climber_1kN_sample_s": 0.8890000000000001,
+    "first_catch_sampled_peaks": {
+      "climber_span_N": {
+        "force_N": 2153.0966335428307,
+        "time_s": 1.5230000000000001
+      },
+      "belayer_span_N": {
+        "force_N": 2145.228713197811,
+        "time_s": 1.544
+      },
+      "climber_rope_force_N": {
+        "force_N": 2153.077063145705,
+        "time_s": 1.5230000000000001
+      }
+    }
+  },
+  "70seg-2.5us": {
+    "initial_material_segments": 70,
+    "step_s": 2.5e-06,
+    "firstBottom": {
+      "time_s": 1.5271350000000001,
+      "height_m": 1.3916528774508559
+    },
+    "firstRebound": {
+      "time_s": 2.800675,
+      "height_m": 5.443548692569458
+    },
+    "firstImpact": {
+      "time_s": 1.5229925000000002,
+      "force_N": 2145.319626553237
+    },
+    "max_plane_penetration_m": 1.1102230246251565e-16,
+    "max_sling_excess_m": 4.718447854656915e-16,
+    "rebound_rise_m": 4.051895815118602,
+    "first_climber_1kN_sample_s": 0.8900000000000001,
+    "first_catch_sampled_peaks": {
+      "climber_span_N": {
+        "force_N": 2145.2962270424596,
+        "time_s": 1.5230000000000001
+      },
+      "belayer_span_N": {
+        "force_N": 2137.949612781578,
+        "time_s": 1.544
+      },
+      "climber_rope_force_N": {
+        "force_N": 2145.3160473931557,
+        "time_s": 1.5230000000000001
+      }
+    }
+  },
+  "140seg-5us": {
+    "initial_material_segments": 140,
+    "step_s": 5e-06,
+    "firstBottom": {
+      "time_s": 1.5266400000000002,
+      "height_m": 1.390189381311268
+    },
+    "firstRebound": {
+      "time_s": 2.8004800000000003,
+      "height_m": 5.444252877398861
+    },
+    "firstImpact": {
+      "time_s": 1.5646250000000002,
+      "force_N": 2171.511827042198
+    },
+    "max_plane_penetration_m": 1.1102230246251565e-16,
+    "max_sling_excess_m": 4.718447854656915e-16,
+    "rebound_rise_m": 4.0540634960875925,
+    "first_climber_1kN_sample_s": 0.919,
+    "first_catch_sampled_peaks": {
+      "climber_span_N": {
+        "force_N": 2169.137650756102,
+        "time_s": 1.5650000000000002
+      },
+      "belayer_span_N": {
+        "force_N": 137558.73132282562,
+        "time_s": 1.4160000000000001
+      },
+      "climber_rope_force_N": {
+        "force_N": 2169.0645214964716,
+        "time_s": 1.5650000000000002
+      }
+    }
+  },
+  "140seg-2.5us": {
+    "initial_material_segments": 140,
+    "step_s": 2.5e-06,
+    "firstBottom": {
+      "time_s": 1.5262675,
+      "height_m": 1.385691951018421
+    },
+    "firstRebound": {
+      "time_s": 2.799685,
+      "height_m": 5.449446382947789
+    },
+    "firstImpact": {
+      "time_s": 1.5643525,
+      "force_N": 2153.4478725183844
+    },
+    "max_plane_penetration_m": 1.1102230246251565e-16,
+    "max_sling_excess_m": 4.718447854656915e-16,
+    "rebound_rise_m": 4.063754431929368,
+    "first_climber_1kN_sample_s": 0.916,
+    "first_catch_sampled_peaks": {
+      "climber_span_N": {
+        "force_N": 2151.3479243587863,
+        "time_s": 1.564
+      },
+      "belayer_span_N": {
+        "force_N": 2158.752528048905,
+        "time_s": 1.5430000000000001
+      },
+      "climber_rope_force_N": {
+        "force_N": 2151.4678110500395,
+        "time_s": 1.564
+      }
+    }
+  }
+}

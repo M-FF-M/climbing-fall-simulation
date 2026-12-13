@@ -1,0 +1,242 @@
+{
+  "scenario": "staggered.v2.json",
+  "run": {
+    "step_s": 1e-05,
+    "duration_s": 3,
+    "capture_interval_s": 0.001,
+    "force_average_s": 0.05
+  },
+  "flexural_rigidity_N_m2": 0.0004,
+  "guide_contact_length_m": 0.02,
+  "fit": "captures/rust-default/synthetic-sls-power-law-fit.json",
+  "targets": {
+    "impact_force_kN": 5.412096242056,
+    "dynamic_elongation_percent": 43.73624882978946,
+    "static_elongation_percent": 9.62228836021708
+  },
+  "rating_residuals_1d": {
+    "impact_force_kN": 2.911246355097319e-09,
+    "dynamic_elongation_pp": -2.505217366888246e-09,
+    "static_elongation_pp": 0.0
+  },
+  "laws": {
+    "sls": {
+      "step_s": 1e-05,
+      "firstBottom": {
+        "time_s": 1.28818,
+        "height_m": 2.366135119906521
+      },
+      "firstRebound": {
+        "time_s": 1.8771600000000002,
+        "height_m": 3.307508468273077
+      },
+      "firstImpact": {
+        "time_s": 1.17656,
+        "force_N": 2557.713076454031
+      },
+      "rebound_rise_m": 0.9413733483665561,
+      "first_climber_1kN_sample_s": 0.8890000000000001,
+      "first_catch_sampled_peaks": {
+        "climber_span_N": {
+          "force_N": 2549.7767300333203,
+          "time_s": 1.1760000000000002
+        },
+        "belayer_span_N": {
+          "force_N": 1320.72287827193,
+          "time_s": 1.0970000000000002
+        },
+        "climber_rope_force_N": {
+          "force_N": 2549.9655756301913,
+          "time_s": 1.1760000000000002
+        }
+      },
+      "passage_sample_time_s": 1.288,
+      "draws": {
+        "draw1": {
+          "passage_at_first_bottom_m": 0.3801638499927249,
+          "peak_rope_N": {
+            "force_N": 708.3801967110608,
+            "time_s": 1.0890000000000002
+          },
+          "peak_bolt_mean_N": {
+            "force_N": 713.9355952871333,
+            "time_s": 1.09
+          },
+          "peak_eye_N": {
+            "force_N": 708.5677391648728,
+            "time_s": 1.0890000000000002
+          }
+        },
+        "draw2": {
+          "passage_at_first_bottom_m": 0.7440604790785694,
+          "peak_rope_N": {
+            "force_N": 1079.9132004326348,
+            "time_s": 1.1600000000000001
+          },
+          "peak_bolt_mean_N": {
+            "force_N": 1081.6554177819091,
+            "time_s": 1.0910000000000002
+          },
+          "peak_eye_N": {
+            "force_N": 1079.9027213229583,
+            "time_s": 1.1600000000000001
+          }
+        },
+        "draw3": {
+          "passage_at_first_bottom_m": 1.175209471385585,
+          "peak_rope_N": {
+            "force_N": 1302.0819910613604,
+            "time_s": 1.189
+          },
+          "peak_bolt_mean_N": {
+            "force_N": 1303.5708077007218,
+            "time_s": 1.189
+          },
+          "peak_eye_N": {
+            "force_N": 1301.9992563206617,
+            "time_s": 1.189
+          }
+        },
+        "draw4": {
+          "passage_at_first_bottom_m": 1.627754314359013,
+          "peak_rope_N": {
+            "force_N": 1348.4249628087741,
+            "time_s": 1.1260000000000001
+          },
+          "peak_bolt_mean_N": {
+            "force_N": 1347.419650361761,
+            "time_s": 1.1260000000000001
+          },
+          "peak_eye_N": {
+            "force_N": 1348.565042666312,
+            "time_s": 1.1260000000000001
+          }
+        },
+        "draw5": {
+          "passage_at_first_bottom_m": 2.152501600056765,
+          "peak_rope_N": {
+            "force_N": 4213.831808890009,
+            "time_s": 1.125
+          },
+          "peak_bolt_mean_N": {
+            "force_N": 4210.663659785439,
+            "time_s": 1.169
+          },
+          "peak_eye_N": {
+            "force_N": 4214.482687935913,
+            "time_s": 1.125
+          }
+        }
+      }
+    },
+    "power": {
+      "step_s": 1e-05,
+      "firstBottom": {
+        "time_s": 1.39464,
+        "height_m": 2.099720202004986
+      },
+      "firstRebound": {
+        "time_s": 1.93717,
+        "height_m": 2.272378021506694
+      },
+      "firstImpact": {
+        "time_s": 1.0856100000000002,
+        "force_N": 2408.6371710679077
+      },
+      "rebound_rise_m": 0.1726578195017079,
+      "first_climber_1kN_sample_s": 0.911,
+      "first_catch_sampled_peaks": {
+        "climber_span_N": {
+          "force_N": 2403.636522339023,
+          "time_s": 1.0850000000000002
+        },
+        "belayer_span_N": {
+          "force_N": 1270.43855321782,
+          "time_s": 1.105
+        },
+        "climber_rope_force_N": {
+          "force_N": 2403.748071597459,
+          "time_s": 1.0850000000000002
+        }
+      },
+      "passage_sample_time_s": 1.395,
+      "draws": {
+        "draw1": {
+          "passage_at_first_bottom_m": 0.47376190093279846,
+          "peak_rope_N": {
+            "force_N": 638.4130864274422,
+            "time_s": 1.066
+          },
+          "peak_bolt_mean_N": {
+            "force_N": 640.9763461255412,
+            "time_s": 1.0670000000000002
+          },
+          "peak_eye_N": {
+            "force_N": 638.5969121325961,
+            "time_s": 1.066
+          }
+        },
+        "draw2": {
+          "passage_at_first_bottom_m": 0.7653312496913784,
+          "peak_rope_N": {
+            "force_N": 1094.8655146791796,
+            "time_s": 1.098
+          },
+          "peak_bolt_mean_N": {
+            "force_N": 1094.396752765438,
+            "time_s": 1.0990000000000002
+          },
+          "peak_eye_N": {
+            "force_N": 1095.15558817615,
+            "time_s": 1.098
+          }
+        },
+        "draw3": {
+          "passage_at_first_bottom_m": 1.1153706802408516,
+          "peak_rope_N": {
+            "force_N": 1221.2758741096532,
+            "time_s": 1.0450000000000002
+          },
+          "peak_bolt_mean_N": {
+            "force_N": 1223.3218248284422,
+            "time_s": 1.046
+          },
+          "peak_eye_N": {
+            "force_N": 1221.7479154574844,
+            "time_s": 1.0450000000000002
+          }
+        },
+        "draw4": {
+          "passage_at_first_bottom_m": 1.5089096263728825,
+          "peak_rope_N": {
+            "force_N": 1292.9328538296493,
+            "time_s": 1.094
+          },
+          "peak_bolt_mean_N": {
+            "force_N": 1286.638429061024,
+            "time_s": 1.094
+          },
+          "peak_eye_N": {
+            "force_N": 1293.0359709956952,
+            "time_s": 1.094
+          }
+        },
+        "draw5": {
+          "passage_at_first_bottom_m": 2.083728233329788,
+          "peak_rope_N": {
+            "force_N": 3986.00257057672,
+            "time_s": 1.0790000000000002
+          },
+          "peak_bolt_mean_N": {
+            "force_N": 3979.066573697855,
+            "time_s": 1.0790000000000002
+          },
+          "peak_eye_N": {
+            "force_N": 3986.0171233660562,
+            "time_s": 1.0790000000000002
+          }
+        }
+      }
+    }
+  }
+}

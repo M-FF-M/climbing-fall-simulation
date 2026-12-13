@@ -23,10 +23,11 @@ pub enum GuideMesh {
 }
 
 /// Spans follow the material from one rope end to the other. Guide i is the
-/// shared attachment of spans i and i+1. The endpoint tangents are free, so
-/// a reversal at the guide introduces no elastic hinge across the carabiner.
+/// shared attachment of spans i and i+1. Their adjacent tangents determine
+/// the rope's elastic turn through the eye and the wrap angle for friction.
 #[derive(Clone)]
 pub struct RopePath {
+    pub(super) contact_m: Option<f64>,
     pub(super) mesh: GuideMesh,
     pub(super) uniform_law: bool,
     pub(super) spans: Vec<RopeId>,
@@ -63,8 +64,8 @@ pub struct GuideStrand {
     pub tension_n: f64,
     /// Current length divided by unloaded length of the adjacent piece.
     pub stretch_ratio: f64,
-    /// Complete force on the guide (N), including any local compression,
-    /// transverse damping and the endpoint force of the adjacent bending joint.
+    /// Force from this span on the guide (N), including compression,
+    /// transverse damping and the nearest bending joint inside the span.
     pub force_on_guide_n: Vec3,
 }
 
@@ -73,6 +74,9 @@ pub struct GuideStrand {
 pub struct GuideSample {
     /// The shared carabiner body receives both strand forces.
     pub attachment: Attachment,
+    /// Elastic force (N) on this eye from turns through it and neighbouring
+    /// eyes sharing a single-piece span. Excluded from capstan tension.
+    pub guide_bending_n: Vec3,
     /// Incoming strand first, outgoing strand second in rope traversal order.
     pub strands: [GuideStrand; 2],
 }
@@ -101,7 +105,7 @@ impl GuideSample {
     /// Smooth force (N) delivered by this rope at this visit. Gravity, a
     /// sling impulse and any other rope on the same body have their own loads.
     pub fn rope_force_n(&self) -> Vec3 {
-        self.strands[0].force_on_guide_n + self.strands[1].force_on_guide_n
+        self.strands[0].force_on_guide_n + self.strands[1].force_on_guide_n + self.guide_bending_n
     }
 }
 
@@ -117,7 +121,8 @@ impl World {
     /// A single span has zero guides. Each span may occur in just one path.
     /// Empty, disconnected or reused spans return None before registration.
     /// Each visit starts frictionless. Use [`World::set_guide_friction`] to
-    /// configure an individual carabiner.
+    /// configure an individual carabiner. Bending uses the rope's rigidity and
+    /// the route's bearing length (see [`World::set_guide_contact_length`]).
     /// The end conditions describe hardware at the existing outer nodes.
     pub fn add_rope_path_with_ends(
         &mut self,
@@ -149,6 +154,7 @@ impl World {
             .next()
             .is_some_and(|first| sections.all(|s| first.axial.same_law(&s.axial)));
         self.rope_paths.push(RopePath {
+            contact_m: Some(0.02),
             mesh: if spans.len() > 1 {
                 GuideMesh::Adaptive
             } else {
@@ -205,11 +211,31 @@ impl World {
     /// velocities. The implicit terminal kick averages force over its interval.
     /// An absent guide or an unrepresentable force returns None.
     pub fn guide_sample(&self, path: RopePathId, i: usize) -> Option<GuideSample> {
+        let mut sample = self.strand_sample(path, i)?;
+        let route = self.rope_path(path)?;
+        if route.contact_m.is_some() {
+            let [a, b] = [route.spans[i], route.spans[i + 1]];
+            let mut bending = self.guide_bend_sample(path, i)?.forces_n[1];
+            if self.ropes[a.0].cells.len() == 1 && i > 0 {
+                bending = bending + self.guide_bend_sample(path, i - 1)?.forces_n[2];
+            }
+            if self.ropes[b.0].cells.len() == 1 && i + 1 < route.passage.len() {
+                bending = bending + self.guide_bend_sample(path, i + 1)?.forces_n[0];
+            }
+            sample.guide_bending_n = bending;
+        }
+        sample.rope_force_n().is_finite().then_some(sample)
+    }
+
+    /// Friction and terminal passage use strand tensions and directions.
+    /// The elastic eye moment does no frictional work in that calculation.
+    pub(super) fn strand_sample(&self, path: RopePathId, i: usize) -> Option<GuideSample> {
         let pair = self.rope_path(path)?.spans.get(i..)?.get(..2)?;
         let [before, after] = [self.rope(pair[0])?, self.rope(pair[1])?];
         let guide = after.nodes()[0];
         let mut sample = GuideSample {
             attachment: guide,
+            guide_bending_n: Vec3::ZERO,
             strands: [
                 self.guide_strand(before, guide)?,
                 self.guide_strand(after, guide)?,

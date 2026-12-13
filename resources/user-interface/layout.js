@@ -245,6 +245,12 @@ class FallSimulationLayout {
    * @param {object} [defaultSettings] an object containing the default values for all the inputs (useful if the user pre-loaded a configuration)
    */
   setupInitializationLayout(defaultSettings = {}) {
+    this.showSetupPanels();
+    new SimulationSetupWorkflow(this, defaultSettings);
+  }
+
+  /** Reattach the same forms after a host error so the release can be retried. */
+  showSetupPanels() {
     this.adjustPanelNumber(1, 2, true);
     
     this.headPanel.textContent = 'Climbing fall simulation – Setup';
@@ -256,19 +262,33 @@ class FallSimulationLayout {
     this.bodyPanels[0].style.overflow = 'auto';
     this.bodyPanels[0].style.justifyContent = 'start';
     this.bodyPanels[0].style.alignItems = 'start';
-    new SimulationSetupWorkflow(this, defaultSettings);
   }
 
-  /** Show a stored trajectory using the scene reconstructed from its saved configuration. */
+  /** Show a validated recording without preparing a new release. */
   displaySavedResult(saved, {automatic = false, userName = null} = {}) {
+    for (const manager of this.previewManagers.splice(0)) manager.destroy();
+    this.fallSimulation = null;
+    this.runSetup = null;
+    this.setupPreview = null;
     this.setupMaskSettings = saved.configuration;
+    this.barriers.splice(0, this.barriers.length, ...saved.barriers);
     this.setupSimulationRunningLayout();
-    this.simulationDuration = saved.configuration['simulation-duration'];
+    this.simulationDuration = saved.duration;
+    this.recording = saved.recording;
     this.simResAutoSaved = automatic;
     this.simResUserSaved = userName;
-    this.progressInfoText.textContent = `Simulation completed, up to time ${numToStr(this.simulationDuration, 2, 11)} s`;
-    this.prepareAndStartSimulation(false);
-    this.setupSimulationResultLoop(saved.result, saved.configuration['frame-rate']);
+    const status = saved.outcome ? 'Simulation ' + saved.outcome + ' at' : 'Recording loaded through';
+    const reason = saved.reason ? '. ' + saved.reason : '';
+    this.progressInfoText.textContent = `${status} ${numToStr(saved.duration, 2, 11)} s${reason}`;
+    this.showWeights(saved.summary);
+    this.setupSimulationResultLoop(saved.result, saved.fps, saved.summary);
+  }
+
+  /** A recording may have geometry without any mass or gravity metadata. */
+  showWeights({gravityOnClimber, gravityOnBelayer}) {
+    const weight = value => Number.isFinite(value) ? numToUnitStr(value, 'N', 2) : '—';
+    document.getElementById('gravity-force-climber').textContent = weight(gravityOnClimber);
+    document.getElementById('gravity-force-belayer').textContent = weight(gravityOnBelayer);
   }
 
   /**
@@ -277,34 +297,65 @@ class FallSimulationLayout {
    * @param {ClimbingFallSetup} [settings] complete configuration, including temporary preview defaults
    */
   prepareAndStartSimulation(startSimulation = true, settings = this.setupMaskSettings) {
-    const fall = new FallSimulationView(settings);
+    this.setupPreview ??= new FallSetupPreview();
+    const fall = this.setupPreview.prepare(settings);
     this.fallSimulation = fall;
     this.barriers.splice(0, this.barriers.length, ...fall.barriers);
 
-    document.getElementById('gravity-force-climber').textContent = numToUnitStr(fall.summary.gravityOnClimber, 'N', 2);
-    document.getElementById('gravity-force-belayer').textContent = numToUnitStr(fall.summary.gravityOnBelayer, 'N', 2);
+    this.showWeights(fall.summary);
     
     if (startSimulation) {
-      for (const pm of this.previewManagers)
+      const setup = this.setupPreview;
+      const engine = settings['simulation-engine'] ?? 'javascript';
+      if (setup.powerLaw && engine === 'javascript') {
+        document.getElementById('engine-status').textContent = 'Choose a Rust engine to run the fitted power-law rope.';
+        return;
+      }
+      let scenario;
+      if (engine !== 'javascript') {
+        try { scenario = setup.spatialScenario(); } catch (error) {
+          document.getElementById('engine-status').textContent = error.message;
+          return;
+        }
+      }
+      // The runner now owns this mutable world. A later setup starts fresh.
+      this.setupPreview = null;
+      for (const pm of this.previewManagers.splice(0))
         pm.destroy();
       this.setupSimulationRunningLayout();
+      const preparing = setup.input.settleSeconds ? 'Letting the rope settle before release…' : '';
+      if (preparing) this.progressInfoText.textContent = preparing;
       fall.run((progPercent, progTime) => {
         if (this.progressBar !== null)
           this.progressBar.style.width = `${progPercent}%`;
         if (this.progressBarText !== null)
           this.progressBarText.textContent = `${numToStr(progPercent, 2, 5)} %`;
         if (this.progressInfoText !== null)
-          this.progressInfoText.textContent = `Progress: ${numToStr(progPercent, 2, 5)} %, currently at time ${numToStr(progTime, 2, 11)} s`;
-      }, (completed, simTime, snapshots) => {
+          this.progressInfoText.textContent = preparing && progTime === 0 ? preparing :
+            `Progress: ${numToStr(progPercent, 2, 5)} %, currently at time ${numToStr(progTime, 2, 11)} s`;
+      }, (completed, simTime, snapshots, failure, spatial) => {
         this.simulationDuration = simTime;
-        this.setupMaskSettings['simulation-duration'] = this.simulationDuration;
-        /** @type {boolean} whether the simulation result was saved automatically */
-        this.simResAutoSaved = SimulationStorageManager.autoSaveResult(this.setupMaskSettings, snapshots);
+        // The setup still describes the requested run, even after Stop.
+        // The record distinguishes that duration from the last solver step.
+        const metadata = spatial
+          ? {...spatial, rerun: {feature: 'fall-scenario-v' + scenario.version, input: scenario}}
+          : javascriptRecording(setup, snapshots, simTime, completed);
+        this.recording = ReplayExport.fromRun(settings, snapshots, metadata);
+        // Save asynchronously. Storage errors must never discard playback.
+        this.simResAutoSaved = undefined;
         /** @type {string|null} the name given to the simulation by the user for saving it, or null if the user didn't save it yet */
         this.simResUserSaved = null;
         
-        this.progressInfoText.textContent = `Simulation ${completed ? '' : '(partially) '}completed, up to time ${numToStr(this.simulationDuration, 2, 11)} s`;
-        this.setupSimulationResultLoop(snapshots, fall.frameRate);
+        const outcome = failure ? 'failed' : completed ? 'completed' : 'stopped';
+        this.progressInfoText.textContent = `Simulation ${outcome} at ${numToStr(simTime, 2, 11)} s${failure ? '. '+failure : ''}`;
+        this.setupSimulationResultLoop(snapshots, fall.frameRate, fall.summary);
+      }, engine, scenario).catch(error => {
+        this.setupPreview = setup;
+        this.showSetupPanels();
+        this.prepareAndStartSimulation(false, settings);
+        const preview = this.fallSimulation.preview();
+        for (const manager of this.previewManagers) manager.drawSnapshot(preview, 0);
+        document.getElementById('engine-status').textContent = `Simulation could not finish. ${error.message}`;
       });
     }
   }
@@ -328,7 +379,11 @@ class FallSimulationLayout {
     this.stopCalculationBtn = document.createElement('input');
     this.stopCalculationBtn.setAttribute('type', 'button');
     this.stopCalculationBtn.setAttribute('value', 'Stop');
-    this.stopCalculationBtn.addEventListener('click', () => this.fallSimulation?.stop());
+    this.stopCalculationBtn.addEventListener('click', () => {
+      this.stopCalculationBtn.disabled = true;
+      this.stopCalculationBtn.value = 'Stopping…';
+      this.fallSimulation?.stop();
+    });
     this.headPanel.appendChild(this.stopCalculationBtn);
 
     this.rightSubpanels[0].textContent = 'Simulation running…';
@@ -369,11 +424,11 @@ class FallSimulationLayout {
     else
       this.adjustPanelNumber(1, 1, true);
 
-    this.previousFrameBtn = createIconButton('skip_previous', 'Jump to previous frame', () => this.stepPlayback(-1));
-    this.nextFrameBtn = createIconButton('skip_next', 'Jump to next frame', () => this.stepPlayback(1));
+    this.previousFrameBtn = createIconButton('previous', 'Jump to previous frame', () => this.stepPlayback(-1));
+    this.nextFrameBtn = createIconButton('next', 'Jump to next frame', () => this.stepPlayback(1));
     this.playPauseBtn = createIconButton('pause', 'Play / pause', () => {
       this.isPaused = !this.isPaused;
-      this.playPauseBtn.textContent = this.isPaused ? 'play_arrow' : 'pause';
+      this.playPauseBtn.replaceChildren(createIcon(this.isPaused ? 'play' : 'pause'));
       if (!this.isPaused) {
         this.lastFrameGlobTime = Date.now() / 1000;
         window.requestAnimationFrame(() => this.playInLoop());
@@ -395,9 +450,7 @@ class FallSimulationLayout {
     this.playbackControls.classList.add('playback-controls');
     this.playbackControls.append(this.previousFrameBtn, this.playPauseBtn, this.selectPlaybackSpeed, this.nextFrameBtn);
 
-    this.saveBtn = createIconButton('file_save', 'Save simulation result on disk', () => {
-      SimulationStorageManager.saveResultAsFile(this.setupMaskSettings, this.snapshots);
-    });
+    this.saveBtn = createIconButton('download', 'Download .fallcap recording');
     this.settingsBtn = createIconButton('settings', 'Settings & Menu', () => {
       this.simulationMenu.style.display = 'block';
     });
@@ -429,24 +482,33 @@ class FallSimulationLayout {
    * Start the loop playing the simulation results
    * @param {{time: number, bodies: ObjectSnapshot[]}[]} snapshots array with the captured snapshots
    * @param {number} FPS the frame rate of the snapshots
+   * @param {{fallFactor?: number}} summary setup statistics, when available
    */
-  setupSimulationResultLoop(snapshots, FPS) {
+  setupSimulationResultLoop(snapshots, FPS, summary) {
     this.snapshots = snapshots;
     this.snapshotFPS = FPS;
     this.setupSimulationResultLayout();
     
     updateResultStatistics(this.snapshots[this.snapshots.length - 1]);
-    document.getElementById('fall-factor').textContent = numToStr(this.fallSimulation.summary.fallFactor);
+    document.getElementById('fall-factor').textContent = Number.isFinite(summary.fallFactor) ? numToStr(summary.fallFactor) : '—';
 
     this.lastFrameGlobTime = Date.now() / 1000;
-    this.lastFrameSimTime = 0;
+    this.lastFrameSimTime = snapshots[0].time;
+    if (snapshots.length === 1) {
+      // Stop can arrive before the first capture interval has elapsed.
+      this.isPaused = true;
+      this.playPauseBtn.disabled = true;
+      this.playPauseBtn.replaceChildren(createIcon('play'));
+      this.drawSnapshotAtIndex(0);
+      return;
+    }
     window.requestAnimationFrame(() => this.playInLoop());
   }
 
   /** Pause and move one captured frame, wrapping at either end. */
   stepPlayback(direction) {
     this.isPaused = true;
-    this.playPauseBtn.textContent = 'play_arrow';
+    this.playPauseBtn.replaceChildren(createIcon('play'));
     const count = this.snapshots.length;
     this.lastFrameDrawn = (this.lastFrameDrawn + count + direction) % count;
     this.lastFrameSimTime = this.snapshots[this.lastFrameDrawn].time;
@@ -459,7 +521,9 @@ class FallSimulationLayout {
   playInLoop() {
     if (this.isPaused) return;
     const currentGlobalTime = Date.now() / 1000;
-    const currentSimulationTime = (this.lastFrameSimTime + (currentGlobalTime - this.lastFrameGlobTime) * this.currentAnimationSpeed) % this.simulationDuration;
+    const start = this.snapshots[0].time;
+    const elapsed = (currentGlobalTime - this.lastFrameGlobTime) * this.currentAnimationSpeed;
+    const currentSimulationTime = start + (this.lastFrameSimTime - start + elapsed) % (this.simulationDuration - start);
     const currentSnapshotIndex = this.findPlaybackFrame(currentSimulationTime);
     this.drawSnapshotAtIndex(currentSnapshotIndex);
     this.lastFrameDrawn = currentSnapshotIndex;
@@ -471,7 +535,7 @@ class FallSimulationLayout {
   /** Find the nearest captured frame, using the desired capture rate as a first guess. */
   findPlaybackFrame(time) {
     const count = this.snapshots.length;
-    const guess = Math.round(time * this.snapshotFPS) % count;
+    const guess = Math.min(count - 1, Math.max(0, Math.round((time - this.snapshots[0].time) * this.snapshotFPS)));
     const distance = index => Math.abs(this.snapshots[index].time - time);
     const guessDistance = distance(guess);
     const closerNeighbor = distance((guess + 1) % count) < guessDistance ||

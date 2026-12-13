@@ -136,7 +136,9 @@ impl World {
         let merge = RopeMerge {
             removed_node: mid.body,
             support_impulses_n_s: impulses,
-            stored_j: state.energy_j(load.strain) + joints,
+            stored_j: state.energy_j(load.strain)
+                + joints
+                + self.guide_patch_energy(id, i, 2, true).ok_or(invalid)?,
             axial_n: load.signed_axial_n,
             moved,
         };

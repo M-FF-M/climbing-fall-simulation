@@ -1,0 +1,85 @@
+% !TEX root = physics.tex
+\section*{When does a bare rope tip slip out of four draws?}
+One end is tied to a 70\,kg belayer standing on the floor. The other
+is a bare tip carrying 2\,g taken from the adjacent joint. At release,
+6.300\,m hangs on the belayer side of the lowest draw and just 0.351\,m
+hangs beyond the highest one. The full rope weighs 0.7402\,kg. The
+four eyes are on 0.20\,m slings on a $25^\circ$ overhang. Draws 2 and
+3 run sideways across the wall. Each engine starts with the same four
+eyes, zero velocity, zero added slack, signed SLS coefficients, segment
+damping and capstan coefficient $\mu=0.125$.
+
+\begin{center}
+\input{plots/traverse-heights.tex}
+\end{center}
+{\small Height of the bare tip. Dashed orange is the JS archive.
+Dotted black is Rust with freely hinged pieces. Solid blue adds flexural
+rigidity $B=0.0004$\,N\,m$^2$ to the Rust rope, including its turns at
+the eyes with a 20\,mm bearing length. These three runs start with 56
+material segments, split at the four eyes into 60 elastic pieces.
+The nominal step is 10\,$\mu$s.}
+
+\begin{center}\small
+\begin{tabular}{l r r r r r}
+ & \multicolumn{4}{c}{Tip clears draw (s)} & Tip reaches floor (s)\\
+ & 4 & 3 & 2 & 1 & \\
+\hline
+JS archive                     & 0.472 & 2.357 & 3.703 & 5.547 & 7.728\\
+Rust, free hinges              & 0.341 & 1.356 & 1.879 & 2.732 & 3.619\\
+Rust, reference rigidity       & 0.341 & 1.333 & 2.095 & 2.999 & 3.807\\
+\quad halve step to 5\,$\mu$s  & 0.343 & 1.359 & 2.045 & 2.766 & 3.607\\
+\quad double mesh to 112 segments & 0.340 & 1.353 & 1.925 & 2.665 & 3.477\\
+\end{tabular}
+\end{center}
+
+In all five runs the belayer stays at floor height through 12\,s.
+The rope's weight drives the motion. Turning on bending changes the first
+exit by only 0.14\,ms at the reference resolution, and delays the last
+exit by 0.267\,s. Halving the step or doubling the initial mesh separately
+advances the stiff rope's landing by 0.201 or 0.330\,s. The four Rust
+runs reproduce the exit order. The later timings still depend on the
+discretization, and each Rust tip reaches the floor several seconds
+before the JS tip. The JS tip is still 12.8\,cm above the floor at
+7.000\,s. The capture provides no measured release times for a real rope.
+
+\clearpage
+\section*{Where is the rope during the traverse?}
+\begin{center}
+\begin{tabular}{@{}ccc@{}}
+1.5\,s & 3.0\,s & 5.0\,s\\
+\resizebox{0.30\linewidth}{!}{\input{plots/traverse-shape-1500.tex}} &
+\resizebox{0.30\linewidth}{!}{\input{plots/traverse-shape-3000.tex}} &
+\resizebox{0.30\linewidth}{!}{\input{plots/traverse-shape-5000.tex}}
+\end{tabular}
+\end{center}
+{\small Front view of the complete rope, projected onto sideways position
+$z$ and height $y$. Dots locate the free tips. Line styles match the
+preceding page. All profiles use the original 1\,ms frame clock.
+The stored data also contain each vertex's distance along the third axis.}
+
+At 1.5\,s the JS tip and the Rust tip with bending are at almost the same
+height (7.265 and 7.279\,m), although JS still has three threaded draws and
+Rust has two. By 3\,s the Rust rope has cleared the last draw in both
+56-segment runs at 10\,$\mu$s. JS still has two threaded draws. At 5\,s
+the JS tip hangs at 6.408\,m and the Rust tips shown here are on the floor.
+
+\textbf{What counts as an exit?} JS releases a light enough endpoint when
+the last material piece between it and the eye falls below 1\% of the
+initial spacing, about 2.13\,mm here. Rust follows the unloaded length
+of the entire remaining tail to zero and checks for outward passage
+(page~\pageref{sec:rope-ends}). A finite cutoff on the same outward
+trajectory would advance the JS exit. JS actually clears later. The
+comparison therefore also reflects the motion leading up to release.
+The solvers distribute sliding inertia and remesh differently; the
+numerical refinements above measure the combined timing sensitivity.
+
+\textbf{Mass at a released eye.} When the tip departs, the remaining
+rope mass on the carabiner is the sum of the endpoint shares of all
+pieces still attached to it. Accumulating nodal mass changes during
+slip and subtracting the departing shares can leave a negative
+roundoff residual even at an empty eye. On a bare exit
+\path{World::apply_end_arrival} reads the remaining shares from the mesh.
+A second rope at the same carabiner keeps its mass contribution. The
+mass and momentum transfers of the departing pieces use the existing
+release rule. See \path{scenarios/comparisons/free-ends/README.md} for
+the full traces, event definitions and reproduction commands.

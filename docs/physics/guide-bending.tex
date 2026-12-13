@@ -1,0 +1,116 @@
+% !TEX root = physics.tex
+\section*{How a threaded rope bends at a carabiner}
+\label{sec:guide-bending}
+A slack rope can carry a bending moment even when its axial tension is zero.
+Threading it through an eye should therefore resist a kink. Under a strong
+pull, the two strands can still double back. The eye remains a point in the
+world mesh. One local elastic energy approximates the turn over the metal.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth]
+  \draw[thick] (-3,0)--(0,0)--(1.7,-1.25);
+  \fill (-3,0) circle (0.055) node[above] {preceding node};
+  \fill (1.7,-1.25) circle (0.055) node[right] {following node};
+  \draw[sectionblue,thick,fill=white] (0,0) circle (0.12) node[above=4pt] {eye};
+  \draw[->,sectionblue,thick] (-1.9,0.12)--(-0.85,0.12) node[midway,above] {$\mathbf u$};
+  \draw[->,sectionblue,thick] (0.51,-0.52)--(1.19,-1.02) node[midway,below left] {$\mathbf v$};
+  \draw[densely dashed] (0.12,0)--(1.75,0);
+  \draw[->] (0.95,0) arc[start angle=0,end angle=-36,radius=0.95];
+  \node at (1.19,-0.31) {$\theta$};
+\end{tikzpicture}
+\end{center}
+
+For unit tangents $\mathbf u,\mathbf v$ oriented along the rope, the squared
+change in tangent is $|\mathbf v-\mathbf u|^2=2(1-\cos\theta)$. Approximating
+the rod energy $\tfrac12\int B|d\mathbf t/ds|^2\,ds$ over one turn gives
+\[
+ d=L_c+\tfrac12(R_-+R_+),\qquad K=B/d,\qquad
+ U=K(1-\cos\theta),\qquad M=\frac{\partial U}{\partial\theta}=K\sin\theta .
+\]
+$B$ is the rope's flexural rigidity (N\,m$^2$), $R_-,R_+$ are the unloaded
+lengths of the two adjacent pieces (m), and $L_c$ is the effective bearing
+length (m). Their half-lengths account for the distance from the cell centres
+to the eye. $U$ is in joules and $M$ in N\,m. If the two rigidities differ,
+their combined angular compliance is $1/K=(R_-+L_c)/(2B_-)+(R_++L_c)/(2B_+)$.
+The default $L_c=20$\,mm is an illustrative hardware scale. The tensile
+ratings supply neither this length nor $B$. No circular contact arc is resolved.
+
+At small angles the moment is approximately $K\theta$, as for the rod
+between guides. At a large turn the point-eye approximation bounds the moment
+by $K$. An applied end force $P$ acting at distance $l$ can supply a moment
+of order $Pl$. This competition sets the turn without a tension threshold.
+An exact $180^\circ$ reversal is an energy maximum with zero restoring moment.
+Perfect symmetry supplies no direction in which to open. Small disturbances
+allow an unloaded reversal to open.
+
+\textbf{Forces, passage and release.}
+For resolved straight chords of current lengths $l_-,l_+$ and
+$\mathbf n=\mathbf u\times\mathbf v$, the two outer nodes receive
+$K\,\mathbf u\times\mathbf n/l_-$ and $K\,\mathbf v\times\mathbf n/l_+$.
+The eye receives the negative of their sum. These three energy gradients
+conserve linear and angular momentum. A moving or slung eye feels the same
+reaction as a fixed eye. Capstan friction still uses the two tensile pulls
+and their wrap angle. Bending affects sliding indirectly as the geometry moves.
+
+When a tip approaches the eye its tangent can disappear. On each side we
+multiply the energy by $w=s^2(3-2s)$ with $s=\min(1,l/\delta)$ and
+$\delta=\min(L_c,\text{initial piece spacing}/4)$. Differentiating $w$ as
+well gives a continuous force tending to zero at coincidence. A seated end
+with no exterior material contributes zero. Releasing a bare end removes
+the corresponding turn. The adaptive solver checks stiffness of order
+$K/\max(l,\delta)^2$ to resolve fast motion near small eyes.
+See \path{world/guide_bend.rs}, especially \path{GuideBend::sample}.
+
+\clearpage
+\section*{A slack eye and a loaded eye on the same rope}
+Two initially unstretched 10\,cm strands form a $90^\circ$ turn at a fixed
+eye. Each end carries 10\,g. The ends either move freely or are pulled with
+equal constant forces in directions that would turn a perfectly flexible
+rope through $175^\circ$. Gravity is zero. The test rope has $B=0.0004$\,N\,m$^2$,
+line density 64\,g/m and axial stiffness 800\,N per unit strain. Both friction
+coefficients are 0.125. A drag of $-12m\mathbf v$ (factor in s$^{-1}$) on each
+moving mass lets us inspect settled shapes and vanishes at rest.
+
+\begin{center}
+ \resizebox{0.48\linewidth}{!}{\input{plots/guide-bend-turn.tex}}\hfill
+ \resizebox{0.48\linewidth}{!}{\input{plots/guide-bend-shapes.tex}}
+\end{center}
+{\small The left panel shows the turn at the eye with one piece per strand.
+The right panel shows the centrelines after 6\,s with eight pieces per strand
+and the eye at $(0,0)$. In both panels, dotted black is the slack Phase D
+eye. The elastic eye is solid blue when slack, dashed orange at 0.02\,N and
+solid black at 2\,N. At 2\,N the two branches nearly overlap.}\par
+
+With one piece per strand, the slack Phase D eye stays at $90^\circ$.
+The elastic eye opens to $0^\circ$. At 0.02\,N per end the elastic turn
+is $34.4^\circ$ at 6\,s, rising to $174.8^\circ$ at 2\,N. The freely
+turning reference reaches $175.0^\circ$ to the nearest tenth of a degree
+at either positive load. With a single piece, the torque check is
+$Pl\sin[(175^\circ-\theta)/2]=K\sin\theta$ at equilibrium. The applied pull
+$P$ and local axial tension differ while the bending reaction carries part
+of the load.
+
+\begin{center}
+\begin{tabular}{r|rr|rr}
+ & \multicolumn{2}{c|}{0.02 N per end} & \multicolumn{2}{c}{2 N per end}\\
+Pieces per strand & Eye turn & End chords & Eye turn & End chords\\ \hline
+1 & $34.4^\circ$ & $34.4^\circ$ & $174.8^\circ$ & $174.8^\circ$\\
+4 & $12.5^\circ$ & $24.5^\circ$ & $173.0^\circ$ & $174.4^\circ$\\
+8 & $9.0^\circ$  & $24.0^\circ$ & $168.6^\circ$ & $173.6^\circ$
+\end{tabular}
+\end{center}
+The end-chord angle uses the straight lines from the two ends to the eye.
+With multiple pieces curvature can spread along the strands. At 2\,N the
+end-chord angle changes by $0.8^\circ$ between four and eight pieces,
+while the local eye turn changes by $4.5^\circ$. A local turn quoted from
+a coarse fall mesh therefore has limited precision. For eight pieces,
+halving the time step from 25 to 12.5\,$\mu$s leaves both 2\,N angles
+unchanged to the precision displayed. The one-piece runs use 100\,$\mu$s.
+
+Run \path{docs/physics/plots/guide_bending.py} with Python from the root to
+regenerate the panels and print the table inputs. The native example
+\path{guide_bending.rs} advances the ordinary Rust world. In
+\path{tests/guide_bending.rs}, independent energy differences check the
+forces on every node, including a collapsing tail. The same tests check
+the load shared between two eyes, signed guide travel and frictional
+loss in a held geometry, and the disappearance of the reaction at release.

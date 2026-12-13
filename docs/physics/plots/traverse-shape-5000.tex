@@ -1,0 +1,27 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (3.32, 6.20);
+    \draw[sectionblue,line width=1pt] (1.794, 0.18) -- (2.893, 0.18);
+  \end{scope}
+  \node[circle,fill=sectionblue,minimum width=3pt,inner sep=0pt] at (2.893, 0.180) {};
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (3.32, 6.20);
+    \draw[black,line width=1pt,dotted] (1.795, 0.18) -- (0.188, 0.18);
+  \end{scope}
+  \node[circle,fill=black,minimum width=3pt,inner sep=0pt] at (0.188, 0.180) {};
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (3.32, 6.20);
+    \draw[tumOrange,line width=1pt,dashed] (1.794, 0.18) -- (1.735, 0.18) -- (1.622, 0.22) -- (1.644, 0.287) -- (1.664, 0.41) -- (1.668, 0.538) -- (1.684, 0.664) -- (1.689, 0.792) -- (1.678, 0.919) -- (1.66, 1.044) -- (1.644, 1.168) -- (1.635, 1.293) -- (1.636, 1.421) -- (1.648, 1.548) -- (1.672, 1.672) -- (1.732, 1.92) -- (1.756, 2.045) -- (1.769, 2.171) -- (1.774, 2.297) -- (1.777, 2.425) -- (1.788, 2.551) -- (1.828, 2.795) -- (1.833, 2.922) -- (1.82, 3.048) -- (1.802, 3.169) -- (1.796, 3.291) -- (1.808, 3.54) -- (1.809, 3.668) -- (1.793, 3.923) -- (1.794, 3.973) -- (1.854, 3.98) -- (1.938, 4.025);
+  \end{scope}
+  \node[circle,fill=tumOrange,minimum width=3pt,inner sep=0pt] at (1.938, 4.025) {};
+  \draw[->] (-0.20, 0.00) -- (3.70, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 6.58);
+  \draw (0.60, 0.10) -- (0.60, -0.10) node[below] {$-2$};
+  \draw (1.80, 0.10) -- (1.80, -0.10) node[below] {$0$};
+  \draw (3.00, 0.10) -- (3.00, -0.10) node[below] {$2$};
+  \draw (0.10, 0.18) -- (-0.10, 0.18) node[left] {$0$};
+  \draw (0.10, 3.18) -- (-0.10, 3.18) node[left] {$5$};
+  \draw (0.10, 6.18) -- (-0.10, 6.18) node[left] {$10$};
+  \node[right] at (3.70, 0.00) {$z$ (m)};
+  \node[above] at (0.00, 6.58) {$y$ (m)};
+\end{tikzpicture}

@@ -1,18 +1,8 @@
 //! Additional inputs and capture channels for the fitted, slung-draw replay.
 
-use fall_core::drop_rig::{GRAVITY_M_S2, MASS_KG};
-use fall_core::power_law::{PowerLawRope, Retardation};
 use fall_core::vec3::Vec3;
 use fall_core::world::recording::WorldSample;
-use fall_core::world::{BodyId, RopeMaterial, RopePathId, World};
-
-/// The six law coefficients and the threshold in test weights come directly
-/// from the D15j material record. Each segment starts on its recovered branch.
-pub fn material([k, p, initial, softened, tau, b, weights]: [f64; 7]) -> RopeMaterial {
-    let threshold = weights * (1000.0 * ((MASS_KG / 1000.0) * GRAVITY_M_S2));
-    let recovery = Retardation::new(initial, tau, b).with_impact_softening(threshold, softened);
-    RopeMaterial::from((PowerLawRope::new(k, p), recovery))
-}
+use fall_core::world::{BodyId, RopePathId, World};
 
 /// All three guides move. The static slings link them to the archived fixed
 /// bolt centres. The guide coordinates already include the initial sling drop.
@@ -33,10 +23,15 @@ pub fn frame(world: &World, sample: &WorldSample, path: RopePathId) -> String {
         return String::new();
     }
     let mut rows = Vec::new();
-    for (i, sling) in sample.slings.iter().enumerate() {
-        let guide = world.guide_sample(path, i).unwrap();
-        assert_eq!(sling.ends[1], guide.attachment);
-        let f = guide.rope_force_n();
+    let guides = &sample.paths.iter().find(|p| p.id == path).unwrap().guides;
+    for sling in &sample.slings {
+        // Cleared hardware still swings on its sling and has zero rope load.
+        let f = guides
+            .iter()
+            .position(|&at| at == sling.ends[1])
+            .map_or(Vec3::ZERO, |i| {
+                world.guide_sample(path, i).unwrap().rope_force_n()
+            });
         let j = sling.load.impulse_on_a_n_s;
         let points: Vec<_> = sling.centreline_m.iter().map(|p| [p.x, p.y, p.z]).collect();
         rows.push(format!(

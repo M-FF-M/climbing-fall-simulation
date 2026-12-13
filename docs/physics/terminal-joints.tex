@@ -1,9 +1,10 @@
 % !TEX root = physics.tex
 \section*{Which rope pieces carry bending stiffness?}
-The solver now counts bending stiffness only on pieces that belong to a
-bending joint. In this point-eye model, a joint belongs to an interior
+The Phase D solver counts bending stiffness only on pieces that belong to a
+bending joint. In its point-eye model, a joint belongs to an interior
 node of a single rope span. At a carabiner the two spans have independent
 end tangents. The eye still takes the resultant of the two strand loads.
+Page~\pageref{sec:guide-bending} introduces the elastic eye used in Phase E.
 
 \begin{center}
 \begin{tikzpicture}[x=1cm,y=1cm]

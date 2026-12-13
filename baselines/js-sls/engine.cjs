@@ -8,8 +8,8 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(match => match[1])
   .filter(file => file.startsWith('resources/physics-engine/') ||
     ['resources/simulation-runner.js', 'resources/javascript-fall-simulation.js', 'resources/colors.js', 'resources/globals.js',
-     'resources/user-interface/setup-mask.js', 'resources/user-interface/simulation-view.js',
-     'resources/user-interface/storage-manager.js'].includes(file));
+     'resources/user-interface/setup-mask.js', 'resources/resolved-scenario.js', 'resources/user-interface/simulation-view.js',
+     'resources/legacy-replay.js', 'resources/user-interface/storage-manager.js'].includes(file));
 const hashes = {};
 const sources = scripts.map(file => {
   const bytes = fs.readFileSync(path.join(root, file));
@@ -21,7 +21,8 @@ const sources = scripts.map(file => {
 const engine = Function('module', sources.join('\n') + `
 return {ClimbingFallWorld, JavaScriptFallSimulation, FallSimulationView, SimulationStatistics, SimulationRunner,
   Body, V, PHYSICS_GLOBALS, GLOBALS, GRAVITY_OF_EARTH, linearSpringWithViscoelasticDamping,
-  quickdrawDefaults, resolveFallInput, UIAA_NORM_FALL_SETUP, restoreResultColors};`)({});
+  quickdrawDefaults, resolveFallInput, FallSetupPreview, resolvedSlsScenario: resolvedRopeScenario,
+  UIAA_NORM_FALL_SETUP, restoreResultColors};`)({});
 
 // Freeze the setup form defaults and fill draw positions using its own helper.
 function configuration(overrides = {}) {
@@ -29,6 +30,8 @@ function configuration(overrides = {}) {
   for (const [tag, type, id] of html.matchAll(/<input type="(number|checkbox)" id="([^"]+)"[^>]*>/g)) {
     settings[id] = type === 'checkbox' ? /\bchecked\b/.test(tag) : Number(tag.match(/ value="([^"]+)"/)[1]);
   }
+  // Historical scenarios start before the rope has had time to settle.
+  delete settings['settle-rope'];
   Object.assign(settings, {'rope-model': 'sls', 'frame-rate': 1000}, overrides);
   for (let i = 0; i < settings['draw-number']; i++) {
     const draw = engine.quickdrawDefaults(i, settings, overrides);

@@ -1,0 +1,55 @@
+% !TEX root = physics.tex
+\section*{Does the 3D Rust fall reproduce the synthetic rope ratings?}
+The archived UIAA-style fall drops an 80\,kg mass on a 2.610733\,m
+signed SLS rope with zero initial slack. The other end is fixed and one
+point draw has friction coefficient 0.125. The companion experiment
+starts with the long strand hanging vertically below the draw. Both
+engines start from the archived nodes, with 71 elastic intervals and the
+same $10\,\mu$s nominal integration step. All heights are positive upward.
+
+\begin{center}
+\resizebox{0.48\linewidth}{!}{\input{plots/uiaa-impact.tex}}\hfill
+\resizebox{0.48\linewidth}{!}{\input{plots/uiaa-heights.tex}}
+\end{center}
+{\small Rust is solid blue and JS is dashed orange. Most curves overlap at
+this scale. Left, filtered rope force around the first catch. Right, the
+fall starts at 2.56\,m and the hanging run starts at $-2.041$\,m. The
+latter continues to 12\,s to establish its reference height.}
+
+\textbf{Impact force.} Both hosts take the magnitude of the rope force
+on the mass by subtracting gravity from the smooth force vector. The raw
+peak uses every nominal integration step through the first rebound apex.
+For the impact rating, take samples at 1\,ms intervals, smooth them with
+a centred Gaussian of standard deviation 3\,ms truncated at $\pm12$\,ms,
+and take the maximum through that apex.
+
+\textbf{Dynamic elongation.} Each engine supplies its own first low
+point $y_b$ and its own hanging height $y_h$ at 12\,s. The draw is at
+$y_d=0.260$\,m and the distance from the fixed end to the draw is
+$a=0.309831$\,m. As in the archived rating calculation,
+\[
+ L_h=a+y_d-y_h,\qquad
+ e_{\rm dyn}=100\,\frac{y_h-y_b}{L_h}\ \%.
+\]
+The hanging datum moves through a range of about 3.3\,$\mu$m in the
+last second in either engine.
+
+\begin{center}\small
+\begin{tabular}{l r r r}
+ & JavaScript & Rust & Rust $-$ JS\\
+\hline
+Raw first-catch peak (kN) & 5.42631 & 5.42757 & $+0.00125$\\
+Filtered impact force (kN) & 5.41210 & 5.40530 & $-0.00680$\\
+Time at filtered peak (s) & 1.186 & 1.183 & $-0.003$\\
+First low point $y_b$ (m) & $-3.566811$ & $-3.565333$ & $+0.001478$\\
+Hanging height $y_h$ (m) & $-2.308108$ & $-2.308106$ & $+0.000002$\\
+Hanging reference $L_h$ (m) & 2.877939 & 2.877938 & $-0.000002$\\
+Dynamic elongation & 43.73625\% & 43.68498\% & $-0.05127$ pp\\
+\end{tabular}
+\end{center}
+The Rust mass stops 1.48\,mm higher, which accounts for almost all the
+elongation difference. These values compare the engines on their common
+point-draw fixture. The archived ratings are synthetic.
+
+Run \path{scenarios/compare_uiaa.py} to reproduce the paired traces and
+ratings, then \path{docs/physics/plots/uiaa_comparison.py} for the panels.

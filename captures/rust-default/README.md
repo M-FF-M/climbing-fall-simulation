@@ -13,6 +13,18 @@ The two SLS captures contain 401 frames from release through 4.00 s. They share 
 
 ## What was simulated
 
+### Bending at the eyes
+
+The Phase D captures use a freely turning point eye. To replay the same fitted rope, moving eyes and threaded route with the Phase E bending model, run this command from the repository root. Load the resulting JSON with the same file control as the archived captures.
+
+```powershell
+python -B captures/rust-default/generate.py --slung-power-law --guide-contact-length 0.02 --output target/slung-bending.json
+```
+
+The argument is an effective bearing length in metres. Both friction coefficients still come from the JavaScript input (0.125). With 70 initial pieces, a 0.625 µs nominal step, 100 FPS and the same 50 ms force window, the 20 mm bearing run passed all 401 frame checks. The minimum sampled climber height was 0.0206 m at 2.20 s, compared with 0.0246 m at 2.21 s in the free-eye run. The largest sampled 3D position differences were 8.78 mm for the climber and 15.08 mm for the belayer. [Bending model and controlled two-strand comparison](../../docs/physics/physics.pdf#page=88)
+
+### Archived inputs
+
 The two SLS replays use the resolved default fall from the [JavaScript SLS archive](../../baselines/js-sls/README.md). Reusing its coordinates fixes the small random initial offsets. A 70 kg climber starts at 6 m, with a 70 kg belayer on the floor, three fixed draws at 1.67, 3.33 and 5 m, a 10° overhang and 0.10 m of slack. The rope has 6.22243 m of unloaded length and a line density of 0.062 kg/m. The harnesses move freely, the wall and floor are frictionless planes, and each draw uses the UI friction coefficient of 0.125 for sticking and sliding.
 
 The default UI selects the signed standard linear solid. Its compliance is 0.000079/N, equilibrium stiffness fraction 0.6 and relaxation time 0.1 s. The axial and transverse damping coefficients are 0.1 and 0.02 N·s. The joints turn freely. The manufacturer-rating fitter applies to the separate power-law model.

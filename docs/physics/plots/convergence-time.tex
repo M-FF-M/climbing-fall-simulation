@@ -1,0 +1,25 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (6.02, 3.22);
+    \draw[sectionblue,line width=1pt] (0.527, 0.269) -- (5.473, 0.267);
+  \end{scope}
+  \node[circle,fill=sectionblue,minimum width=3.5pt,inner sep=0pt] at (0.527, 0.269) {};
+  \node[circle,fill=sectionblue,minimum width=3.5pt,inner sep=0pt] at (2.176, 0.267) {};
+  \node[circle,fill=sectionblue,minimum width=3.5pt,inner sep=0pt] at (5.473, 0.267) {};
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (6.02, 3.22);
+    \draw[tumOrange,line width=1pt,dashed] (0.527, 2.916) -- (2.176, 2.933);
+  \end{scope}
+  \node[regular polygon,regular polygon sides=4,fill=tumOrange,minimum width=3.5pt,inner sep=0pt] at (0.527, 2.916) {};
+  \node[regular polygon,regular polygon sides=4,fill=tumOrange,minimum width=3.5pt,inner sep=0pt] at (2.176, 2.933) {};
+  \draw[->] (-0.20, 0.00) -- (6.40, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 3.60);
+  \draw (0.53, 0.10) -- (0.53, -0.10) node[below] {$2.5$};
+  \draw (2.18, 0.10) -- (2.18, -0.10) node[below] {$5$};
+  \draw (5.47, 0.10) -- (5.47, -0.10) node[below] {$10$};
+  \draw (0.10, 0.72) -- (-0.10, 0.72) node[left] {$1.53$};
+  \draw (0.10, 1.68) -- (-0.10, 1.68) node[left] {$1.545$};
+  \draw (0.10, 2.64) -- (-0.10, 2.64) node[left] {$1.56$};
+  \node[right] at (6.40, 0.00) {Solver step ($\mu$s)};
+  \node[above] at (0.00, 3.60) {Peak time (s)};
+\end{tikzpicture}

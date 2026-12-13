@@ -1,0 +1,90 @@
+{
+  "js": {
+    "jaw5_m": 1.5096844125,
+    "jaw80_m": 1.654950599999999,
+    "gauge5_m": 1.0,
+    "gauge80_m": 1.0962228836021708,
+    "staticElongation_percent": 9.62228836021708
+  },
+  "rust": {
+    "jaw5_m": 1.5096844125,
+    "jaw80_m": 1.6549505999999994,
+    "gauge5_m": 1.0,
+    "gauge80_m": 1.096222883602171,
+    "staticElongation_percent": 9.622288360217102
+  },
+  "sls_equilibrium": {
+    "jaw5_m": 1.5096844125,
+    "jaw80_m": 1.6549505999999998,
+    "gauge5_m": 1.0,
+    "gauge80_m": 1.0962228836021712,
+    "staticElongation_percent": 9.622288360217123
+  },
+  "fitted_power_law_equilibrium": {
+    "jaw5_m": 1.5159531296689939,
+    "jaw80_m": 1.6618225112114797,
+    "gauge5_m": 1.0,
+    "gauge80_m": 1.0962228836021706,
+    "staticElongation_percent": 9.622288360217057
+  },
+  "signed_extrema_m": {
+    "rust_minus_js": {
+      "value_m": 5.173628353061233e-06,
+      "time_s": 196.455
+    },
+    "rust_minus_sls_equilibrium": {
+      "value_m": -0.0010381776283530098,
+      "time_s": 6.207
+    }
+  },
+  "max_abs_force_error_N": 4.320099833421409e-12,
+  "frames_compared": 940001,
+  "step_s": 0.001,
+  "rest_length_m": 1.5,
+  "gravity_m_s2": 9.807,
+  "compliance_per_N": 7.9e-05,
+  "equilibrium_fraction": 0.6,
+  "relaxation_s": 0.1,
+  "reading_times_s": [
+    870.0,
+    940.0
+  ],
+  "schedule_time_s_load_kg": [
+    [
+      0,
+      0
+    ],
+    [
+      10,
+      80
+    ],
+    [
+      190,
+      80
+    ],
+    [
+      200,
+      0
+    ],
+    [
+      800,
+      0
+    ],
+    [
+      810,
+      5
+    ],
+    [
+      870,
+      5
+    ],
+    [
+      880,
+      80
+    ],
+    [
+      940,
+      80
+    ]
+  ]
+}

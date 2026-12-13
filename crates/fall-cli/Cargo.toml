@@ -1,0 +1,25 @@
+[package]
+name = "fall-cli"
+version = "2.0.0"
+edition = "2024"
+publish = false
+license = "MIT"
+description = "Native runner for resolved climbing fall scenarios"
+
+[lib]
+name = "fall_runner"
+crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "fall"
+path = "src/main.rs"
+
+[dependencies]
+fall-core = { path = "../fall-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+flate2 = "1"
+ctrlc = "3"
+tiny_http = "0.12"

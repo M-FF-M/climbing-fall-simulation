@@ -76,9 +76,8 @@ impl World {
         if a.mass_kg.is_some() && b.mass_kg.is_some() {
             c = c.max(damping.transverse_n_s);
         }
-        // Bending couples consecutive pieces within this span. A lone piece
-        // can rotate freely at both ends, including an eye shared with a
-        // neighbouring span. Its bending contribution is exactly zero.
+        // Count interior bending here. The turn through each eye has its
+        // own stiffness check in mesh_action, including on single-piece spans.
         let bend = if rope.cells.len() > 1 {
             // A joint has stiffness of order B/(d * chord²), with d >= r/2.
             // Allow for both adjacent joints and the central nodal load.
@@ -177,6 +176,7 @@ impl World {
                 let mut right = GuideWithdrawal::default();
                 let mut following = GuideWithdrawal::default();
                 if let Some(&next) = path.spans.get(s + 1) {
+                    halve |= path.bend(&self.ropes, s).needs_substep(&self.slots, h)?;
                     // A seat or an arrival at the end of this interval freezes
                     // guide feed until the physical terminal remap. A zero
                     // terminal length is never the denominator of a force kick.

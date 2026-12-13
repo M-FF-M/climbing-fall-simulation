@@ -169,8 +169,26 @@ impl World {
             self.remove_body(at.body)
                 .ok_or(StepError::UnresolvedRopePassage)?;
         }
+        // After a bare exit the departing strand no longer contributes any
+        // inertia to the eye. Its old nodal total and the departing cell
+        // shares have each accumulated rounding during guide passage. Their
+        // difference can be slightly negative even when the eye is empty.
+        // Read the remaining mass (kg) from the accepted mesh, including any
+        // other rope attached to this body. This scan runs only on release.
+        let remaining = seat_normal
+            .is_none()
+            .then(|| self.attached_rope_mass(guide));
+        if let Some(kg) = remaining {
+            self.trial[guide_slot].mass_change_kg =
+                kg - self.body(guide.body).unwrap().rope_mass_kg;
+        }
         self.mix_transferred_mass(0.0)?;
         self.accept_bodies(true);
+        if let Some(kg) = remaining {
+            // Store even a tiny surviving share exactly as summed from the
+            // cells. Subtracting and adding the old total could round it away.
+            self.slots[guide_slot].body.as_mut().unwrap().rope_mass_kg = kg;
+        }
         if let Some(normal) = seat_normal {
             let old = &mut self.ropes[tail.0];
             old.nodes = vec![nodes[0], *nodes.last().unwrap()];
@@ -221,6 +239,20 @@ impl World {
             return Err(StepError::UnresolvedRopePassage);
         }
         Ok(())
+    }
+
+    fn attached_rope_mass(&self, at: Attachment) -> f64 {
+        let mut kg = 0.0;
+        for rope in &self.ropes {
+            for (pair, cell) in rope.nodes.windows(2).zip(&rope.cells) {
+                for (point, share) in pair.iter().zip(cell.kg) {
+                    if point.body == at.body {
+                        kg += share;
+                    }
+                }
+            }
+        }
+        kg
     }
 
     /// Predict the first arrival of each tail for a step of `dt_s` seconds,

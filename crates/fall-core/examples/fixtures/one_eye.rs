@@ -1,7 +1,7 @@
 //! A straight two-piece rope through one movable eye on a vertical 20 cm
 //! sling. Match the radial incident state of the default fall; omit wall,
 //! transverse incidence and the other draws to isolate the terminal mode.
-use super::{slung_draws, terminal_contact};
+use super::{resolved_scenario, terminal_contact};
 use fall_core::vec3::Vec3;
 use fall_core::world::{GuideMesh, PointState, SegmentDamping, World};
 
@@ -26,7 +26,7 @@ pub fn run(input: &str) {
         dt,
     ] = std::array::from_fn(|_| values.next().unwrap());
     assert!(values.next().is_none());
-    let material = slung_draws::material(coefficients)
+    let material = resolved_scenario::fitted_material(coefficients)
         .with_damping(SegmentDamping::new(axial_damping, transverse_damping))
         .with_bending_rigidity(rigidity);
     // A guide begins at zero material speed. Prepare the required feed with
@@ -69,6 +69,7 @@ pub fn run(input: &str) {
             .unwrap()
     });
     let path = w.add_rope_path(&spans).unwrap();
+    w.set_guide_contact_length(path, None).unwrap(); // Phase D point-eye fixture.
     w.set_guide_mesh(path, GuideMesh::Fixed).unwrap();
     w.step(0.0, Vec3::ZERO, |_| Ok(())).unwrap();
     let tip_body = w.body(tip.body_id()).unwrap();

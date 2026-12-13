@@ -1,0 +1,49 @@
+% !TEX root = physics.tex
+\section*{Do equal rope ratings give the same catch on a route?}
+The climber starts 8\,m above the floor on five frictional, sling-mounted
+eyes. The signed SLS is compared with the power law fitted to its synthetic ratings
+(5.4121\,kN impact, 43.736\% dynamic and 9.622\% static elongation).
+Both 3D runs use the resolved frictional fall from page~96, with the
+same $B=0.0004$\,N\,m$^2$ and 20\,mm bearing length at the eyes.
+Both start with 75 elastic pieces and advance on a 10\,$\mu$s clock.
+
+\begin{center}
+\begin{tabular}{@{}c@{\hspace{0.025\linewidth}}c@{}}
+\resizebox{0.47\linewidth}{!}{\input{plots/rope-laws-height.tex}} &
+\resizebox{0.47\linewidth}{!}{\input{plots/rope-laws-force.tex}}\\
+\resizebox{0.47\linewidth}{!}{\input{plots/rope-laws-passage.tex}} &
+\resizebox{0.47\linewidth}{!}{\input{plots/rope-laws-bolt.tex}}
+\end{tabular}
+\end{center}
+{\small Solid blue is the fitted power law, dashed orange the SLS.
+The upper height traces follow the climber, the lower ones the belayer.
+Positive passage feeds unloaded rope toward the climber.}
+
+The raw peak force on the climber falls from 2.558 to 2.409\,kN.
+The fitted rope arrests the fall 0.266\,m lower (2.100 versus
+2.366\,m above the floor). Its first rebound rises only 0.173\,m,
+compared with 0.941\,m for the SLS. This is a difference of about
+528\,J in the 70\,kg climber's gravitational energy gain on rebound.
+It is a comparison of climber motion. Energy is also exchanged with
+the belayer and distributed rope and dissipated at the eyes.
+
+\begin{center}\small
+\begin{tabular}{c r r r r}
+ & \multicolumn{2}{c}{Peak eye load (kN)} & \multicolumn{2}{c}{Peak bolt load (kN)}\\
+Draw & SLS & Power law & SLS & Power law\\ \hline
+\input{plots/rope-laws-loads.tex}
+\end{tabular}
+\end{center}
+{\small Peaks from release through each rope's first rebound apex.
+The smooth resultant on an eye includes damping and bending, sampled
+every millisecond. Bolt load is the magnitude of the sling impulse
+vector divided by its 1\,ms bin width.}
+
+The three ratings constrain two first-catch extrema and the relative
+extension between two static loads. They leave the unloading path underdetermined. In the fitted
+law the slow strain can persist into rebound and the recovery stiffness
+drops after a local tension threshold is crossed. The signed SLS has
+a single relaxation time and fixed stiffnesses. The difference in
+rebound is much larger proportionally than the roughly 6\% difference
+in peak climber force. Data and fitting residuals are in
+\path{scenarios/comparisons/rope-laws/README.md}.

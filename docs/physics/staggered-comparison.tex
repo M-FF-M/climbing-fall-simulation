@@ -1,0 +1,50 @@
+% !TEX root = physics.tex
+\section*{How much rope passes through five staggered draws?}
+\label{staggered-comparison}
+The two falls on page~1 start with the same 70\,kg climber and belayer,
+9.452\,m of unloaded SLS rope, 0.1\,m of slack and five 40\,g eyes on
+0.2\,m slings. Both engines start from the archived release geometry.
+Five eyes divide 70 original material segments into 75 elastic pieces.
+The nominal step is 10\,$\mu$s. Only the capstan coefficient $\mu$
+changes between the two runs within each engine.
+
+\begin{center}
+\begin{tabular}{@{}c@{\hspace{0.025\linewidth}}c@{}}
+Friction at all eyes ($\mu=0.125$) & Free passage ($\mu=0$)\\
+\resizebox{0.47\linewidth}{!}{\input{plots/staggered-frictional-force.tex}} &
+\resizebox{0.47\linewidth}{!}{\input{plots/staggered-frictionless-force.tex}}\\
+\resizebox{0.47\linewidth}{!}{\input{plots/staggered-frictional-passage.tex}} &
+\resizebox{0.47\linewidth}{!}{\input{plots/staggered-frictionless-passage.tex}}
+\end{tabular}
+\end{center}
+{\small Rust is solid blue, JavaScript dashed orange. Upper panels show
+the rope force on the climber sampled every millisecond. Lower panels
+show net passage at draw 5, measured in unloaded metres toward the climber.}
+
+With friction, less rope feeds through the highest eye before the first
+low point. This raises the climber's first low point by 0.772\,m in JS
+and 0.985\,m in Rust. Both predict about 2.55\,kN peak climber force
+with friction. The peak belayer strand tension falls from 2.07 to
+1.32\,kN in JS and from 2.15 to 1.33\,kN in Rust.
+
+\begin{center}\small
+\begin{tabular}{l r r r r}
+ & \multicolumn{2}{c}{$\mu=0.125$} & \multicolumn{2}{c}{$\mu=0$}\\
+ & JS & Rust & JS & Rust\\
+\hline
+First low point (m above floor) & 2.331 & 2.375 & 1.559 & 1.390\\
+Draw 5 passage at first low point (m) & 2.176 & 2.148 & 2.971 & 3.025\\
+Peak material force on eye 5 (kN) & 4.206 & 4.236 & 4.392 & 3.982\\
+Peak sling load at bolt 5 (kN) & 4.211 & 4.234 & 3.910 & 3.986\\
+\end{tabular}
+\end{center}
+
+Peak searches run from release through the first rebound apex in each
+engine. The eye channel samples the vector sum of the two signed spring
+forces. The bolt channel sums the impulses delivered by the sling over
+each 1\,ms bin and takes the magnitude divided by that interval. JS uses
+a segmented elastic sling with a radial stop at 0.205\,m. Rust uses a
+massless, inextensible connection with a 0.200\,m limit. The different
+mounts and sampling definitions matter when interpreting short peaks.
+The paired traces and five-draw tables are in
+\path{scenarios/comparisons/staggered/README.md}.

@@ -23,7 +23,7 @@ pub struct SlingLoad {
 }
 
 impl SlingLoad {
-    const ZERO: Self = Self {
+    pub(super) const ZERO: Self = Self {
         impulse_on_a_n_s: Vec3::ZERO,
         mean_tension_n: 0.0,
     };
@@ -68,7 +68,8 @@ pub(super) fn span(a: Vec3, b: Vec3) -> Result<(f64, Vec3), StepError> {
 impl World {
     /// Register a massless sling between distinct live attachments. Fixed bolts
     /// and moving bodies use the same interface. Returns None if the length is
-    /// nonpositive or nonfinite, or if the initial span already exceeds it.
+    /// nonpositive or nonfinite, if the initial span already exceeds it,
+    /// or if an attachment starts behind an existing barrier.
     pub fn add_static_sling(
         &mut self,
         ends: [Attachment; 2],

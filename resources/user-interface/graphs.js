@@ -1,4 +1,18 @@
 
+/** Rust keeps the route index even when only some draws have slings.
+ * Legacy JavaScript IDs are allocation counters, so use route order there.
+ */
+function boltLabel(body, ordinal) {
+  if (body.id === 'bolt:belayer') return 'belayer bolt';
+  const index = /^bolt:(\d+)$/.exec(body.id);
+  return 'bolt ' + (index ? Number(index[1]) + 1 : ordinal);
+}
+
+const BOLT_COLORS = [
+  new Color(90, 85, 178), new Color(186, 64, 136), new Color(25, 132, 165),
+  new Color(165, 104, 35), new Color(112, 78, 123), new Color(46, 147, 120)
+];
+
 const GRAPH_PROPERTIES = {
   'forces' : {
     property: 'forces',
@@ -90,6 +104,9 @@ class GraphCanvas {
     this.maxY = -Infinity;
     /** @type {{color: Color, name: string, hidden: boolean, lines: string[], coordinates: [number, number][][]}[]} the graphs to plot */
     this.graphs = [];
+    // The drawing order can change when a body appears or leaves the scene.
+    // Keep each trace attached to its recorded ID across those changes.
+    this.graphById = new Map();
     /** @type {'forces'|'positions'|'energy'|'speed'|'force-elongation-hysteresis'} the type of the displayed graph */
     this.graphType = type;
     /** @type {boolean} whether to show what the different line types in the graph mean */
@@ -104,16 +121,23 @@ class GraphCanvas {
     else
       throw Error(`GraphCanvas: unsupported property for graph type '${type}'.`);
 
+    // A replay can omit a channel, contain only the release, or have a
+    // constant value throughout. Give the grid a finite range in each case.
+    if (this.minX === Infinity) { this.minX = 0; this.maxX = 1; }
+    if (this.minY === Infinity) { this.minY = 0; this.maxY = 1; }
+    if (this.minX === this.maxX) { this.minX -= 0.5; this.maxX += 0.5; }
+    if (this.minY === this.maxY) { this.minY -= 0.5; this.maxY += 0.5; }
     if (type === 'forces' || type === 'energy') this.addLineTypeLegend();
   }
 
   /** Append an ordered point to the line for one property of one body. */
-  addPoint(index, name, color, property, coordinates) {
-    while (index >= this.graphs.length)
-      this.graphs.push({hidden: false, lines: [], coordinates: []});
-    const graph = this.graphs[index];
-    if (graph.name === undefined && name !== undefined) graph.name = name;
-    if (graph.color === undefined && color !== undefined) graph.color = color;
+  addPoint(id, name, color, property, coordinates) {
+    let graph = this.graphById.get(id);
+    if (!graph) {
+      graph = {name, color, hidden: false, lines: [], coordinates: []};
+      this.graphById.set(id, graph);
+      this.graphs.push(graph);
+    }
     let line = graph.lines.indexOf(property);
     if (line === -1) {
       line = graph.lines.length;
@@ -129,7 +153,7 @@ class GraphCanvas {
     const aggregateColor = RAINBOW_COLORS[RAINBOW_COLORS.length - 1];
     const speedFactor = unit === 'm/s' ? 3600 : 1;
     const legendEntries = new Map();
-    this.snapshots.forEach(({time, bodies}, frameIndex) => {
+    this.snapshots.forEach(({time, bodies}) => {
       this.minX = Math.min(this.minX, time);
       this.maxX = Math.max(this.maxX, time);
       const totalEnergy = {};
@@ -137,14 +161,31 @@ class GraphCanvas {
         for (const key of subProperties) totalEnergy[key] = 0;
       }
 
+      let boltNumber = 0;
+      const forces = this.graphType === 'forces';
       bodies.forEach((body, bodyIndex) => {
         const values = body[property];
         if (!values || typeof values !== 'object') return;
-        const {color} = body.visibleState;
-        let hasPoints = false;
+        // A modern Rust recording contains both ends of this measurement.
+        // Retain a legacy sling trace when no paired bolt load was saved.
+        if (forces && body.name === 'sling' && /^sling:/.test(body.id) &&
+            bodies.some(b => b.id === body.id.replace(/^sling:/, 'bolt:') && b.forces)) return;
+        const bolt = forces && body.name === 'bolt';
+        const color = bolt ? BOLT_COLORS[boltNumber % BOLT_COLORS.length] : body.visibleState.color;
+        let label = body.name;
+        if (bolt) {
+          label = boltLabel(body, ++boltNumber);
+          if (Number.isFinite(values.averageWindow))
+            label += ' (' + numToUnitStr(values.averageWindow, 's', 1) + ')';
+        }
+        const id = body.id ?? bodyIndex;
+        const firstPoint = !this.graphById.has(id);
         for (const key of subProperties) {
+          // A single-step constraint force depends on step size and may
+          // dwarf every other trace. Plot the same mean as the peak table.
+          if (bolt && key === 'current' && Number.isFinite(values.average)) continue;
           const value = values[key];
-          if (typeof value === 'number') {
+          if (Number.isFinite(value)) {
             // Plot the force average at the center of its measurement window.
             const averagedForce = this.graphType === 'forces' && key === 'average' &&
               typeof values.averageWindow === 'number';
@@ -152,28 +193,28 @@ class GraphCanvas {
             if (averagedForce) this.forceAvgWindow = values.averageWindow;
             this.minY = Math.min(this.minY, value);
             this.maxY = Math.max(this.maxY, value * speedFactor);
-            this.addPoint(bodyIndex, body.name, color, key, [time - timeShift, value * speedFactor]);
+            this.addPoint(id, label, color, key, [time - timeShift, value * speedFactor]);
             if (energyGraph) totalEnergy[key] += value;
-          } else if (Array.isArray(value)) {
+          } else if (key === 'position' && Array.isArray(value) && Number.isFinite(value[1])) {
             const height = value[1];
             this.minY = Math.min(this.minY, height);
             this.maxY = Math.max(this.maxY, height);
-            this.addPoint(bodyIndex, body.name, color, key, [time, height]);
-          } else {
-            continue;
+            this.addPoint(id, body.name, color, key, [time, height]);
           }
-          hasPoints = true;
         }
-        // Match the first captured frame's legend, grouping by name and color.
-        if (frameIndex === 0 && hasPoints) this.addBodyLegend(body, legendEntries);
+        if (firstPoint && this.graphById.has(id)) {
+          if (bolt) this.addLegend(label, color.toString());
+          else this.addBodyLegend(body, legendEntries);
+        }
       });
 
-      if (energyGraph) {
+      if (energyGraph && bodies.some(body => body.energy)) {
+        // The null key is reserved for the aggregate, outside the body IDs.
+        if (!this.graphById.has(null)) this.addLegend('entire system', aggregateColor.toString());
         for (const key of subProperties) {
-          this.addPoint(bodies.length, 'entire system', aggregateColor, key, [time, totalEnergy[key]]);
+          this.addPoint(null, 'entire system', aggregateColor, key, [time, totalEnergy[key]]);
           this.maxY = Math.max(this.maxY, totalEnergy[key]);
         }
-        if (frameIndex === 0) this.addLegend('entire system', aggregateColor.toString());
       }
     });
   }
@@ -182,7 +223,7 @@ class GraphCanvas {
   buildHysteresisSeries({property: [xGroup, yGroup], subProperties: [xKey, yKey]}) {
     const legendEntries = new Map();
     const line = `${xKey}_${yKey}`;
-    this.snapshots.forEach(({time, bodies}, frameIndex) => {
+    this.snapshots.forEach(({time, bodies}) => {
       this.minT = Math.min(this.minT, time);
       this.maxT = Math.max(this.maxT, time);
       bodies.forEach((body, index) => {
@@ -190,13 +231,14 @@ class GraphCanvas {
         const yValue = body[yGroup]?.[yKey];
         const x = Array.isArray(xValue) ? xValue[1] : xValue;
         const y = Array.isArray(yValue) ? yValue[1] : yValue;
-        if (typeof x !== 'number' || typeof y !== 'number') return;
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
         this.minX = Math.min(this.minX, x);
         this.maxX = Math.max(this.maxX, x);
         this.minY = Math.min(this.minY, y);
         this.maxY = Math.max(this.maxY, y);
-        this.addPoint(index, body.name, body.visibleState.color, line, [x, y, time]);
-        if (frameIndex === 0) this.addBodyLegend(body, legendEntries, true);
+        const id = body.id ?? index;
+        if (!this.graphById.has(id)) this.addBodyLegend(body, legendEntries, true);
+        this.addPoint(id, body.name, body.visibleState.color, line, [x, y, time]);
       });
     });
   }
@@ -242,15 +284,14 @@ class GraphCanvas {
     const legend = document.createElement('span');
     legend.classList.add('info-box');
     legend.title = 'Show a legend for the line types';
-    const icon = document.createElement('span');
-    icon.classList.add('material-symbols-outlined', 'info-icon');
-    icon.textContent = 'info';
+    const icon = createIcon('info');
+    icon.classList.add('info-icon');
     const label = document.createElement('span');
     label.textContent = 'line types';
     legend.append(icon, label);
     legend.addEventListener('click', () => {
       this.showLineTypeLegend = !this.showLineTypeLegend;
-      icon.textContent = this.showLineTypeLegend ? 'close' : 'info';
+      icon.firstElementChild.setAttribute('href', this.showLineTypeLegend ? '#icon-close' : '#icon-info');
       legend.title = this.showLineTypeLegend ? 'Hide legend for the line types' : 'Show a legend for the line types';
       this.draw();
     });
@@ -338,6 +379,16 @@ class GraphCanvas {
         else if (graphObj.lines[i] === 'potential') ctx.setLineDash([6, 2]);
         else if (graphObj.lines[i] === 'elastic') ctx.setLineDash([4, 2]);
         else ctx.setLineDash([]);
+        // A release-only recording has a measurement but no line segment.
+        if (graphObj.coordinates[i].length === 1) {
+          const [x, y] = graphObj.coordinates[i][0];
+          const [px, py] = can.p(x, y, [this.scaleX, this.scaleY], this.xOrigin, this.yOrigin);
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.beginPath();
+          ctx.arc(px, py, 2, 0, 2 * Math.PI);
+          ctx.fill();
+          continue;
+        }
         if (typeof GRAPH_PROPERTIES[this.graphType].property === 'string') {
           ctx.beginPath();
           for (const [x, y] of graphObj.coordinates[i]) {

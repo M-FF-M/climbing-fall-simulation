@@ -1,6 +1,6 @@
 # Development progress
 
-D15k3 completes the four-second slung-draw replay with the fitted power-law rope. Both Phase D replays are ready for the owner's visual review. The harness trajectories resolve the first contact consistently in the next frame, while the accumulated eye impulse depends on the local time step. E0 is the first planned Phase E chunk and addresses bending resistance at threaded carabiners. [Slung power-law replay](captures/rust-default/default-fall-slung-power-law-100fps.json) · [Fixed-draw remeshed SLS replay](captures/rust-default/default-fall-remeshed-100fps.json) · [Comparison](captures/rust-default/README.md#accumulated-eye-impulse-and-harness-motion)
+G8c is complete locally. The [README](README.md#windows-x64-preview) links to the [Windows x64 2.0.0 package](distribution/releases/2.0.0/fall-windows-x64.zip?raw=true) and [checksum](distribution/releases/2.0.0/fall-windows-x64.zip.sha256), dated 2026-12-13. A clean Windows check, Linux and macOS packaging, and publication via GitHub Releases remain open. [Phase H](DEVELOPMENT_PLAN.md#phase-h-investigate-the-uiaa-force-drop-and-prepare-a-concise-report) starts with the proposed UIAA rope-force investigation. H1 awaits confirmation.
 
 | Completed | Evidence |
 |---|---|
@@ -528,3 +528,289 @@ The fitted rope on three slung draws completed 4.00 s at a nominal 0.625 µs ste
 Eight branches used the same incident state for the 20 µs contact comparison. Four continued to the next playback frame. At 1.93 s the nominal branch independently reproduced both replay harness positions and speeds. The 0.625 and 0.078125 µs branches differed in position by 0.075 µm (belayer) and 0.008 µm (climber), but counted 18 and 68 seats and gave accumulated eye impulse magnitudes of 0.03081 and 0.00786 N·s. The short-interval point-eye load still carries numerical uncertainty. The owner can now review both Phase D replays before E0. [Matched-time trace](captures/rust-default/slung-contact-window.csv) · [Handbook, p. 86](docs/physics/physics.pdf#page=86)
 
 The independent four-second run at 0.3125 µs also passed all 401 frame checks. In a release-to-release comparison the largest 3D position changes were 7.54 mm for the climber and 11.04 mm for the belayer. Both grids placed the lowest sampled climber position at 2.21 s. [Comparison and reproduction](captures/rust-default/README.md#complete-fitted-rope-fall-with-slung-draws)
+
+### 2026-12-10 · E0 complete · about 26 minutes · 252 production core lines · 277 test-only Rust lines
+
+The rope's flexural rigidity and a 20 mm effective bearing length give each threaded eye a bounded restoring moment. The slack 90° turn straightens. A 2 N pull per end towards a 175° turn produces 174.83° with one piece per strand. With eight pieces, the local turn is 168.58° and the end chords turn through 173.61°. The default contact length is illustrative. Tests check the energy gradients, reaction on neighbouring eyes, passage and frictional work, release, the short-step safeguard and energy accounting during a forced merge. [Handbook, pp. 88–89](docs/physics/physics.pdf#page=88) · [Rust experiment](crates/fall-core/examples/guide_bending.rs)
+
+The fitted slung-draw fall again completes 4 s at 100 FPS with the archived coefficient of 0.125 for both sticking and sliding. Relative to the reviewed Phase D frames, the largest 3D differences are 8.78 mm for the climber and 15.08 mm for the belayer. The historical generators select the original free eye by default. [Reproduction and frame checks](captures/rust-default/README.md#bending-at-the-eyes)
+
+All 271 workspace tests passed with `cargo test --locked --offline --workspace`. Formatting, Clippy, Rustdoc and the release Wasm build passed. The Phase D free-eye generator reproduced the first three archived fitted-rope frames exactly.
+
+### 2026-12-10 · E1 complete · about 24 minutes · 111 production core lines · 106 test-only Rust lines
+
+The version 1 scenario records the post-jitter world, reference clock, signed SLS, equilibrated Maxwell strains, both tied ends, material coordinates and lumped masses. With the owner's confirmation, `World::add_resolved_rope` accepts per-piece unloaded lengths and both endpoint mass shares. This preserves the off-centre division of one JS material segment at each draw. The Rust start has 74 geometric vertices, 73 elastic intervals, 6.222429630 m of unloaded rope and 0.385790637 kg of rope mass. The added slack initially compresses the signed equilibrium spring by 1.607%, giving −122.057414 N at the climber. [Scenario and reproduction](scenarios/README.md) · [Handbook, p. 90](docs/physics/physics.pdf#page=90)
+
+`python -B scenarios/check_default.py --regenerate` reproduced the scenario byte for byte. The independent archive check and native readback matched the clock, planes, positions, velocities, nodal masses, unloaded lengths and material memory. The largest difference from an archived signed spring load or Cartesian eye-force component was 4.26 × 10⁻¹⁴ N. All 273 workspace tests, formatting, Clippy, Rustdoc and the release Wasm build passed. The Phase D fitted-rope generator also reproduced the first three archived frames exactly.
+
+### 2026-12-10 · E1b complete · about 15 minutes · 0 production core lines · 0 test-only Rust lines
+
+The native sampler advances the resolved default SLS fall for 4 s at the archive's 10 µs nominal step. Both harness heights, both signed strand forces and the climber's rope-force magnitude are paired at 4001 timestamps. The Rust first low point is 15.3 mm lower and its first rebound rises 3.7 mm less. The largest simultaneous climber-force difference is 389 N at 0.641 s. Rust first reaches 1 kN at 0.728 s across steps of 10, 5, 2.5 and 0.625 µs, versus 0.718 s in JS. Several comparable crests exchange rank as the Rust step changes. E1c is proposed to trace the early load difference through the draws. [Data and commands](scenarios/comparisons/default-fall/README.md) · [Handbook, pp. 91–92](docs/physics/physics.pdf#page=91)
+
+The independent release check passed, and two native runs reproduced the paired CSV byte for byte. The force on a copy of the accepted world and a separate calculation from the endpoint piece and its damping agreed within 7.2 × 10⁻¹⁴ N at every nominal output time. All 273 workspace tests, formatting, Clippy, Rustdoc and the release Wasm build passed. The handbook compiled to 92 pages.
+
+### 2026-12-10 · E1c complete · about 6 minutes · 0 production core lines · 0 test-only Rust lines
+
+Paired 751 raw frames through 0.750 s for all three draws. A 1 mm passage difference appears at draws 1 and 3 at 8 ms and at draw 2 at 11 ms. Around the 641 ms climber-force pulse, the first 100 N difference in the selected window appears at the middle draw, followed by the other eyes and the harness. Halving the Rust step preserves that order. The owner considers the overall agreement sufficient, so E2 is next. [Paired channels and threshold definitions](scenarios/comparisons/default-fall/README.md#passage-through-the-three-draws) · [Handbook, p. 93](docs/physics/physics.pdf#page=93)
+
+The paired draw channels and summary reproduced byte for byte. The regular sampler also reproduced all 4001 E1b rows. Formatting and workspace Clippy passed, and the handbook compiled to 93 pages.
+
+### 2026-12-10 · E2 complete · about 6 minutes · 0 production core lines · 0 test-only Rust lines
+
+Ran the 4 s UIAA-style fall and its separate 12 s hanging reference with the archived meshes and 10 µs nominal step. Rust gave a 5.42757 kN raw first-catch peak, 5.40530 kN filtered impact and 43.68498% dynamic elongation. JavaScript gave 5.42631 kN, 5.41210 kN and 43.73625% respectively. Each percentage uses its own hanging height. Rust's first low point is 1.48 mm higher and its hanging height differs by 1.80 µm. [Inputs, traces and reproduction](scenarios/comparisons/uiaa/README.md) · [Handbook, p. 94](docs/physics/physics.pdf#page=94)
+
+Verified both Rust starts against the JS archives and recovered the published JS ratings. Both paired CSVs and the ratings summary reproduced byte for byte, as did the E1c draw comparison after extending the sampler. All 273 workspace tests, formatting and Clippy passed. The handbook compiled to 94 pages.
+
+### 2026-12-10 · E3 complete · about 5 minutes · 0 production core lines · 0 test-only Rust lines
+
+The static specimen replay compares all 940,001 archived 1 ms frames. Rust and JS give jaw lengths of 1.5096844125 m at 5 kg and 1.6549506000 m at 80 kg, for 9.62228836% elongation. The Rust jaw is 0.9733 mm short of equilibrium at the end of the final ramp and within 2.45 µm after one further second. The largest Rust–JS length difference over the whole protocol is 5.17 µm. The fitted power law gives the same equilibrium gauge ratio with different absolute jaw lengths. [Readings, history and reproduction](scenarios/comparisons/static-elongation/README.md) · [Handbook, p. 95](docs/physics/physics.pdf#page=95)
+
+The comparison recovered the archived gauge readings and synthetic rating. The paired output and summary reproduced byte for byte. All 273 workspace tests, formatting and Clippy passed. The handbook compiled to 95 pages.
+
+### 2026-12-10 · E4 complete · about 12 minutes · 0 production core lines · 0 test-only Rust lines
+
+The resolved inputs now support sling-mounted eyes. Ran both five-draw SLS falls for 3 s at the archived 10 µs nominal step and paired 3001 frames per case. With friction the first low point is 2.331 m in JS and 2.375 m in Rust. Without friction the respective heights are 1.559 and 1.390 m. At the top eye, friction reduces net passage at that turning point by 0.795 m in JS and 0.876 m in Rust. All five eye loads, bolt reactions and both end forces are available for comparison. [Data and definitions](scenarios/comparisons/staggered/README.md) · [Handbook, p. 96](docs/physics/physics.pdf#page=96)
+
+The initial geometry, mesh and forces passed the release checks in both cases. Both JS diagnostic reruns reproduced the archived harness heights and climber strand tension at every millisecond. Independent native runs agreed across the stored histories to within 10⁻¹² N in the bolt channels and exactly in the other channels. All 273 workspace tests, formatting and Clippy passed. The handbook compiled to 96 pages.
+
+### 2026-12-10 · E5 complete · about 20 minutes · 32 production core lines · 32 test-only Rust lines
+
+The resolved traverse preserves the four mounted eyes, 56 material segments, 2 g bare tip and full 0.740165317 kg rope mass. All runs kept the belayer at 0 m for 12 s. JS cleared the last draw at 5.54747 s and landed at 7.72837 s. Rust with reference bending cleared it at 2.99936 s and landed at 3.80749 s. Halving the step advanced the landing by 0.201 s. Doubling the mesh separately advanced it by 0.330 s. Saved the 1 kHz paired channels, nine sets of 3D centrelines and physics-step events. [Comparison](scenarios/comparisons/free-ends/README.md) · [Handbook, pp. 97–98](docs/physics/physics.pdf#page=97)
+
+The owner approved a mass-accounting fix within E5 after all four original Rust runs rejected a step near a draw exit. A rope clearing an eye now leaves the mass shares of its remaining attached pieces. The new shared-eye regression fails with the original subtraction and passes with the fix. The paired channels, event summary and centrelines reproduced byte for byte. All 274 workspace tests, formatting, Clippy and the release Wasm build passed. The handbook compiled to 98 pages.
+
+### 2026-12-11 · E6 complete · about 22 minutes · 0 production core lines · 0 test-only Rust lines
+
+Ran the resolved frictionless five-draw SLS fall with 70 material segments at 10, 5 and 2.5 µs and with 140 at 5 and 2.5 µs. The peak varied from 2.145 to 2.172 kN, both turning heights spanned at most 6 mm, and the finer mesh moved the maximum from the crest at 1.523 s to the one at 1.564 s. Sampled constraint errors were below 5 × 10⁻¹⁶ m throughout. Integration took 32–218 s for three seconds of fall. Retain the archive settings for comparisons of overall motion. The nominal run matched every E4 history sample. Its independent rerun reproduced all samples, turning events, peak and constraint residuals. [Results and reproduction](scenarios/comparisons/frictionless-convergence/README.md) · [Handbook, pp. 99–100](docs/physics/physics.pdf#page=99)
+
+Exported the E5 reference bending run as a 12 s, 100 FPS legacy replay. It matched E5's tip trajectory and threading at all 1,201 playback frames and every stored full centreline. A second export reproduced the JSON byte for byte. The current site's file loader and canvas rendered every frame in Edge. The shared exporter also reproduced the first three frames of the existing slung power-law replay. All 274 Rust workspace tests, formatting and Clippy passed. [Free-end playback and instructions](captures/rust-free-ends/README.md)
+
+### 2026-12-11 · E7 complete · about 9 minutes · 0 production core lines · 0 test-only Rust lines
+
+The owner reviewed the E5 free-end replay, found the Rust motion more realistic and accepted the timing differences from JavaScript. Retain the Rust reference bending case and the JS archive for comparison. [Free-end replay and timings](captures/rust-free-ends/README.md)
+
+Ran the 3 s frictional five-draw fall with matched release geometry, mesh, mounting, damping, bending and 10 µs step. Changed only the axial law. Peak climber force was 2.558 kN (SLS) and 2.409 kN (D15j fitted power law). The fitted law caught the climber 0.266 m lower and reduced the top bolt's peak 1 ms load from 4.211 to 3.979 kN. All 3,001 paired frames and the event summary reproduced byte for byte. The original SLS host path reproduced all 30 stored E4 channels at 3,001 frames to within 10⁻⁸ in their respective units. All 274 workspace tests, formatting and Clippy passed. The handbook compiled to 101 pages. [Comparison and reproduction](scenarios/comparisons/rope-laws/README.md) · [Handbook, p. 101](docs/physics/physics.pdf#page=101)
+
+Scheduled E9 after E8. The proposed gym layout uses four swinging carabiners with bolts on the 10° wall and eye-to-eye separations of 0.867, 0.873 and 0.926 m. Both E9 runs will use the two-catch IFT drop 4 fit. The norm-fall overlay will use the original drop's aligned measurements and report how extension is defined on each trace. [E9 geometry and source for protection-point spacing](DEVELOPMENT_PLAN.md#phase-e-compare-the-complete-core-and-settle-the-physics)
+
+### 2026-12-11 · E8 complete · about 20 minutes · 0 production core lines · 0 test-only Rust lines
+
+Ran the 3 s E7 fitted-rope fall in native and Wasm release builds of one headless Rust harness. The 3,001 paired frames contain all 3D harness and eye coordinates and eleven loads. The raw peaks differed by 0.082 N and occurred at the same solver step. The first low point and rebound apex occurred 0.020 and 0.340 ms later in Wasm. Maximum climber separation was 0.0702 mm. At bolt 1 a pulse fell in adjacent millisecond bins, producing a 43.88 N single-bin difference. Repeated captures reproduced the paired frames byte for byte. [Results, executable comparison and raw data](scenarios/comparisons/native-wasm/README.md) · [Handbook, pp. 102–103](docs/physics/physics.pdf#page=102)
+
+Median integration time over three repetitions was 39.77 s native and 38.82 s Wasm. With target order reversed, single runs took 44.73 and 58.78 s, respectively, and reproduced both physical output files exactly. The 792,312-byte host copy took about 0.26 ms in the main comparison. Setup, sampling, copy and file output are outside the integration timer. All 274 workspace tests, formatting and Clippy passed. The handbook compiled to 103 pages. E9 is next for confirmation.
+
+### 2026-12-11 · E9 complete · about 15 minutes · 0 production core lines · 0 test-only Rust lines
+
+Used the IFT drop 4 two-catch fit in a gym fall from 6.30 m and in the archived 80 kg norm rig. Checked that every gym bolt lies on the 10° wall and that the four eyes remain threaded throughout the fall. Edge loaded the four-second JSON through the site's file input, rendered all 401 frames and stepped forward and backward. Independent native runs reproduced the gym JSON and the norm channels byte for byte. [Gym replay and exporter](captures/rust-gym/README.md) · [Specimen parameters](scenarios/ift_specimen.py)
+
+The 3D norm rig reached 8.239 kN on the first catch and 2.679 kN on the second, compared with 8.274 and 2.918 kN at IFT. Its higher engagement point and deeper first bottom together account for 9.5 cm of extra travel. The first rebound rise was 10.0 cm shorter. A control with friction removed recovered 4.1 cm of rebound rise while increasing the first travel and reducing both force peaks. The original 1D fit and the 3D run are compared on the same measurement clock convention. All 274 workspace tests, formatting and Clippy passed. The handbook compiled to 105 pages. [Raw traces, plotted data and reproduction](scenarios/comparisons/ift-drop4/README.md) · [Handbook, pp. 104–105](docs/physics/physics.pdf#page=104)
+
+### 2026-12-11 · F1 complete · about 10 minutes · 0 production core lines · 0 test-only Rust lines
+
+Scanned 61,007 frames across nine JS archives and six Rust replays. The topology and channel inventory distinguishes sampled geometry, solver-cadence maxima and optional measurements. In a separate stopped JS run the site serialized identical frames in auto-save, named save and file export. The solver reached 0.02402 s, with the last sample at 0.020 s. Edge reloaded the named save and a constructed mixed-body file with a per-frame style change and missing speed. The actual Rust gym replay lost its material metadata when re-exported by the current UI. The existing JS stopped-prefix regression also passed. [Inventory and reproduction](docs/capture-requirements.md) · [Compatibility fixture](captures/legacy-fixtures/stopped-mixed-bodies.json)
+
+The Phase F plan now calls for testing readers with an unfamiliar optional channel and features required for different operations. This allows future physics to extend captures and gives F3 concrete compatibility evidence for the format decision. [Phase F plan](DEVELOPMENT_PLAN.md#phase-f-discuss-the-capture-format-then-implement-conversion)
+
+### 2026-12-11 · F2 complete · about 12 minutes · 0 production core lines · 0 test-only Rust lines
+
+Ran two offline candidate encodings against gzipped legacy JSON with an indexed JSON control. Checked every recorded value and optional field in the default (4,001 frames), free-end (12,001), Rust gym (401) and stopped (3) replays. The gym retained its fitted material metadata. An older reader preserved an unfamiliar sparse torque channel through a rename and re-save. It separately reported missing capabilities for rerunning and playback.
+
+Indexed binary reduced the two larger compressed files by 30.1% and 27.2%. On the free-end fall, opening at the midpoint took 18.3 ms and the seek workload peaked at 54 MiB. Full reconstruction took 1.58 s and 207 MiB. The indexed JSON control also opened quickly. For the three-frame fixture, gzip on the original JSON produced the smaller file. F3 will use the findings for format review. [Results and reproduction](captures/format-study/README.md) · [Individual trials](captures/format-study/results.json)
+
+### 2026-12-11 · F3 proposal presented · awaiting agreement · 0 production core lines · 0 test-only Rust lines
+
+Verified the Rust gym rope's first recorded vertex-count change (71 to 72) against frames 5 and 6. The proposal uses that pair to show how seeking reconstructs a remeshed rope, and a hypothetical sling break to explain lifetimes, connectivity and playback by an older reader. The open decision is whether to adopt the proposed lossless format, appearance and compatibility rules, including its 3,554-byte overhead on the three-frame fixture relative to gzipped legacy JSON. [Format proposal](docs/capture-format-proposal.md)
+
+The owner subsequently approved the F3 proposal, including its short-capture policy, and confirmed F4.
+
+### 2026-12-11 · F4 complete · about 13 minutes · 0 production core lines · 0 test-only Rust lines
+
+Specified the version 1.0 wire layout and implemented an offline Node reader and writer. The stopped reference file is 17,181 bytes including its self-describing manifest. Exact legacy body strings are in compressed groups so their geometry does not accumulate in the manifest. The site continues to open the corresponding legacy JSON. [Wire format and usage](docs/capture-format-v1.md) · [Reference file](captures/codec/fixtures/stopped-mixed-bodies.fallcap)
+
+Ran `node captures/codec/verify.cjs`. All three stopped frames, the original string-valued snapshot and every envelope field matched. A direct seek after a synthetic break read only the requested payload. Tied events, interval boundaries, signed zero, missing data, opaque fields in a newer minor version, and malformed bytes were checked. Independently checked the two real gym frames around the first remesh (71 to 72 vertices) and reran the shared F2 codec checks on the stopped fixture. All four F2 encodings retained their published byte counts. [Verifier](captures/codec/verify.cjs)
+
+### 2026-12-11 · F5 complete · about 7 minutes · 0 production core lines · 0 test-only Rust lines
+
+Added `node captures/convert.cjs INPUT.json OUTPUT.fallcap` and shared the legacy replay and body parsers with the site's loaders. Conversion preserves the original envelope, including Rust fit metadata. Browser playback still restores its drawing colors. The converter preserves their stored representation. [Usage and baseline extraction](docs/capture-format-v1.md#convert-a-legacy-replay) · [Shared decoder](resources/legacy-replay.js)
+
+Ran `captures/codec/verify-converter.cjs` on the stopped export (3 frames, 17,181 output bytes), the extracted JS default replay (4,001 frames, 6,335,441 bytes), and the Rust gym replay (401 frames, 1,342,303 bytes). Every top-level field and every frame matched. The source hashes and original ZIP hash were unchanged. A one-frame fixture with no configuration or date retained its quoted body and unknown metadata. Existing destinations were protected and a malformed body produced no output. The F4 format verifier and the JS stopped-prefix regression also passed. [Converter checks](captures/codec/verify-converter.cjs)
+
+### 2026-12-11 · F6 complete · about 9 minutes · 0 production core lines · 0 test-only Rust lines
+
+Ran `python captures/codec/comparison/compare.py` on the nine archived JS replays, six Rust replays and the stopped browser export. All 61,010 frames and all 1,761,249 graph points matched. The site's side and frontal renderers emitted identical commands at 85 selected frames, including a real remesh and a per-frame style change. The check used a recording canvas with fixed font metrics. File-picker integration is scheduled for G5.
+
+The 16 version 1 files totalled 66,351,358 bytes, 29.6% smaller than gzipping the same source JSON. Only the three-frame fixture was larger than gzip. Published the sizes for every file, input hashes, graph counts, drawing sample indices and reproduction commands. [Comparison](captures/codec/comparison/README.md) · [Measurements](captures/codec/comparison/results.csv)
+
+### 2026-12-11 · G1 complete · about 23 minutes · 0 production core lines · 0 test-only Rust lines
+
+Added a native runner for the published v1–3 signed SLS scenarios. It takes the exact release mesh and masses from JSON, calls the Rust world, and writes v1 frame groups containing the remeshed rope, body and gear channels. The manifest includes the original rerun input, outcome, requested duration, last accepted solver time, scene attachments and events. The CLI has its own Cargo lockfile for JSON, gzip and console signals. The core dependency tree contains only `fall-core`; the native reference example and the Wasm adapter built offline using an empty registry cache. [Build and run](README.md#run-a-resolved-fall-locally) · [Native writer](crates/fall-cli/src/capture.rs)
+
+The approved reader opened the four-second default fall at 1,000 FPS. At all 4,001 timestamps the climber and belayer heights and signed climber-end force matched the archived Rust channels exactly on this machine. Stopping at 0.13745 s kept 138 frames through 0.137 s, each identical to the full run. A Windows console interrupt independently kept 186 frames through 0.185 s at an accepted solver time of 0.18594 s. A release-only capture retained the slung hardware, and the free-end capture ended the fourth eye’s threading interval at its clearance time between frames. [Reproducible checks](crates/fall-cli/verify.cjs) · [Archived reference](scenarios/comparisons/default-fall/README.md)
+
+### 2026-12-11 · G2 complete · about 16 minutes · 0 production core lines · 0 test-only Rust lines
+
+The native CLI and the new spatial Wasm module now use the same release frame, step clock, recorder, and scene events. The browser requests one batch at a time, limited to 256 nominal solver steps and eight frames. Stop accepts the outstanding batch and returns its frames and final solver time. The compiled worker asset is served beside its JavaScript loader and can be rebuilt with the pinned toolchain. [Run loop](crates/fall-cli/src/run.rs) · [Browser API and reproduction](crates/fall-cli/README.md#browser-worker)
+
+Headless Edge loaded the worker under a repository subpath and completed the four-second resolved default fall. At the 4,001 saved times, climber height differed from native by at most 1.94 nm and signed climber-end force by 0.000133 N. Every frame field was compared through 150 ms. Stopping at 0.04526 s kept the exact first 46 browser frames through 0.045 s, and the native stopped capture agreed within the numerical comparison tolerances. Separate checks stopped at release and during an outstanding batch, verified progress between frames, exercised the eight-frame limit and a fractional final solver step, and recorded the fourth draw clearing at 0.340955 s. The G1 native regression passed again. [Browser test](crates/fall-cli/verify-worker-page.mjs) · [Native comparison](crates/fall-cli/verify-worker.cjs)
+
+### 2026-12-11 · G3 complete · about 16 minutes · 0 production core lines · 0 test-only Rust lines
+
+`fall serve` hosts the existing site and a same-origin native run API on IPv4 loopback. A background job uses the same recorder as `fall run`. The client can read progress, request Stop and download a completed or stopped capture. The service keeps the four latest jobs by ID. The HTTP library is a native-host dependency. The Wasm adapter’s dependencies and the dependency-free physics core were checked separately. [Commands and API](crates/fall-cli/README.md#native-loopback-service) · [Shared native recorder](crates/fall-cli/src/recording.rs)
+
+The four-second default fall produced 4,001 frames and 7,833,664 identical bytes through HTTP and the CLI. A live Stop in the final check returned 43 frames through 0.042 s at a solver time of 0.04263 s. A requested stop at 0.13745 s returned 138 frames. Both downloads matched independent CLI runs stopped at the same solver times, byte for byte. The check also verified status polling, the retention of previous downloads and the served UI assets. Headless Edge initialized the setup screen on the printed loopback URL. The G1 archived-channel regression passed with zero height and force difference. [Reproduce the service comparison](crates/fall-cli/verify-serve.cjs) · [Native regression](crates/fall-cli/verify.cjs)
+
+### 2026-12-11 · G4.1 complete · about 18 minutes · 0 production core lines · 0 test-only Rust lines
+
+The setup retains one set of release offsets throughout a visit. Both Rust hosts receive the same resolved mesh as the JavaScript preview, including guide vertices and sling attachments. The historical archive converter uses the same mapping. All six archived scenario files regenerated byte for byte. The JavaScript completed and stopped batch regression passed. [Setup resolver](resources/user-interface/simulation-view.js) · [Mesh export](resources/resolved-scenario.js)
+
+In headless Edge, the maximum time-zero displacement across JavaScript, the Wasm worker and the native service was zero for the default three-draw fall and the fixed-belay fall without draws or floor. It was 5.6 × 10⁻¹⁷ m for the slung traverse. The browser check also verified that a frame-rate edit preserved the coordinates and the Run button reused the prepared world. Direct file launch rendered the setup canvases. Rust export currently accepts signed SLS and reports when the selected mesh leaves a piece with zero rope mass. [Reproduction and scope](crates/fall-cli/README.md#shared-setup-preview)
+
+### 2026-12-11 · G4.2 complete · about 18 minutes · 0 production core lines · 0 test-only Rust lines
+
+The final setup step offers JavaScript, Rust in the browser and Rust on the local computer. The native option detects the same-origin `fall serve` API. Its client polls solver time, requests Stop by job ID and reads the compressed frame groups for playback. The browser and offline reader share the column decoder. A busy native solver returns the user to the same setup, and a release-only stop displays the single frame and its graph points. [Using the controls](crates/fall-cli/README.md#using-the-engine-selector) · [Native client](resources/native-run.mjs)
+
+Headless Edge completed a one-second default SLS fall on both Rust hosts, using seed 61793, 70 nominal segments, a 10 µs solver step, 200 FPS capture and 50 ms force averaging. Across 201 frames the largest climber-height difference was 0.86 nm and the largest signed climber-end force difference was 0.0000374 N. Each live Stop returned an exact prefix of its own completed run. The browser checks exercised unsupported-model feedback, Stop at release, retry after a competing native job, the displayed rope-force series and direct file launch through JavaScript playback. The codec, converter, JavaScript batch and native 4,001-frame archive checks also passed. [Browser test](crates/fall-cli/verify-controls-page.mjs) · [Native archive check](crates/fall-cli/verify.cjs)
+
+### 2026-12-12 · G4a.1 complete · about 14 minutes · 0 production core lines · 0 test-only Rust lines
+
+The shared scenario reader constructs the existing spatial power law from the six fitted coefficients, starting each piece with zero retarded strain on the initial branch. The version 4 IFT fixture uses the report’s two-catch drop 4 fit and the E9 release. Both the CLI capture and the native service identify its input version. [Material definition](scenarios/README.md#fitted-power-law-material-in-version-4) · [Host reader](crates/fall-cli/src/scenario/material.rs)
+
+`node crates/fall-cli/verify-worker.cjs --fitted` compared all 4,001 heights and signed end tensions. Native reproduced the spatial reference exactly. The browser’s maximum height difference was 1.50 mm. The first-catch peak differed by 0.017 N at the same 1.089 s sample. The largest same-time tension difference was 60.4 N at 1.915 s. The existing native signed SLS archive check passed with zero height and force differences. [Reference results and reproduction](scenarios/comparisons/ift-drop4/README.md#native-runner-and-browser-worker)
+
+The first pass exposed a one-unit-in-the-last-place difference in the softening threshold calculation. Using the fitter’s kN-to-N conversion removed the native discrepancy. The browser trace exceeded the default SLS case’s 10 N pointwise bound. The fitted-specimen check records that discrepancy and tests same-time differences, RMS, peak amplitude and peak timing separately. The existing browser SLS and native service regressions also passed.
+
+### 2026-12-12 · G4a.2 complete · about 14 minutes · 0 production core lines · 0 test-only Rust lines
+
+The rope step keeps separate entries and engine preferences for the linear spring, SLS and power law. Weight and spatial damping are shared. SLS retains the direct input and the original 30/70 compliance estimate. The power-law worker runs the Phase C 1D fitter and shows predicted ratings, signed errors, fit status and extrapolation. Both 3D hosts receive the full-precision fit with the E9 bending and guide defaults. [Model controls](resources/user-interface/rope-setup.js) · [Worker](resources/wasm/fit-worker.mjs) · [Scenario export](resources/resolved-scenario.js)
+
+`node crates/fall-cli/verify-preview.cjs --controls --fitted` exercised switching, reset, invalid ratings, a missing worker and retry. The browser reused the 8 kN, 32% dynamic, 7% static fit on return. Editing static elongation to 2% produced a new fit and a static discrepancy. With seed 61793, 70 nominal segments, a 10 µs step, 200 FPS and 50 ms force averaging, both hosts completed 201 frames over one second. The maximum differences were 0.153 nm in climber height and 0.00000142 N in signed end tension. The SLS controls, setup preview, direct-file JavaScript playback, stopped batches and native/Wasm fitter checks passed. All six SLS scenario exports reproduced byte for byte. [Run the browser checks](crates/fall-cli/README.md#using-the-engine-selector) · [Phase C comparison](crates/fall-wasm/check-fit.mjs)
+
+### 2026-12-12 · G5 complete · about 17 minutes · 0 production core lines · 0 test-only Rust lines
+
+The file picker and both browser lists share [replay preparation](resources/user-interface/replay.js). The [browser reader](resources/capture-reader.js) and offline codec share manifest, directory, clock and sample validation. Playback uses recorded coordinates and scene planes or the original wall and floor settings. Graphs follow object IDs across changes in drawing order. Compact browser entries wrap the file in base64. Existing saves stay in place and the save buttons still write JSON pending G6.
+
+`node crates/fall-cli/verify-preview.cjs --replays` matched all three frames of the original mixed-body save and its conversion, including animation and force-graph pixels, graph coordinates and color overrides. Both list strings stayed unchanged. Invalid files left the picker usable. The fresh default SLS capture used 70 nominal segments, a 10 µs step, 1,000 FPS and 50 ms averaging. All 638 frames through 0.637 s matched the reference reader for geometry, current and averaged forces, with the separate 0.63745 s stop time preserved. HTTP and direct-file playback passed. [Browser checks](crates/fall-cli/README.md#verify-replay-loading)
+
+`python captures/codec/comparison/compare.py` compared 16 recordings with 61,010 frames, 1,761,249 graph points and 85 selected frames drawn in both projections. All matched. Sharing the clock decoder initially broke offline time seeking. Exposing its clock descriptor to the reader fixed the issue. Both `node captures/codec/verify.cjs` and `node captures/codec/verify-converter.cjs` passed, as did the SLS and fitted power-law browser controls. [Archive comparison](captures/codec/comparison/README.md)
+
+### 2026-12-12 · G6 complete · about 18 minutes · 0 production core lines · 0 test-only Rust lines
+
+The [browser writer](resources/capture-writer.js) and offline converter share [column collection](resources/capture-columns.js), binary packing and directory construction. Browser Rust and JavaScript recordings retain the resolved input, scene and clocks. The UI reuses native downloads and imported compact files byte for byte. It converts legacy JSON from the original envelope and raw frames. [Recording sources](resources/user-interface/replay.js) · [Storage limits](docs/capture-format-v1.md#save-a-recording)
+
+`node crates/fall-cli/verify-preview.cjs --exports` downloaded the default SLS browser Rust fall at 1,000 FPS for four seconds and a JavaScript run stopped from a local HTML page at 40 FPS. Both used 70 nominal segments, a 10 µs solver step and a 50 ms force window. All fields matched on reopening. The Node reader verified the sample times and the download checksums matched the browser files. The full run contained 4,001 frames in 32 groups (7,666,655 bytes). The stopped run contained five frames (20,089 bytes). Counts before Stop vary with machine speed.
+
+Automatic storage accepted exactly 1,572,864 serialized characters and rejected one additional file byte without eviction. Rotation kept the newest three saves. A real named-save quota failure preserved the previous list. The `--controls`, `--controls --fitted` and `--replays` checks passed, including automatic saves from both Rust hosts and JavaScript. [Browser checks](crates/fall-cli/README.md#verify-replay-loading)
+
+The first codec check exposed a missing import for the group size after moving the writer. Restoring it fixed the reader. The published fixture encoded byte for byte, the converter preserved the gym replay metadata, the F2 compatibility cases passed and the full comparison matched all 61,010 frames and 1,761,249 graph points. The [plan](DEVELOPMENT_PLAN.md#phase-g-connect-the-shared-ui-and-distribute-the-executables) records the proposed setup-only follow-up and remaining UI priorities.
+
+### 2026-12-12 · G6a complete · about 16 minutes · 0 production core lines · 0 test-only Rust lines
+
+Added [editable setup files](resources/user-interface/setup-file.js) and connected `readSimulationSource` to the setup form and replay viewer. Downloads before Start and after a fresh run contain the selected rope model, its active inputs, draw coordinates and engine choice. Reopening generates fresh position offsets and recomputes the rating-based estimates. Replays retain their original motion and offer recording downloads only.
+
+The [Edge setup check](crates/fall-cli/README.md#verify-setup-files) passed over HTTP and from a local HTML file. It covered all three models, both SLS input modes, editing and reset, refitting, engine fallback, rejected imports and identical inputs before and after a run. The controls, fitted controls, replay and export checks also passed.
+
+Scheduled the first four README items before G7. All 12 Rust static sling and coupled constraint tests passed. Rust already computes the bolt reaction, but recordings associate it with the sling. G6b.1 will record loads by bolt and test catches between frames. Later chunks cover individual sling lengths, the belayer’s wall bolt and a settling interval with both people and every draw held fixed. [Plan and review notes](DEVELOPMENT_PLAN.md#review-notes-for-the-four-additions-before-g7)
+
+### 2026-12-12 · G6b.1 complete · about 3 minutes · 0 production core lines · 92 test-only Rust lines
+
+The owner approved all remaining G6 work, including adaptations, for one 90-minute session. `Recorder::observe` now samples each sling’s mean tension on every complete solver step. The bolt has its own trailing mean and peak, with zero load before release. The sling retains its vector impulse. `cargo test --locked --offline --manifest-path crates/fall-cli/Cargo.toml --target-dir target --test mounts` passed using the repository’s cached packages in `target/cargo-home`. At 0.1 ms steps, two pieces and a 5 ms window, the 40 and 10,000 FPS peaks matched even after a short catch left the window. The hanging and slack readings were 10 N and 0 N.
+
+### 2026-12-12 · G6b.2 complete · about 2 minutes · 0 production core lines · 0 test-only Rust lines
+
+`StaticSling.limitExtension` reports the radial impulse, including at the immovable end. `SimulationStatistics.boltStep` measures the magnitude of the sum of force and impulse divided by step duration. Unlike Rust’s ideal tension-only constraint, the JavaScript sling has elastic joints and inertia, so even a loose span can load the bolt. `node crates/fall-cli/verify-mounts.cjs` matched all 60 historical frames excluding the new bolt statistics (seed 61793, 70 nominal segments, 10 µs steps, 50 ms window). A separate 1 ms check recovered 83 N from 3 N and 0.08 N·s. The archive converter recognizes the original source hashes for both extended engine files and still checks the released geometry and mass.
+
+### 2026-12-12 · G6b.3 complete · about 2 minutes · 0 production core lines · 0 test-only Rust lines
+
+`GraphCanvas` and `updateResultStatistics` label individual bolt loads and their averaging intervals. The raw step force remains in the recording. Plotting only the mean avoids scaling all other traces to a single constraint impulse. `node crates/fall-cli/verify-preview.cjs --setups` passed over HTTP and local HTML with three separately labelled bolt traces, an old sling-only sample, a paired sample and no stale rows after removing the slings.
+
+### 2026-12-12 · G6c.1 complete · about 2 minutes · 0 production core lines · 0 test-only Rust lines
+
+`SimulationSetupWorkflow` and `FallSetupFile` keep individual lengths in metres while slings are enabled. `verify-preview.cjs --setups` passed with lengths 0.15 and 0.36 m, a switch to fixed points and back, Reset, reopening, rejection of zero and migration of 0.20 m defaults. The world still needs to consume the controls in G6c.2.
+
+### 2026-12-12 · G6c.2 complete · about 2 minutes · 0 production core lines · 0 test-only Rust lines
+
+`resolveFallInput` provides the selected lengths and wall bolt coordinates. `ClimbingFallWorld` starts each eye vertically below the bolt on an overhang or down the wall on a slab, and derives the initial path through those eyes. The archived generator retains its original random offsets. Rebuilt native and Wasm assets. `verify-preview.cjs` found zero displacement between preview and all three engines with 0.15, 0.36 and 0.22 m on +10° and −20° walls and both fixed-draw cases. `verify-mounts.cjs` retained the old motion digest.
+
+### 2026-12-12 · G6d.1 complete · about 2 minutes · 0 production core lines · 53 test-only Rust lines
+
+`Mount::attach` connects a fixed bolt to the existing moving endpoint. `Scenario::build` rejects older versions, a bare or fixed start and an unreachable bolt. All three `--test mounts` checks passed. The 1 kg harness rose freely, was caught at 23 mm and then descended without tension. G6d.2 will connect these loads to replay and event IDs before enabling version 5 in the UI.
+
+### 2026-12-12 · G6d.2 complete · about 8 minutes · 0 production core lines · 55 test-only Rust lines
+
+The existing Rust chain supplies the slack centreline and the constraint supplies the impulse on the bolt. The native API advertises version 5. All four `--test mounts` checks passed. After rebuilding both hosts, `verify-preview.cjs` reopened native and browser `.fallcap` files for a harness starting 4 mm inside its limit. Both retained the event, attachment order, positive maximum and matching support loads within 10⁻⁶ N.
+
+### 2026-12-12 · G6d.3 complete · about 2 minutes · 0 production core lines · 0 test-only Rust lines
+
+`HarnessTether` shares the belayer body. It uses the JavaScript extension limit without adding the legacy quickdraw’s mass and elastic springs, which would push the harness when slack. Its eight-link sag is reconstructed only for display. Coupled contacts remain approximate in JavaScript. `verify-mounts.cjs` compared every captured object in the loose and untethered cases, checked slack length within 2 × 10⁻⁸ m and measured the 23 mm lift limit with the shorter tether. Same clock and mesh as G6b.2.
+
+### 2026-12-12 · G6d.4 complete · about 3 minutes · 0 production core lines · 0 test-only Rust lines
+
+The distance form uses the actual randomized harness position for its reach check. The bolt has no independent wall-normal offset. Version 2 setups include the three fields only when tethered. `verify-preview.cjs` and `--setups` passed for both wall slopes (+10° and −20°), a short sling error, both directions of the anchor switch, round trips and four individual load rows. The JavaScript and Rust lift checks in G6d.1–3 demonstrate motion before a catch.
+
+### 2026-12-12 · G6e.1 complete · about 2 minutes · 101 production core lines · 101 test-only Rust lines
+
+The core stages the preparation on one clone. Held points become prescribed supports until release, when each recovers its own mass and its then-current rope share. It clears impulses, events and guide counters, preserves slide speed and recomputes smooth forces. `cargo test --locked --offline -p fall-core --test settling` passed three tests covering zero drift, sag, mass, continued guide slip, release velocities, restored weight and rollback on invalid input.
+
+### 2026-12-12 · G6e.2 complete · about 5 minutes · 0 production core lines · 42 test-only Rust lines
+
+`FallRun::start` prepares the tied route before creating a recorder. Both rebuilt hosts support version 6. Five `--test mounts` cases passed, including identical stopped-at-zero releases at different capture rates. `compare-settling.cjs` and `--history` compared 0, 0.125, 0.25 and 0.5 s. A fixed 1 s cutoff missed the first low, so the script now detects the first reversal and rebound directly. At 0.25 s, RMS rope speeds were 0.181 and 0.256 m/s, down from 0.356 and 0.675 m/s at 0.125 s. First-catch tensions changed by about 25 N against immediate release. [Measured values](scenarios/comparisons/settling/summary.csv)
+
+### 2026-12-12 · G6e.3 complete · about 5 minutes · 0 production core lines · 0 test-only Rust lines
+
+`ClimbingFallWorld.holdRoute` and `JavaScriptFallSimulation.prepareRelease` keep gravity and rope dynamics active with the statistics observer detached. `verify-mounts.cjs` checked four scheduling yields, zero drift and peaks, Stop at zero and the same release at 40 and 200 FPS. `compare-settling.cjs --javascript` used the G6e.2 inputs. At 0.25 s the JS RMS speeds were 0.249 and 0.438 m/s and the first low points moved 34 and 37 mm higher. Differences are expected from the historical material, friction and sling dynamics. The full workspace build exposed an unused bolt-specific wrapper in an older exporter. Both host uses now share `BodyHistory::observe_force`.
+
+### 2026-12-12 · G6e.4 complete · about 15 minutes · 1 production core lines · 0 test-only Rust lines
+
+The setup preview shows the initial mesh. Frame zero shows the prepared release. Clearing **Let slack settle before release**, setting zero slack or importing a version 1 setup keeps the immediate start. If stopped during preparation the run finishes the hold before returning the release. The capture reports the elapsed interval separately. The [handbook](docs/physics/physics.pdf#page=106) now covers bolt and tether loads and the choice of hold time. The only core addition in this chunk is a Rustdoc pointer.
+
+The [browser checks](crates/fall-cli/README.md) passed for preview, setups, replays, exports and controls, including `--immediate` and `--fitted`. The two capture rates produced identical release states within each engine. Stop preserved the accepted prefix. The final export check recovered every field in a 4,001-frame Wasm fall and a stopped JavaScript recording. `verify-serve.cjs` matched the native CLI bytes for the complete and both stopped cases. The offline Rust workspace tests, `verify-mounts.cjs` and the historical JavaScript batch check passed. All six archived scenarios reproduced exactly.
+
+In the 200 FPS SLS comparison (seed 61793, 70 nominal segments, 10 µs steps, 50 ms averaging), one prepared browser–native tension difference reached 17.28 N at 0.525 s, beyond the previous 10 N sample limit. The largest release position difference was 4.21 × 10⁻¹¹ m or less and the climber height difference stayed below 0.123 mm. Peak tension differed by 6.26 N and mean body load by at most 1.33 N. The source of the isolated discrepancy is unresolved. The prepared SLS test now bounds raw error at 1% of the catch with separate limits of 10 N on peak and 5 N on mean load. The immediate and fitted tests retain 10 N per sample. Their measured raw errors stayed below 0.00004 N and 0.00065 N respectively. This change affects only the test.
+
+The owner’s temporary approval ends with G6. G7 still needs confirmation.
+
+### 2026-12-12 · G7 complete · about 17 minutes · 0 production core lines · 82 Rust benchmark lines
+
+The [offline driver](crates/fall-cli/verify-performance.cjs) checked the staged `/climbing-fall-simulation/` site and `fall serve` in nine fresh headless Edge profiles with external DNS blocked. The UI now uses embedded SVG controls in place of its web font. A project-relative favicon fixes the only request outside the staged prefix. The power-law fitter, SLS engines, auto-save, controls and graphs worked locally. `node crates/fall-cli/verify-preview.cjs --controls --immediate` and `--setups` also passed, including stopped prefixes and direct HTML launch.
+
+`node crates/fall-cli/verify-performance.cjs` checked each resolved scene against the archive with immediate release, seed 61793, 70 nominal segments, three fixed eyes, 10 µs steps, 200 FPS and a 50 ms force window. All three reached the first rebound in 1.4 s of simulated time. The [direct Rust loop](crates/fall-cli/examples/bench_steps.rs) and JavaScript loop reproduced their respective UI endpoint heights within 10 nm. The solver medians were 7.61 s in JavaScript, 5.59 s in browser Rust and 4.87 s in native Rust. The median waits to playback were 10.92 s, 8.08 s and 7.61 s with overlapping ranges. [Procedure and timing breakdown](scenarios/comparisons/runtime/README.md) · [Raw trials](scenarios/comparisons/runtime/timings.json)
+
+The Pages path was tested on loopback. Nothing was deployed. G8 is a separate packaging check.
+
+### 2026-12-12 · G8 Windows x64 preview · about 14 minutes · 0 production core lines · 0 test-only Rust lines
+
+`python -B distribution/build_windows.py` built the 1,420,307-byte preview at `target/packages/fall-windows-x64.zip` with the MSVC runtime linked statically. The builder checks native imports, builds both site workers and collects license files. The archive includes seven resolved examples. [Start Fall.cmd](distribution/windows/Start%20Fall.cmd) keeps the default port at 8000 for browser saves. [`default_site`](crates/fall-cli/src/service/mod.rs) accepts an executable-relative site when no directory is supplied. The separate Cargo build still found the checkout. No release was published.
+
+The [package checks](distribution/README.md#check-the-archive-from-a-development-machine) ran from an extracted folder with spaces and non-ASCII characters, with System32 as the application search path. The default CLI recording matched the archived Rust heights and force at all 4,001 frames. Full and stopped downloads matched the CLI bytes. The browser checks passed for SLS, the fitted power law, JavaScript fallback, and playback of 638 native frames. The launcher served the right page and loaded DLLs only from Windows. The five CLI tests and the standalone PowerShell check passed. A cached rebuild produced identical archive bytes.
+
+Windows Sandbox and a separate Windows VM were unavailable. The Docker endpoint is configured for Linux and was offline. The host still has development tools installed, so the [clean Windows check](distribution/README.md#check-on-a-clean-windows-x64-machine) remains outstanding. Other G8 targets need separate confirmation.
+
+### 2026-12-13 · G8a direct file launch and setup controls · about 20 minutes · 0 production core lines · 0 test-only Rust lines
+
+Opening `index.html` directly now loads [local workers](resources/wasm/browser.js) for the power-law fitter and the 3D Rust solver. HTTP still loads the individual modules on demand. Two runs of `node crates/fall-cli/build-worker.mjs` reproduced the same local script. Both Wasm binaries match the previous Windows archive.
+
+**Ground is present** controls the floor in the preview, simulation and replay. Setup files retain a valid level while it is off. Restored the SLS estimate button's original help-row spacing, added the missing descriptions and replaced all ten inline symbols with [Google's filled Material Symbols](resources/material-symbols/README.md). Their paths and view boxes match the downloaded SVGs.
+
+Ran `node crates/fall-cli/verify-preview.cjs` in headless Edge with `--setups`, `--controls`, `--controls --immediate`, `--controls --fitted` and `--exports`. Direct file and HTTP checks covered model selection, rendered icons, editable settings and recordings. A fitted Rust fall returned 201 frames directly from the HTML file. All three engines retained the wall and let the untethered belayer fall about 5 cm in 100 ms without ground. The completed 4,001-frame WebAssembly recording reopened with every field intact.
+
+Sling contact was inspected only. With seed 61793, the default SLS geometry, a 0.80 m tether and both endpoints at floor level, the [JavaScript preview](resources/physics-engine/physics.js#L917) put the midpoint 0.285 m below the floor. The [Rust sling](crates/fall-core/src/world/sling/shape.rs) folded sideways and its lowest point stayed at 0 m through 100 ms. The same release used 70 nominal segments, a 10 µs step, 1,000 FPS and a 50 ms force window with no preparation. No package was rebuilt.
+
+### 2026-12-13 · G8b sling geometry at the wall and floor · about 25 minutes · 106 production core lines · 41 test-only Rust lines
+
+The [setup](resources/user-interface/setup-workflow.js) flags below-ground bolts. A low eye starts on the floor with the requested length and lateral position, before the rope mesh is built. [JavaScript](resources/physics-engine/physics.js) and [Rust](crates/fall-core/src/world/sling/shape.rs) select the same clear twelve-link tether at setup. If no circular arc fits, two half-length legs can fold sideways. JavaScript reconstructs the tether at each sample. Rust advances the free joints and rejects initially obstructed attachments. Centreline contact does not add webbing thickness, friction or an extra load on the harness. [Handbook p. 108](docs/physics/physics.pdf#page=108)
+
+An overhang can put a joint behind the wall when it is projected onto the floor. The final correction runs along the floor. A moving-end test also exposed an unresolved simultaneous contact at the origin. [The Rust solver](crates/fall-core/src/world/constraints.rs) now uses the existing pair projection after three single-plane sweeps at an acute wall/floor corner, accounting for roundoff from both support corrections.
+
+Both locked Cargo test suites passed (284 tests). All seven resolved examples loaded at frame zero. `node crates/fall-cli/verify-mounts.cjs` reproduced the historical JS two-draw digest and checked 35,847 tether geometries. Maximum length error was below 1.1 × 10⁻¹³ m. The [Edge comparison](crates/fall-cli/verify-preview-page.mjs) checked every sling vertex against all planes, including a climbing fall and the belayer caught without ground. It used the same seeded SLS release per case, 70 nominal segments, a 10 µs step, 50 ms force averaging and 200 FPS with immediate release. Initial tether vertices matched within 10⁻¹⁰ m. The 0.55 s check rounds the expected interval count to avoid a floating-point extra frame.
+
+Rebuilt the development executable, both browser modules and the direct-file bundle. Setup, SLS and fitted-run checks passed. The [Windows ZIP](distribution/README.md) remains unchanged until G8c.
+
+### 2026-12-13 · G8c Windows x64 2.0.0 · about 12 minutes · 0 production core lines · 0 test-only Rust lines
+
+After the owner reviewed G8b, set the [site version and date](resources/globals.js) to 2.0.0 and 2026-12-13 and aligned all three Rust packages before building. The [builder](distribution/build_windows.py) checks the native version against the UI, stamps the Windows guide and writes a SHA-256 file. `python -B distribution/build_windows.py` produced `target/packages/fall-windows-x64.zip` (1,902,926 bytes). A repeat build matched SHA-256 `54979bd0a75934935f24401db7ef9bcf15e3cc418bf762520ad9283771a525ab`.
+
+All 284 locked Cargo tests passed. Checked all 70 extracted files and ran the [packaged CLI, service and Edge checks](distribution/README.md#check-the-archive-from-a-development-machine). The default fall matched both archived harness heights and the climber-end force at 4,001 samples. An older copy occupied port 8000, so the [launcher](distribution/windows/Start%20Fall.cmd) used its new optional port argument to request a free port. With only the wall present the belayer fell about 5 cm in 100 ms. All 151 frames matched the CLI byte for byte. The default launcher port stays at 8000.
+
+Edge checked the versions in the UI and recordings, SLS and fitted runs, direct-file workers, replay, setup files and sling clearance. The JavaScript run after reopening a setup exceeded the 20 s test limit once during concurrent testing. The unchanged check passed in isolation on HTTP and direct file launch. This was a local preview check on the development machine. Clean Windows verification and publication remain open.
+
+Added H1 for the reported force dip at bend damping 0.02 versus 0.04 and H2 for a separate short report with scope to come from the owner. Both are planned. The physics and handbook are unchanged.

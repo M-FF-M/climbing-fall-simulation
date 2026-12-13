@@ -1,0 +1,64 @@
+% !TEX root = physics.tex
+\section*{What happens to slack before the fall?}
+The setup preview connects the harnesses and draws with straight spans.
+Adding slack increases the unloaded length without moving these points.
+This compresses the initial mesh. If every body is released immediately,
+the rope's first lateral motion and the climber's fall begin together.
+To give the rope time to bend, the simulator first holds both harnesses
+and every carabiner fixed, including those on slings.
+
+\textbf{During the hold.} Only the held points have prescribed motion.
+The usual steps advance the rope under gravity, damping, contact, bending
+and the chosen axial law. Material can slide through the draws and its
+memory evolves. With step size $h$ the number of steps is the requested
+hold time divided by $h$, rounded to the nearest integer. Changing the
+recording rate has no effect on the hold.
+
+At release, a moving support recovers its bare mass plus its current share
+of the rope. Its specified initial velocity is restored. The free rope
+nodes keep their positions and velocities. The solver evaluates the release
+forces and starts a fresh history of events, force averages and maxima.
+
+\begin{center}
+\resizebox{.48\linewidth}{!}{\input{plots/settling-sag.tex}}\hfill
+\resizebox{.48\linewidth}{!}{\input{plots/settling-speed.tex}}
+
+{\small\textcolor{sectionblue}{\rule[.5ex]{1.6em}{1pt}} Straight route
+\qquad\textcolor{tumOrange}{\tikz\draw[dashed,thick](0,0)--(.55,0);} Slung traverse}
+\end{center}
+Deflection is the greatest distance of a rope node from the original
+piecewise straight path. The mass-weighted root mean square speed is
+$v_{\rm rms}=\sqrt{2E_{\rm kin,rope}/m_{\rm rope}}$.
+Zero speed at the start means that the initial mesh was placed at rest.
+The subsequent pulse shows how far this state is from equilibrium.
+
+\begin{center}\small
+\begin{tabular}{lrrrrr}
+Route & Hold (s) & $v_{\rm rms}$ (m/s) & Peak (N) & Low (m) & Rebound (m)\\ \hline
+Straight & 0     & 0     & 2422 & 2.194 & 2.304\\
+         & 0.125 & 0.356 & 2418 & 2.192 & 2.303\\
+         & 0.250 & 0.181 & 2397 & 2.190 & 2.301\\
+         & 0.500 & 0.084 & 2426 & 2.189 & 2.300\\ \hline
+Traverse & 0     & 0     & 2625 & 1.293 & 1.415\\
+         & 0.125 & 0.675 & 2659 & 1.290 & 1.413\\
+         & 0.250 & 0.256 & 2601 & 1.297 & 1.416\\
+         & 0.500 & 0.148 & 2650 & 1.295 & 1.417\\
+\end{tabular}
+\end{center}
+Rust SLS runs use 0.10\,m slack, 70 nominal segments, a 10\,$\mu$s
+step, a 50\,ms body-force window and 200 frames/s. The peak is the
+climber-end tension through the first low point, sampled at solver
+cadence. Heights use the first minimum and rebound maximum on the
+5\,ms frame clock.
+
+The default 0.25\,s reduces residual speed substantially from 0.125\,s.
+Both heights change by less than 4\,mm from immediate release. With the
+same geometry the historical JavaScript model instead raises the first
+low point by 34 and 37\,mm. Its compression, sling and sliding laws differ.
+Longer holds reduce residual speed further in these cases. No fixed
+duration guarantees equilibrium for a different geometry or rope.
+
+{\small\textbf{Code and data.} \texttt{World::settle\_for\_release} in
+\path{crates/fall-core/src/world/settling.rs} prepares the state before
+\texttt{FallRun::start} creates the recorder. Reproduce the plots with
+\path{crates/fall-cli/compare-settling.cjs} and \path{plots/settling.py}.}

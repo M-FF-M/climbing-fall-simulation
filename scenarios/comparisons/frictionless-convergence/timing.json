@@ -1,0 +1,11 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+  "integration_seconds": {
+    "70seg-10us": 32.1440055,
+    "70seg-5us": 57.701322,
+    "70seg-2.5us": 92.1233917,
+    "140seg-5us": 109.9899575,
+    "140seg-2.5us": 217.8091313
+  }
+}
