@@ -2,7 +2,13 @@
 
 Simulate a climbing fall, replay the motion and inspect graphs of force, rope stretch, energy and position. The simulator is a work in progress.
 
-**[Run in your browser](https://m-ff-m.github.io/climbing-fall-simulation/)** · **[Download for Windows x64](distribution/releases/2.0.0/fall-windows-x64.zip?raw=true)** (v2.0.0, 1.81 MiB) · [Windows setup](#windows-x64-preview)
+**[Run in your browser](https://m-ff-m.github.io/climbing-fall-simulation/)** · **[Download for Windows x64](distribution/releases/2.1.0/fall-windows-x64.zip?raw=true)** (v2.1.0, 1.83 MiB) · [Windows setup](#windows-x64-preview)
+
+## Physics reports
+
+- [How a climbing rope catches a fall](docs/physics/companion/rope-physics.pdf) is a 10-page introduction to the power-law rope model, friction, bending and slings. [LaTeX sources and build instructions](docs/physics/companion/README.md)
+- [Full physics handbook](docs/physics/physics.pdf) explains the equations, numerical methods and validation experiments behind the simulator.
+- [Rope model selection report](docs/physics/rope-models/rope-models.pdf) compares the candidate models against four IFT drop tests and examines what the three manufacturer ratings can predict.
 
 The [drop-test analysis](measurements/drop_fit/README.md) compares three rope models against four measured falls and includes force–elongation plots, fitted parameters and reproduction instructions.
 
@@ -10,9 +16,13 @@ The [proposed architecture](ARCHITECTURE.md) describes a shared browser and loca
 
 The [JavaScript SLS reference captures](baselines/js-sls/README.md) include downloadable 1,000 FPS replays, the rope's synthetic manufacturer ratings and instructions for opening the captures in the simulator.
 
+## Using the simulator
+
 Open `index.html` directly or use the hosted page. Both support JavaScript and **Rust in browser** (WebAssembly). For **Rust on this computer**, start [`fall serve`](crates/fall-cli/README.md#native-loopback-service) and open the address it prints.
 
 Select **Power law with recovery** under **Rope properties** to fit the rope from the manufacturer’s impact force, static elongation and dynamic elongation. The form shows the 1D fit and rating errors. Choose either Rust engine for the 3D fall. The standard linear solid (SLS) keeps its approximate elasticity estimate. [Model controls and switching](crates/fall-cli/README.md#rope-models-and-manufacturer-ratings) · [Four-second Rust replays](captures/rust-default/README.md)
+
+In version 2.1.0, both Rust engines can temporarily reduce the time step when a highly loaded rope segment splits beside a carabiner. This corrects a sudden force drop seen in some UIAA falls. [Force curves and explanation, handbook pp. 109–110](docs/physics/physics.pdf#page=109)
 
 On the first setup screen, use **Load from file** to open a saved JSON replay or a compact `.fallcap` recording. Playback works with both formats even when you open `index.html` directly.
 
@@ -48,11 +58,11 @@ If the selected engine is unavailable, the form identifies a compatible alternat
 
 ## Windows x64 preview
 
-1. Download the [portable Windows x64 ZIP](distribution/releases/2.0.0/fall-windows-x64.zip?raw=true) and extract the entire folder. Version 2.0.0 is an unsigned preview. No installation is required.
+1. Download the [portable Windows x64 ZIP](distribution/releases/2.1.0/fall-windows-x64.zip?raw=true) and extract the entire folder. Version 2.1.0 is an unsigned preview. No installation is required.
 2. Double-click **Start Fall.cmd**, leave the window open and open the address it prints in your browser.
 3. Choose **Rust on this computer** on the final setup screen to run the native engine. Close the command window when you finish.
 
-You can also run the included `fall.exe` from PowerShell. [SHA-256 checksum](distribution/releases/2.0.0/fall-windows-x64.zip.sha256) · [Included guide](distribution/windows/README.txt) · [Build and test the package](distribution/README.md)
+You can also run the included `fall.exe` from PowerShell. [SHA-256 checksum](distribution/releases/2.1.0/fall-windows-x64.zip.sha256) · [Included guide](distribution/windows/README.txt) · [Build and test the package](distribution/README.md)
 
 ## Run a resolved fall locally
 
@@ -139,6 +149,8 @@ The UI uses [Google Material Symbols](resources/material-symbols/README.md) unde
 
 ## To-Do List
 
+- build and test a portable Linux x64 package
+- build and test a portable macOS package for Apple Silicon
 - add some pre-calculated simulations
 - highlight key moments and calculate key forces (wall / ground impact, maximal force)
 - decrease the axis legend text size if it covers too much of the available space

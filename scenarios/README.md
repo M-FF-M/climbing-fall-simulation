@@ -8,6 +8,10 @@ The [three-engine runtime comparison](comparisons/runtime/README.md) uses the fi
 
 The [UIAA-style rating comparison](comparisons/uiaa/README.md) uses the resolved 80 kg fall and its independent hanging reference to compare raw impact, filtered impact and dynamic elongation.
 
+The [UIAA force-drop investigation](comparisons/uiaa-damping/README.md) compares bend damping of 0.02 and 0.04 N·s with the default power-law fit. It traces a loss of tension to rapid rope passage oscillations after a mesh split and checks the same split with smaller steps.
+
+The [split refinement study](comparisons/split-refinement/README.md) tests when to reduce the time step after a split and how long to keep it small. It covers 32 UIAA setups and six route controls, with [force curves](comparisons/split-refinement/comparison.png) and native timings.
+
 The [static gauge comparison](comparisons/static-elongation/README.md) replays the force-controlled specimen directly from the archived load schedule and compares its two readings with the fitter's equilibrium relation.
 
 The [five-draw comparison](comparisons/staggered/README.md) follows the same release through sling-mounted eyes with and without friction. It pairs passage, end forces, eye loads and bolt reactions for three seconds.

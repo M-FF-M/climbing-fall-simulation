@@ -8,7 +8,8 @@ have a physical role. We keep them and resolve the shorter mechanical
 time scale.
 
 The caller supplies a nominal interval $H$ in seconds. From the current
-state, try the time left in $H$, stopping at the first forecast rope-end
+state, try the time up to the next split-refinement boundary
+(p.~\pageref{split-refinement}) or the end of $H$, stopping earlier for a rope-end
 arrival. For a piece shorter than half its initial spacing after predicted
 withdrawal, use the stability estimate from the forced-merge section,
 \[
@@ -27,7 +28,7 @@ A positive piece below the length floor can take a full step if the
 stability estimate permits it. The threshold is a local linear estimate,
 so choosing $H$ still requires a convergence check for the motion of interest.
 
-After each accepted kick the solver tries the \emph{whole time remaining}.
+After each accepted kick the solver tries the time left up to that boundary.
 A short strand that goes slack can therefore allow a longer kick within
 the very same call. If the short, stiff configuration persists, the next
 call subdivides again. All masses, guides, slings and their material

@@ -186,7 +186,12 @@ impl World {
     /// Routes with different axial laws retain ordered splice transport and
     /// subdivision in adaptive mode. Ordinary homogenizing merges are skipped.
     pub fn set_guide_mesh(&mut self, path: RopePathId, mesh: GuideMesh) -> Option<()> {
-        self.rope_paths.get_mut(path.0)?.mesh = mesh;
+        let route = self.rope_paths.get_mut(path.0)?;
+        route.mesh = mesh;
+        if mesh != GuideMesh::Adaptive {
+            self.split_windows
+                .retain(|w| !route.spans.contains(&w.span));
+        }
         Some(())
     }
 

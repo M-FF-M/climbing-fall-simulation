@@ -1,0 +1,60 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage[left=22mm,right=22mm,top=25mm,bottom=25mm,headheight=22pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{amsmath,booktabs,tikz,fancyhdr}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathmorphing}
+\usepackage[hidelinks,pdfpagelabels]{hyperref}
+\hypersetup{pdftitle={How a climbing rope catches a fall},
+  pdfsubject={The power-law rope model and the mechanics of a climbing fall}}
+\definecolor{sectionblue}{RGB}{0,101,189}
+\definecolor{tumOrange}{RGB}{227,114,34}
+\definecolor{ink}{RGB}{22,43,59}
+\definecolor{secondary}{RGB}{63,83,98}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{5pt}
+\renewcommand{\arraystretch}{1.12}
+\raggedbottom
+
+% The diagrams use the same spring and piston symbols as the model comparison.
+\input{../rope-models/code/schematics.tex}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\bfseries\color{sectionblue}Climbing fall physics}
+\fancyfoot[R]{\sffamily\small\color{secondary}\thepage\quad/\quad\pageref*{endpage}}
+\renewcommand{\headrulewidth}{0.45pt}
+\renewcommand{\footrulewidth}{0.35pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{sectionblue}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{secondary!45}\leaders\hrule height \footrulewidth\hfill}}
+
+% Each topic occupies a page, with its own guide to the longer handbook.
+\newcommand{\topic}[4]{%
+  \clearpage
+  \fancyhead[R]{\sffamily\small\color{secondary}#1}
+  \fancyfoot[L]{\sffamily\small\color{secondary}Further reading\enspace
+    \textcolor{sectionblue}{\href[page=#3]{../physics.pdf}{Physics of a climbing fall}}\enspace\textbar\enspace #4}
+  \pdfbookmark[1]{#2}{topic-\thepage}
+  {\sffamily\bfseries\color{ink}\fontsize{21}{24}\selectfont #2\par}\vspace{2pt}}
+\newcommand{\subhead}[1]{\par\addvspace{7pt}{\sffamily\bfseries\large\color{sectionblue}#1\par}\nopagebreak}
+\newcommand{\intro}[1]{{\large\color{ink}#1\par}}
+\newcommand{\note}[1]{{\small\color{secondary}#1\par}}
+\newcommand{\legend}[2]{%
+  \par
+  {\small\sffamily\textcolor{sectionblue}{\rule[.5ex]{1.55em}{1pt}}\ #1\qquad
+  \textcolor{tumOrange}{\tikz[baseline=-.5ex]\draw[dashed,thick](0,0)--(.57,0);}\ #2\par}}
+\newcommand{\pair}[2]{%
+  \resizebox{.48\linewidth}{!}{\input{#1}}\hfill
+  \resizebox{.48\linewidth}{!}{\input{#2}}\par}
+\newenvironment{plotgroup}{\par\begingroup\centering\setlength{\parskip}{4pt}}{\par\endgroup}
+\newcommand{\Tpos}[1]{\left[#1\right]_+}
+
+\begin{document}
+\input{material.tex}
+\input{fall.tex}
+\input{route.tex}
+\label{endpage}
+\end{document}

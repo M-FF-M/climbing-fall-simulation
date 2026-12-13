@@ -188,8 +188,14 @@ impl World {
         let mut sling_loads = vec![(Vec3::ZERO, 0.0); self.slings.len()];
         self.end_events.clear();
         self.step_intervals_s.clear();
+        // Fix these boundaries for the whole call. An arrival or stability
+        // check can still cut an interval shorter. Complete the time left
+        // to its boundary before moving on to the next equal subdivision.
+        let parts = self.split_subdivisions(h)?;
+        let mut next = 1;
         loop {
-            let remaining = h - elapsed;
+            let boundary = h * (next as f64 / parts as f64);
+            let remaining = boundary - elapsed;
             let input = |at: Attachment| {
                 if input_generations.get(at.body.slot) != Some(&at.body.generation) {
                     return (Vec3::ZERO, Vec3::ZERO);
@@ -209,8 +215,12 @@ impl World {
                 &mut mesh_impulses,
                 reports,
             )?;
-            let end = if part == remaining { h } else { elapsed + part };
-            if end <= elapsed || end > h {
+            let end = if part == remaining {
+                boundary
+            } else {
+                elapsed + part
+            };
+            if end <= elapsed || end > boundary {
                 return Err(StepError::UnresolvedConstraintEvent);
             }
             let mut arrivals = Vec::new();
@@ -350,6 +360,9 @@ impl World {
             if end == h {
                 break;
             }
+            if end == boundary {
+                next += 1;
+            }
             intermediate(self);
             elapsed = end;
         }
@@ -371,7 +384,7 @@ impl World {
     }
 
     /// Durations (s) of all accepted force kicks in the last positive call.
-    /// Includes end-event localization and short-piece refinement. Zero-time
+    /// Includes end events, short-piece and post-split refinement. Zero-time
     /// observations and failed calls preserve the previous record.
     pub fn last_step_intervals_s(&self) -> &[f64] {
         &self.step_intervals_s
@@ -396,6 +409,8 @@ impl World {
     /// the eye until material pays back into the tail.
     /// After guide feed and contact, an adaptive path bisects pieces above
     /// 1.5 initial spacings unloaded or two spacings along the current chord.
+    /// A fast response after a cut beside an eye can subdivide subsequent
+    /// steps in 1 ms blocks. See `docs/physics/split-refinement.tex`.
     /// At the end of a positive step an eligible short pair may also merge
     /// or redistribute its common boundary. See `docs/physics/ordinary-merges.tex`.
     /// Before each kick, an unstable short piece on an adaptive path first
@@ -457,7 +472,8 @@ impl World {
             return Err(StepError::NonFiniteLoad);
         }
         let mut reports = Vec::new();
-        let event = (dt_s > 0.0 && !self.terminal_sites().is_empty())
+        let event = !self.split_windows.is_empty()
+            || (dt_s > 0.0 && !self.terminal_sites().is_empty())
             || !self.predict_rope_end_arrivals(dt_s)?.is_empty()
             || !self.seats.is_empty();
         let mut preflight = || self.mesh_action(dt_s, gravity_m_s2, &[], &[], |_| false);
@@ -477,6 +493,7 @@ impl World {
         if dt_s > 0.0 {
             self.forced_merges = reports;
             self.coarsen_short_pieces(dt_s);
+            self.finish_split_windows(dt_s);
         }
         Ok(())
     }

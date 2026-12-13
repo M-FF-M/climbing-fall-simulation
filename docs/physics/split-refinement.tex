@@ -1,0 +1,133 @@
+% !TEX root = physics.tex
+\section*{Why can the rope lose tension during the first catch?}
+\label{split-force-drop}
+Consider the 80\,kg UIAA fall with one fixed carabiner, no extra slack and
+a power-law rope fitted to 8.8\,kN impact force, 32\% dynamic elongation
+and 5.5\% static elongation. In one release the computed mean tension fell
+from 7.72 to 5.66\,kN in 18\,ms while the mass was still descending.
+Increasing bend damping appeared to cure the problem. A different set of
+small initial position offsets reproduced it at the higher damping too.
+
+\begin{center}
+\begin{minipage}{.49\linewidth}\centering
+\small Release 11, $0.02\,\mathrm{N\,s}$\par
+\resizebox{\linewidth}{!}{\input{plots/split-release-11.tex}}
+\end{minipage}\hfill
+\begin{minipage}{.49\linewidth}\centering
+\small Release 12, $0.04\,\mathrm{N\,s}$\par
+\resizebox{\linewidth}{!}{\input{plots/split-release-12.tex}}
+\end{minipage}
+
+{\small\textcolor{sectionblue}{\rule[.5ex]{1.6em}{1pt}} Refine after a critical split
+\qquad\textcolor{tumOrange}{\tikz\draw[dashed,thick](0,0)--(.55,0);} Original $10\,\mu\mathrm{s}$ step}
+\end{center}
+{\small Each pair starts from identical positions and material states with
+70 nominal segments. The curves show signed material force averaged over
+the rope by unloaded length, sampled every millisecond. The separate
+50\,ms body-force average does not enter these curves.}\par
+
+\textbf{What changed at the eye?} In the original release 11, a stretched
+piece beside the eye exceeded twice its nominal spacing at 1.08822\,s.
+Bisection preserved its strain and material history. The mean force changed
+by just 0.39\,N across that step. But the unloaded length touching the eye
+halved from 54 to 27\,mm. A millimetre of passage now changes its strain
+more strongly. The sliding mass, half the sum of the adjacent piece masses,
+fell from 2.44 to 1.58\,g. The same force imbalance now gives greater
+acceleration.
+
+The computed sliding speed developed roughly 80 maxima in 6.6\,ms, about
+eight steps per cycle. Its peak reached 7.93\,m/s. Repeating the motion
+from the same split at $5\,\mu\mathrm{s}$ reduced that peak to 0.85\,m/s.
+This sensitivity points to a numerical oscillation. The data do not
+establish a physical vibration frequency.
+
+\textbf{How does a short oscillation leave a lasting force error?}
+The total strain $\epsilon$ of a taut piece splits into the strain
+$\epsilon-z$ of the fast spring and the strain $z$ of the slowly
+recovering element. After softening, the two satisfy
+\[
+  T=K(\epsilon-z)^p,\qquad
+  \dot z=\frac{1+b\max(0,-\dot\epsilon)}{\tau}
+             \left(\frac{T}{K_{r1}}-z\right).
+\]
+Here $T/K_{r1}>z$. Each local shortening accelerates the growth of $z$.
+Lengthening restores the multiplier to one without undoing that growth.
+In the next 6.78\,ms the rope extended by 28\,mm, yet its retarded elements
+gained 155\,mm in total. The fast springs therefore \emph{lost} 127\,mm
+of extension. At the finer step the retarded elements gained only 9\,mm.
+
+The transverse damper acts between moving nodes. It contributes no force
+directly on the two pieces touching this fixed eye. Changing its strength
+elsewhere affects how the rope straightens and when the cut occurs.
+Resolving the rapid motion lets us keep the same material and damping.
+
+\clearpage
+\section*{When does a split require smaller time steps?}
+\label{split-refinement}
+The short-piece stability test protects a strand that is almost depleted.
+A newly bisected strand can still have an ordinary unloaded length.
+We therefore also ask how quickly a loaded piece beside a carabiner can
+respond to a small disturbance.
+
+\textbf{A local time scale.} Let $L$ be the current chord length in metres,
+$m$ the piece mass in kilograms including both endpoint shares, and $T$
+the positive part of its material force in newtons, excluding the additional
+axial damper. For a small transverse offset $y$, the restoring component
+of tension is approximately $-Ty/L$. Taking $m$ as a representative
+moving mass gives
+\[
+ m\ddot y\simeq-\frac{T}{L}y,\qquad
+ t_*=\sqrt{\frac{mL}{T}},\qquad
+ Q_{\rm split}=\frac{H}{t_*}=H\sqrt{\frac{T}{mL}} .
+\]
+Here $H$ is the user's nominal time step in seconds. Set $Q_{\rm split}=0$ at zero
+tension. Halving both $m$ and $L$ doubles $Q_{\rm split}$ at the same tension.
+This is a scale estimate. Actual passage couples both legs, their
+stiffnesses and friction. The threshold below was selected by comparison
+with finer calculations and gives no general guarantee of stability.
+
+\textbf{The decision and its duration.}
+\begin{enumerate}
+\item After an automatic split on an adaptive path, inspect the final child
+touching the eye on each affected side. An interior split cannot start a
+refinement period. Finish the current nominal step first.
+\item If $Q_{\rm split}\geq0.08$, divide each of the next $\lceil 0.001\,\mathrm{s}/H\rceil$
+nominal steps into $n=\max(2,\lceil H/(5\,\mu\mathrm{s})\rceil)$ equal
+intervals. Thus $10\,\mu\mathrm{s}$ becomes two intervals of
+$5\,\mu\mathrm{s}$ and $20\,\mu\mathrm{s}$ becomes four.
+\item At the end of the block, check the piece now on that side using
+the original $H$. Renew while $Q_{\rm split}\geq0.08$. A new qualifying split
+restarts that side's clock. Clearing the eye removes its clocks.
+Once inactive, a side needs another split to start again.
+\end{enumerate}
+
+All active sides share a single subdivision of the whole world. End
+arrivals and stricter stability checks may shorten an interval further.
+External loads are supplied once per nominal step, impulses accumulate
+over it and recording times stay fixed.
+
+\textbf{Check against a uniform $5\,\mu\mathrm{s}$ step.}
+In release 11, the first loaded split gave $Q_{\rm split}=0.0496$ and needed no
+refinement. The next two gave 0.0831 and 0.1113, keeping smaller steps
+for 2 and 69\,ms. Release 12 needed just 16\,ms. The table gives the
+largest absolute difference in mean force at 1\,ms samples over 1.22\,s.
+\begin{center}\small
+\begin{tabular}{lrrr}
+Release & Nominal segments & Original $10\,\mu$s & With refinement\\ \hline
+11 & 70  & 2589\,N & 18\,N\\
+12 & 70  & 3581\,N &  7\,N\\
+11 & 140 & 2694\,N & 220\,N\\
+12 & 140 & 3417\,N & 43\,N
+\end{tabular}
+\end{center}
+On the last row, refining for only 1\,ms after each split above 1\,kN
+left a 4340\,N discrepancy. Across 32 UIAA setups the largest discrepancy
+with renewal was 220\,N. None of six route controls activated the rule
+at $H=10\,\mu\mathrm{s}$. The comparison measures numerical convergence.
+
+{\small\textbf{Trace the calculation.} In \path{crates/fall-core/src/world/},
+\path{adaptive.rs} marks the cuts, \path{refinement.rs} evaluates $Q_{\rm split}$ and
+renews the clocks, and \path{step.rs} advances the intervals. The plots
+use \path{scenarios/comparisons/split-refinement/catch.csv} via
+\path{docs/physics/plots/split_refinement.py}. The original speed and
+extension histories are in \path{scenarios/comparisons/uiaa-damping/}.}

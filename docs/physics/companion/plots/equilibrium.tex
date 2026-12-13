@@ -1,0 +1,24 @@
+\begin{tikzpicture}[>={Latex[length=1.5mm,width=1.5mm]}]
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (8.52, 3.47);
+    \draw[sectionblue,line width=1.2pt] (0, 0) -- (0.057, 0.017) -- (0.198, 0.046) -- (0.424, 0.087) -- (0.764, 0.142) -- (1.245, 0.213) -- (1.867, 0.299) -- (2.659, 0.403) -- (3.65, 0.526) -- (4.809, 0.663) -- (6.167, 0.819) -- (7.752, 0.994) -- (8.487, 1.073);
+  \end{scope}
+  \node[circle,fill=black,minimum width=4pt,inner sep=0pt] at (6.062, 0.807) {};
+  \begin{scope}
+    \clip (-0.02, -0.02) rectangle (8.52, 3.47);
+    \draw[tumOrange,line width=1.2pt,dashed] (0, 0) -- (0.057, 0.032) -- (0.198, 0.099) -- (0.453, 0.212) -- (0.82, 0.369) -- (1.358, 0.591) -- (2.037, 0.864) -- (2.914, 1.21) -- (3.989, 1.628) -- (5.262, 2.116) -- (6.761, 2.684) -- (8.487, 3.331);
+  \end{scope}
+  \node[circle,fill=black,minimum width=4pt,inner sep=0pt] at (6.062, 2.420) {};
+  \draw[->] (-0.20, 0.00) -- (8.90, 0.00);
+  \draw[->] (0.00, -0.20) -- (0.00, 3.85);
+  \draw (1.55, 0.10) -- (1.55, -0.10) node[below] {$0.2$};
+  \draw (3.09, 0.10) -- (3.09, -0.10) node[below] {$0.4$};
+  \draw (4.64, 0.10) -- (4.64, -0.10) node[below] {$0.6$};
+  \draw (6.18, 0.10) -- (6.18, -0.10) node[below] {$0.8$};
+  \draw (7.73, 0.10) -- (7.73, -0.10) node[below] {$1$};
+  \draw (0.10, 1.08) -- (-0.10, 1.08) node[left] {$10$};
+  \draw (0.10, 2.16) -- (-0.10, 2.16) node[left] {$20$};
+  \draw (0.10, 3.23) -- (-0.10, 3.23) node[left] {$30$};
+  \node[right] at (8.90, 0.00) {Load (kN)};
+  \node[above] at (0.00, 3.85) {Equilibrium strain (\%)};
+\end{tikzpicture}

@@ -84,6 +84,14 @@ impl World {
                 return Err(StepError::ExcessiveRopeSubdivision { rope: id, piece: i });
             }
             let split = self.split_rope_piece(id, i, 0.5)?;
+            // Only a terminal cut can change the mass touching an eye.
+            // A single-piece span can touch two different carabiners.
+            if i == 0 {
+                self.note_split(id, true);
+            }
+            if i + 2 == self.ropes[id.0].cells.len() {
+                self.note_split(id, false);
+            }
             for (end, impulse) in ends.into_iter().zip(split.support_impulses_n_s) {
                 if impulse != Vec3::ZERO {
                     support_impulses.push((end, impulse));

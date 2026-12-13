@@ -1,0 +1,176 @@
+% !TEX root = rope-physics.tex
+\topic{The model choice}{How a climbing rope catches a fall}{5}{pp.~5--9, 20--23}
+
+\intro{An 80\,kg mass passes the same point twice during one catch.
+At 80\,cm of extension the rope pulls with 5.92\,kN on the way down
+and just 0.82\,kN on the way back up. What changed inside the rope?}
+
+\begin{plotgroup}
+\input{plots/first-catch.tex}
+\legend{Loading, read to the right}{Unloading, read to the left}
+\end{plotgroup}
+\note{The dots mark the same extension in a simulated drop. The active rope
+length is 2.60\,m. The example uses the three ratings of specimen 2 from
+the IFT Stuttgart drop tests. The next five pages follow this rope.}
+
+\subhead{Why give the rope a memory?}
+An elastic spring would retrace the same curve as it shortened.
+A climbing rope returns only part of the work done on it. Some of its
+extension persists as the mass rises. The model tracks that extension
+and lets the rest stretch a spring that stiffens progressively.
+
+\subhead{What the four drops tell us}
+A rope catalogue gives impact force, dynamic elongation and static
+elongation. We fitted each model to those three ratings for one rope
+at a time, using the other three ropes to estimate missing properties.
+We then compared the predictions with the withheld histories.
+
+\begin{plotgroup}
+\small
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Model & First force pulse & Rebound height & Rest height \\
+& RMS error (kN) & Error (cm) & Error (cm)\\
+\midrule
+Signed standard linear solid (SLS) & 1.567 & 52.4 & 40.4 \\
+Plain linear series model          & 1.558 & 335.5 & 40.4 \\
+Duffing with unloading damper      & 0.664 & 8.9 & 47.9 \\
+Linear spring with recovery        & 0.460 & 14.5 & 5.3 \\
+\bfseries Power law with recovery  & \bfseries 0.436 & \bfseries 4.6 & \bfseries 2.7 \\
+\bottomrule
+\end{tabular*}
+\end{plotgroup}
+\note{We average the first pulse's root mean square (RMS) error and the absolute height errors
+at the first apex and over the last 20 frames. See Appendix D of the
+\href[page=13]{../rope-models/rope-models.pdf}{\emph{rope-model comparison}}.}
+
+The first two linear models agree while taut. The signed SLS can
+push on rebound, while the plain series model goes slack and lets
+the mass rise freely. Both miss the extra extension after a hard load.
+The Duffing spring stiffens with stretch, but its unloading damper
+cannot maintain extra extension at rest either.
+
+Giving a linear model faster recovery on shortening and a softer spring
+after the first hard pull already explains much of the catch. Making
+the fast spring nonlinear improves the force error slightly and cuts
+the rebound error by two thirds. This is why the simulator offers the
+power law. Four specimens give limited evidence for other ropes.
+
+\topic{Elasticity}{One length, two contributions}{5}{pp.~3--6, 27--31}
+
+\intro{Imagine marking a short piece of rope and following the marks
+through a fall. The marks tell us the total extension. To find the force,
+we also need to know how much extension the slow part has taken up.}
+
+\subhead{A mechanical picture}
+\begin{plotgroup}
+\newsavebox{\ropeassembly}
+\sbox{\ropeassembly}{\seriesnetwork{$K,\ p$}{$K_r$}{$\eta_{\rm eff}$}}
+\begin{tikzpicture}[>=Latex]
+  \node[inner sep=0pt] (a) at (0,0) {\scalebox{1.3}{\usebox{\ropeassembly}}};
+  \draw[->,thick,sectionblue] ([yshift=-1.5pt]a.west) -- ++(-1.3,0) node[left] {$T$};
+  \draw[->,thick,sectionblue] ([yshift=-1.5pt]a.east) -- ++(1.3,0) node[right] {$T$};
+  \node[font=\sffamily\small,anchor=north] at ([xshift=-1.5cm,yshift=-2pt]a.south) {Fast spring};
+  \node[font=\sffamily\small,anchor=north] at ([xshift=1.2cm,yshift=-2pt]a.south) {Slow element};
+\end{tikzpicture}
+\end{plotgroup}
+The two elements are in series. They carry the same tension $T$ and
+their extensions add when taut. Inside the slow element a spring and
+a dashpot sit in parallel. They move together and their forces add.
+These elements describe how the rope responds as a whole. They do
+not represent separate layers of the rope.
+
+Let $L_0$ be the unloaded reference length and $L$ the current length,
+both in metres. The strain $\epsilon=(L-L_0)/L_0$ is dimensionless.
+Write $z$ for the slow element's extension divided by $L_0$.
+The fast spring can pull only when $\epsilon>z$. Its tensile strain
+$e$ and the tension are
+\[
+  e=\Tpos{\epsilon-z}=\max(\epsilon-z,0),\qquad
+  \boxed{T=K e^p},\qquad p=1.25 .
+\]
+The coefficient $K$ has units of force because strain is a fraction.
+A 2\,m piece stretched by 40\,cm and a 5\,m piece stretched by 1\,m
+give the same tension if they have the same $z$.
+
+\begin{plotgroup}
+\input{plots/fast-spring.tex}
+\legend{Recovered, $z=0$}{Retained strain $z=5\%$}
+\end{plotgroup}
+\note{Each curve holds $z$ fixed. At 20\% total strain, the fast spring
+takes up either 20\% or 15\%. With $K=27.766$\,kN the corresponding
+tensions are 3.71 and 2.59\,kN.}
+
+\subhead{Why the slope increases}
+The slope of the tension curve at fixed $z$ is the stiffness felt by
+someone giving the taut rope a small, quick pull,
+\[
+ \left.\frac{\partial T}{\partial L}\right|_z
+ =\frac{pK}{L_0}e^{p-1}\quad\text{in N/m}.
+\]
+At the same strain a longer piece gives more easily. As a given piece
+stretches, its stiffness rises because $p>1$.
+All four first-catch fits favoured $p=1.25$ among the tested values
+$1$, $1.25$, $1.5$ and $1.75$. The exponent is an empirical choice.
+
+\topic{Relaxation and recovery}{Why a rope can pull again at fixed length}{6}{pp.~5--7, 23}
+
+\intro{Hold a stretched rope still. It can lose tension as its slow
+element extends. After shortening the rope, hold it still again. This
+time, recovery can bring tension back.}
+
+\subhead{What sets the speed of recovery?}
+The slow spring carries $K_r z$, where $K_r$ is in newtons. Its
+dashpot carries the remaining force $T-K_r z$. A dashpot resists
+motion in either direction. A positive force makes it extend and a
+negative one makes it shorten. Its force sets the \emph{rate} of
+extension. In strain units the force balance gives
+\[
+ T=K_r z+\eta_{\rm eff}\dot z,\qquad
+ \eta_{\rm eff}=\frac{K_r\tau}{M},\qquad
+ \boxed{\dot z=\frac{M}{\tau}\left(\frac{T}{K_r}-z\right)} .
+\]
+Here $\tau$ is the recovery time in seconds and $\eta_{\rm eff}$ is
+a viscosity in N\,s. At zero load the slow spring contracts against
+the dashpot. With $M=1$, about 37\% of the strain remains after time $\tau$.
+
+\subhead{Why unloading follows a different path}
+For a taut rope the fitted dashpot moves more easily during shortening.
+The multiplier $M$ is dimensionless and $b$ is in seconds.
+\[
+ M=\begin{cases}
+  1+b\,|\dot\epsilon| & \text{if }\epsilon>z\text{ and }\dot\epsilon<0,\\
+  1 & \text{otherwise.}
+ \end{cases}
+\]
+The sign of $\dot\epsilon$ tells us whether the rope shortens. The
+comparison $\epsilon\leq z$ says only that the fast spring is slack.
+Even during shortening, $z$ can still \emph{increase} if $T>K_r z$.
+The multiplier speeds up whichever motion the force balance demands.
+For example, with $b=9.528$\,s and $\dot\epsilon=-0.1$\,s$^{-1}$,
+the same force imbalance moves the dashpot nearly twice as fast
+as it would at $M=1$.
+
+\begin{plotgroup}
+\pair{plots/hold-strain.tex}{plots/hold-force.tex}
+\legend{Total strain at left, tension at right}{Retained strain $z$}
+\end{plotgroup}
+\note{A controlled stretch after a previous hard load.
+Start with $z=0$, $K_r=4.703$\,kN, $\tau=2.882$\,s and $b=9.528$\,s.
+Impose 20\% strain, hold for 0.6\,s, shorten to 4\% over 0.3\,s and hold.}
+
+\subhead{A closer look at the last two seconds}
+\begin{minipage}[c]{.54\linewidth}
+During the first hold, tension drops from 3.71 to 1.63\,kN. After
+shortening, $z=9.62\%$ exceeds the imposed 4\%. The fast spring goes
+slack and $z$ decays exponentially. The dots mark when $z$ reaches
+4\% and the rope starts pulling again,
+\[
+ t=0.90\,\mathrm{s}+\tau\ln(0.0962/0.04)\simeq3.43\,\mathrm{s}.
+\]
+The clamps have stayed still for over two seconds.
+By 5\,s the rope pulls with about 100\,N.
+\end{minipage}\hfill
+\begin{minipage}[c]{.43\linewidth}
+  \resizebox{\linewidth}{!}{\input{plots/hold-return.tex}}
+\end{minipage}

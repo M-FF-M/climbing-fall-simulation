@@ -1,0 +1,224 @@
+% !TEX root = rope-physics.tex
+\topic{A rope in space}{How a slack rope bends}{32}{pp.~27--34, 88--89}
+
+\intro{Push the ends of a rope together on a table. Their separation
+shrinks by much more than the rope itself shortens. The missing
+distance goes into a bend.}
+
+\subhead{Why short pieces can push}
+The three-dimensional model divides the rope into short straight pieces.
+Each contributes mass to its ends according to its unloaded length and
+the mass per metre. At each joint forces from the neighbouring pieces
+combine with gravity to accelerate that mass. Each piece carries
+its own slow strain $z$ and remembers whether it has softened.
+
+For a piece of length $\ell$ and unloaded length $\ell_0$ use
+$\epsilon=(\ell-\ell_0)/\ell_0$. The signed axial spring force is
+\[
+ F=K_c\min(\epsilon,0)+K\Tpos{\epsilon-z}^p .
+\]
+A positive $F$ pulls the ends together. Below $\ell_0$ the compression
+coefficient $K_c$ (N) gives a local push. At a slightly crooked joint
+the pushes from the two sides drive it sideways. Between zero strain
+and $z$ neither spring term acts. The straight drop model on pages
+1--6 has no sideways motion and uses only the tensile term.
+The three-dimensional example on page 10 uses $K_c=7.595$\,kN.
+Shortening a single piece by 1\% gives a push of about 76\,N.
+
+\subhead{What resists a sharp corner?}
+A naturally straight rod stores bending energy
+$U_b=\tfrac12 B\int \kappa^2\,{\rm d}s_0$, where $\kappa$ is the
+turn per metre of unloaded rope and $B$ is its flexural rigidity.
+For a nearly unstretched arc of radius $R$ the holding moment is
+$B/R$. At $B=0.0004$\,N\,m$^2$ and $R=10$\,cm this gives
+$0.004$\,N\,m. The three tensile ratings cannot determine $B$.
+
+At a carabiner the turn $\theta$ occurs over a short distance $d$,
+estimated from half of each neighbouring piece plus 20\,mm of bearing
+length. The model uses $U_{\rm eye}=B(1-\cos\theta)/d$. Its restoring
+moment $(B/d)\sin\theta$ straightens a slack bend. It is bounded, so
+a strong pull can turn the rope almost completely back on itself.
+
+\begin{plotgroup}
+\pair{../plots/guide-bend-turn.tex}{../plots/guide-bend-shapes.tex}
+\legend{Slack with bending stiffness}{0.02\,N per end}
+\end{plotgroup}
+\note{Two 10\,cm strands start at a right angle without gravity.
+The pulls favour a $175^\circ$ turn. A simple linear spring in each
+strand isolates the effect of bending.
+Dotted black shows a freely hinged slack rope. Solid black shows a
+2\,N pull per end with bending stiffness. The left graph uses one piece
+per side. The right shows eight per side after 6\,s, with the eye at
+the origin. The two heavily loaded strands nearly coincide.}
+
+Extra dampers can oppose length changes and relative sideways motion.
+They remove energy as the joints move. Bending stiffness stores energy
+and can straighten a rope even from rest.
+
+\topic{Carabiners and friction}{What a carabiner feels}{53}{pp.~46--57, 96}
+
+\intro{A carabiner turns the rope and can resist sliding. The turn
+determines how the two pulls add. Friction determines how different
+the two pulls can become before the rope slips.}
+
+\subhead{Adding the strand forces}
+\begin{minipage}[c]{.34\linewidth}
+\centering
+\begin{tikzpicture}[>=Latex,thick]
+  \draw[secondary,dashed] (-2.45,0)--(1.05,0) (0,0)--(0,-2.36);
+  \draw[secondary!50] (-1.75,0)--(-1.75,-1.75)--(0,-1.75);
+  \draw[->,sectionblue,very thick] (0,0)--(-1.75,0) node[above] {$T_-$};
+  \draw[->,sectionblue,very thick] (0,0)--(0,-1.75) node[right] {$T_+$};
+  \draw[->,tumOrange,very thick] (0,0)--(-1.75,-1.75) node[left] {$\mathbf F$};
+  \draw[->] (.64,0) arc(0:-90:.64);
+  \node at (.87,-.76) {$\theta$};
+  \fill (0,0) circle(2pt) node[above] {\small Eye};
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{.64\linewidth}
+Let $\mathbf n_-$ and $\mathbf n_+$ point away from the eye along
+the two strands. The tensile part of the load is
+\[
+ \mathbf F=T_-\mathbf n_-+T_+\mathbf n_+ .
+\]
+For equal pulls $T$ the magnitude is $2T\sin(\theta/2)$,
+where $\theta$ measures the change in travel direction.
+Two 1\,kN pulls cancel on a straight path, give 1.41\,kN
+at a right angle and add to 2\,kN on a full reversal.
+\end{minipage}
+
+\subhead{How much imbalance can friction hold?}
+As a taut rope turns through a small angle $\mathrm{d}\theta$ it presses
+on the metal with force $T\,{\rm d}\theta$. At impending slip the
+tangential resistance is $\mu_s T\,{\rm d}\theta$. Integrating
+$\mathrm{d}T/T=\mu_s\,\mathrm{d}\theta$ gives the capstan limit.
+With high and low strand tensions $T_h,T_l>0$, a stationary rope sticks if
+\[
+ T_h\leq T_l\exp(\mu_s\theta).
+\]
+Here $\theta$ is in radians. A $90^\circ$ bend with $\mu_s=0.25$
+can hold 148\,N against 100\,N. During sliding, the resistance
+$T_l[\exp(\mu_k\theta)-1]$ opposes motion relative to the eye.
+Both coefficients are dimensionless. If either strand goes slack,
+the model sets this wrap friction to zero.
+
+\begin{plotgroup}
+\pair{../plots/guide-friction-travel.tex}{../plots/guide-friction-work.tex}
+\end{plotgroup}
+\note{Both strands start at 100\,N. Moving the ends back and forth
+by up to 4.5\,cm at a fixed right-angle guide reverses the slip.
+Here $\mu_s=0.25$ and $\mu_k=0.16$. The left graph shows the net
+unloaded length $q$ through the eye. The right shows cumulative
+frictional work $Q$.}
+
+The rope finishes only 4.93\,mm from its starting mark. Both directions
+of sliding produce heat, totalling 3.20\,J. While the rope sticks,
+$Q$ stays constant. As rope passes, material and mass move between
+spans. The simulator splits long pieces and combines short ones to
+keep resolving the bends.
+
+\subhead{Why this changes a fall}
+With friction, less rope can feed through the highest draw towards
+the falling climber. A shorter active length gives more strain for the
+same travel. In the handbook's five-draw SLS comparison, changing
+$\mu$ from zero to 0.125 raises the first low point by 0.99\,m and
+reduces peak belayer tension from 2.15 to 1.33\,kN. Both changes
+depend on the turns along this particular route.
+
+\topic{Slings and contact}{How the load reaches a bolt}{35}{pp.~35--36, 42--45, 106--108}
+
+\intro{The rope pulls on a moving carabiner. The bolt feels a pull
+only once the quickdraw sling is taut. Until then the carabiner can
+accelerate and the loop of webbing can change shape.}
+
+\subhead{A length limit between two attachments}
+A static sling of length $L$ allows any separation $r\leq L$.
+For $r<L$ it transmits no tension. At full span it can prevent
+further separation, but the ends can still swing sideways or move
+towards one another. The same rule describes a belayer tether.
+
+Let $u$ be the relative speed along the sling, positive for separating
+ends. Write $w_A$ and $w_B$ for the inverse endpoint masses in
+$\mathrm{kg}^{-1}$, with zero for a fixed attachment. Equal and opposite
+inward impulses of magnitude $J$ reduce $u$ by $(w_A+w_B)J$.
+For a perfectly inelastic catch in this direction,
+\[
+ J=\frac{\max(0,u)}{w_A+w_B},\qquad
+ E_{\rm lost}=\frac{\max(0,u)^2}{2(w_A+w_B)} .
+\]
+With one fixed bolt and a moving mass $m$, this removes the radial
+kinetic energy $\tfrac12 m u^2$ for $u>0$. Tangential speed survives.
+
+\subhead{The difference between an impulse and a steady pull}
+\begin{plotgroup}
+\pair{../plots/sling-profiles.tex}{../plots/sling-catch-load.tex}
+\legend{Initially slack}{After 140\,ms}
+\end{plotgroup}
+\note{A 30\,cm sling starts with its ends 20\,cm apart. The left end is
+fixed. A horizontal 4\,N pull accelerates the supported 0.5\,kg right
+end. The black line shows the sling at 158\,ms. The right panel shows
+the force averaged over each 2\,ms interval.}
+
+Across the 10\,cm of slack, the pull supplies 0.40\,J. The mass
+reaches about 1.26\,m/s. Stopping that motion takes about
+0.63\,N\,s of impulse. Spread over 2\,ms this appears as 316\,N.
+The subsequent tension is just 4\,N. A shorter averaging window can
+give a much higher peak. Real webbing stretches, so this idealised
+impulse alone cannot predict a physical peak load.
+
+\subhead{Where the loop and the wall enter}
+Twelve short links follow gravity and swing to give a slack sling its
+shape. Their weight has negligible effect on the attachments in this
+model. A wall or floor blocks inward motion of the joints and bodies
+while allowing them to slide along the surface. The sling pulls along
+its length and the smooth wall pushes perpendicular to itself. Together
+they can support a carabiner, so the bolt need not carry the full
+resultant of the strand forces.
+
+For example, consider a carabiner in equilibrium with a 20\,N downward
+load and a 27\,N pull into the wall. Let the sling run 16\,cm up and
+12\,cm out to a hanger. Its tension must be $20/(16/20)=25$\,N.
+That gives 15\,N outwards, leaving the wall to provide the other 12\,N.
+
+\topic{A climbing route}{Same ratings, different falls}{101}{pp.~77, 96, 99--101}
+
+\intro{Two ropes have the same three ratings. Will they stop a climber
+at the same height on a route with five staggered quickdraws?}
+
+A 70\,kg climber starts 8\,m above the floor with a 70\,kg belayer,
+9.452\,m of rope and 10\,cm of slack. Each eye hangs on a 20\,cm
+sling. Both runs use the same starting geometry, friction coefficient
+0.125 and bending rigidity $0.0004$\,N\,m$^2$.
+
+\begin{plotgroup}
+\pair{../plots/rope-laws-height.tex}{../plots/rope-laws-force.tex}
+\pair{../plots/rope-laws-passage.tex}{../plots/rope-laws-bolt.tex}
+\legend{Power law with recovery}{Standard linear solid}
+\end{plotgroup}
+\note{Upper and lower height traces follow the climber and belayer.
+Positive passage feeds rope through the highest carabiner towards the
+climber. The bolt load averages sling impulses over 1\,ms. This is a
+separate simulation with synthetic SLS ratings of 5.412\,kN impact,
+43.736\% dynamic and 9.622\% static elongation. Matching these requires
+extending the usual 40\% fitting range for this comparison.}
+
+\subhead{A smaller force and a longer fall}
+With the power law the peak pull on the climber falls from 2.56 to
+2.41\,kN. The climber reaches a first low point 2.10\,m above the
+floor, 27\,cm lower than with the SLS. At the top bolt the peak load
+falls from 4.21 to 3.98\,kN. The two strands pull on the moving eye,
+and its sling transmits their combined effect to the bolt.
+
+The clearest difference comes next. The climber rises just 17\,cm
+with the power law and 94\,cm with the SLS. The difference in
+gravitational energy gained is about 530\,J. Part of the energy goes
+into moving the belayer and rope, and some is lost at the carabiners.
+The climber's rebound alone cannot measure rope dissipation.
+
+\subhead{What the comparison means}
+Three ratings fix a few points on a loading history. They leave room
+for different loading curves, different amounts of rope sliding through
+the draws and very different returns of energy. The IFT records on
+page 6 help discriminate between those possibilities. Actual outcomes
+also depend on slack, geometry, friction and the people involved.
+These examples illustrate the physics and cannot certify safe clearance.

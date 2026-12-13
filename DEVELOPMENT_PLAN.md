@@ -228,9 +228,9 @@ Future physics should be able to add quantities, object types and events without
 | G8 · Windows x64 · tested locally | 25 | Built the [portable ZIP](distribution/README.md) with both Rust hosts and JavaScript. Unpacking, the launcher, CLI and service passed with a restricted environment. An independent [clean Windows check](distribution/README.md#check-on-a-clean-windows-x64-machine) remains open before release. |
 | G8a · complete | 20 | Direct `index.html` launches now run the browser Rust fitter and solver. The ground switch, setup files, help rows and original filled Material Symbols passed [browser checks](crates/fall-cli/README.md#using-the-engine-selector). Sling contact remains unchanged. |
 | G8b · complete | 25 | The preview and both solvers keep slings clear of the wall and floor. Low quickdraws retain their length. Tested the moving tether, simultaneous corner contact and the unsupported belayer catch. [Handbook p. 108](docs/physics/physics.pdf#page=108) · [Verification](crates/fall-cli/README.md#browser-worker) |
-| G8c · complete locally | 20 | Rebuilt [Windows x64 2.0.0](distribution/README.md#verification-status), dated 2026-12-13, after the owner reviewed G8b. Checked the extracted browser and native engines, fitting, replay, both CLI and service output, and a fall without ground through the launcher. Recorded the checksum. Independent verification on a clean Windows image remains open. |
-| G8 · Linux x64 | 25 | Package the native executable and shared offline site. Test the extracted archive and both commands on a clean Linux x64 target. Confirm this target separately. |
-| G8 · macOS arm64 | 25 | Package and test the same offline site and commands on a clean Apple Silicon Mac. Confirm this target separately. |
+| G8c · complete locally | 20 | Rebuilt [Windows x64 2.0.0](distribution/README.md#version-200), dated 2026-12-13, after the owner reviewed G8b. Checked the extracted browser and native engines, fitting, replay, both CLI and service output, and a fall without ground through the launcher. Recorded the checksum. Independent verification on a clean Windows image remains open. |
+| G8 · Linux x64 · **package pending** | 25 | Package the native executable and shared offline site. Test the extracted archive and both commands on a clean Linux x64 target. Confirm this target separately. |
+| G8 · macOS arm64 · **package pending** | 25 | Package and test the same offline site and commands on a clean Apple Silicon Mac. Confirm this target separately. |
 | G9 | 20 | Prepare versioned release archives, checksums, supported-platform notes and download links. Verify a staged Pages build and a downloaded package, then present the release for owner review. |
 
 ### Review notes for the four additions before G7
@@ -249,10 +249,16 @@ The other open UI items are example recordings, markers for recorded peaks and i
 
 | Chunk | Minutes | Work and review check |
 |---|---:|---|
-| H1 · Investigate the force drop before the first catch | 30 | Reproduce the reported dip in rope force with **Use UIAA norm fall setup** and **Power law with recovery**. The owner sees it shortly before the first catch at the default rope bend damping of 0.02 and reports that it disappears when only this value changes to 0.04. Save the paired evidence and explain the cause or the remaining uncertainty. Review the findings before changing any physics or defaults. |
-| H2 · Concise report from the handbook | 25 | Use the [physics handbook](docs/physics/physics.pdf) to produce a separate, concise report. The owner will specify the scope and presentation when H2 is proposed. Keep the handbook PDF, its sources and its figures unchanged. Check the report against the handbook and verify that the original files are untouched. |
+| H1 · complete | 30 | [UIAA force-drop investigation](scenarios/comparisons/uiaa-damping/README.md) with **Use UIAA norm fall setup** and **Power law with recovery**. Raising bend damping from 0.02 to 0.04 removes the dip on one release but can produce a dip on another. Smaller steps after a loaded segment splits beside the fixed eye resolve rapid slip in both cases. Review the evidence before changing the solver or defaults. |
+| H1a · complete | 25 | [Tested temporary refinement](scenarios/comparisons/split-refinement/README.md) outside the core on 32 UIAA setups and six routes. Check the loaded child beside the eye after a split and renew in 1 ms blocks. At 10 µs the proposed threshold removed all ten discrepancies above 1 kN relative to uniform 5 µs. [Force curves](scenarios/comparisons/split-refinement/comparison.png) · [Other step sizes](scenarios/comparisons/split-refinement/step-sizes.csv) |
+| H1b · complete | 30 | [Implemented temporary refinement](crates/fall-core/src/world/refinement.rs) on the shared interval clock after an accepted split beside an eye. The [48 comparisons](scenarios/comparisons/split-refinement/README.md#verification-in-the-rust-core) cover H1a's 38 setups and ten further step-size checks. Tested overlapping windows, shorter end events, rollback, sampling and the native and WebAssembly results. [Handbook, pp. 109–110](docs/physics/physics.pdf#page=109) · [Regression tests](crates/fall-core/tests/split_refinement.rs) |
+| H2 · complete | 25 | [How a climbing rope catches a fall](docs/physics/companion/rope-physics.pdf) gives a ten-page introduction within the 15-page limit. It explains the power law, its comparison with four IFT drops, bending, friction and sling loads. [LaTeX and plot sources](docs/physics/companion/README.md) reproduce the examples. Checked the rendered pages, the links into the [full handbook](docs/physics/physics.pdf) and the original files’ checksums. |
+
+The [Windows x64 2.1.0 package](distribution/README.md#version-210) includes the Phase H solver changes. The Linux x64 and macOS arm64 packages are still pending under G8. The [README to-do list](README.md#to-do-list) tracks both.
 
 ### H1 comparison procedure
+
+[Recorded frames](scenarios/comparisons/uiaa-damping/frames.csv) · [Refinement and mesh checks](scenarios/comparisons/uiaa-damping/summary.csv) · [Reproduction and replay](scenarios/comparisons/uiaa-damping/README.md#reproduce-the-comparison)
 
 1. Start from the [UIAA preset](resources/user-interface/setup-mask.js) in version 2.0.0. Leave every other control at its default, including **8.8 kN impact force, 32% dynamic elongation and 5.5% static elongation**. Record which rope-force trace shows the dip, its time and depth relative to the first catch.
 2. Save the resolved release after random offsets and the fitted material coefficients. Reuse them for both runs. Check that the only physical input difference is the [transverse damping coefficient](resources/resolved-scenario.js). Record the nominal 70 segments, 10 µs physics step, 40 FPS capture and actual force-averaging interval. First reproduce the displayed curves with the original sampling.
@@ -313,6 +319,7 @@ python -B docs/physics/plots/default_mesh.py
 python -B docs/physics/plots/rope_split.py
 python -B docs/physics/plots/automatic_splits.py
 python -B docs/physics/plots/settling.py
+python -B docs/physics/plots/split_refinement.py
 latexmk -cd -pdf -interaction=nonstopmode -halt-on-error docs/physics/physics.tex
 ```
 

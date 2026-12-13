@@ -19,6 +19,7 @@ pub use guide::{GuideMesh, GuideSample, GuideStrand, RopePath, RopePathId};
 mod guide_friction;
 pub use guide_friction::{GuideFriction, GuidePassage};
 mod adaptive;
+mod refinement;
 mod stability;
 pub use stability::ForcedMerge;
 mod terminal_interval;
@@ -131,6 +132,7 @@ pub struct World {
     merge_wait_s: f64,
     forced_merges: Vec<ForcedMerge>,
     step_intervals_s: Vec<f64>,
+    split_windows: Vec<refinement::SplitWindow>,
     end_events: Vec<RopeEndArrival>,
     seats: Vec<rope_end::EndSeat>,
     // Incoming material is deposited after all donors have been checked.

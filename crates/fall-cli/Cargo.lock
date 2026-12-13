@@ -81,7 +81,7 @@ dependencies = [
 
 [[package]]
 name = "fall-cli"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "ctrlc",
  "fall-core",
@@ -93,7 +93,7 @@ dependencies = [
 
 [[package]]
 name = "fall-core"
-version = "2.0.0"
+version = "2.1.0"
 
 [[package]]
 name = "flate2"

@@ -1,6 +1,6 @@
 # Portable Windows x64 preview
 
-[Download version 2.0.0 for Windows x64](releases/2.0.0/fall-windows-x64.zip?raw=true) · [SHA-256 checksum](releases/2.0.0/fall-windows-x64.zip.sha256)
+[Download version 2.1.0 for Windows x64](releases/2.1.0/fall-windows-x64.zip?raw=true) · [SHA-256 checksum](releases/2.1.0/fall-windows-x64.zip.sha256)
 
 Extract **fall-windows-x64.zip** in full. Double-click **Start Fall.cmd**, keep the window open and open the printed address in a browser. Select **Rust on this computer** on the final setup screen. The default port stays at 8000 so the browser can find previous saves. The [included guide](windows/README.txt) covers another port, batch runs and opening a recording.
 
@@ -31,6 +31,7 @@ node crates/fall-cli/verify-preview.cjs --package "$app" --controls --fitted
 node crates/fall-cli/verify-preview.cjs --package "$app" --replays
 node crates/fall-cli/verify-preview.cjs --package "$app" --controls --immediate
 node crates/fall-cli/verify-preview.cjs --package "$app" --setups
+node crates/fall-cli/verify-preview.cjs --package "$app" --exports
 node crates/fall-cli/verify-preview.cjs --package "$app"
 ```
 
@@ -82,6 +83,20 @@ try {
 In the printed test directory, open `fall-windows-x64\Start Fall.cmd`. Open the address it prints and load `sample.fallcap` with **Load from file**. Verify that the animation and force graphs advance. Try a new native fall, then the browser Rust and JavaScript engines. Open `index.html` directly to check the power-law fit, Rust in browser, JavaScript and file playback without the service. Close the server and remove the temporary folder when finished.
 
 ## Verification status
+
+### Version 2.1.0
+
+The [2.1.0 preview](releases/2.1.0/) was built on 2026-12-13. It includes the [UIAA force-drop correction](../scenarios/comparisons/split-refinement/README.md#verification-in-the-rust-core) in both Rust engines. Verify the 1,916,247-byte download using its [SHA-256 checksum](releases/2.1.0/fall-windows-x64.zip.sha256). The builder writes to `target/packages` and leaves the versioned copies untouched.
+
+Repeating the packaging step with the same executable produced identical bytes. A fresh Windows link changed the executable’s timestamps and debug identifier, so its ZIP had a different checksum. The machine code and every other archive member matched.
+
+The extracted launcher and CLI produced identical recordings through 1.205 s of the [original UIAA case](../scenarios/comparisons/uiaa-damping/release.json). The service test also matched a complete default fall and two early stops byte for byte. Both harness heights and the climber-end force matched the archived default fall at all 4,001 frames.
+
+The portable build links the C runtime statically. Comparing it with an ordinary Cargo release build on the same UIAA input gave small floating-point differences. With 70 initial segments, a 10 µs nominal step, 40 FPS and a 50 ms force averaging window, the maximum difference in current force over those 49 frames was 0.0013 N. The largest rope vertex coordinate difference was about 10 nm.
+
+Headless Edge checked setup controls, fitted and SLS ropes, JavaScript fallback, replay, setup files and recording exports. Direct file launch worked with both browser engines. An independent test on a clean Windows image is still pending.
+
+### Version 2.0.0
 
 The **2.0.0** preview in [releases/2.0.0](releases/2.0.0/) was built on 2026-12-13 and is 1,902,926 bytes. Its SHA-256 is `54979bd0a75934935f24401db7ef9bcf15e3cc418bf762520ad9283771a525ab`. Rebuilding on the same host produced identical bytes. The builder leaves this versioned copy untouched.
 

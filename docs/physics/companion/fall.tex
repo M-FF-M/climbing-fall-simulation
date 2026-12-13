@@ -1,0 +1,136 @@
+% !TEX root = rope-physics.tex
+\topic{Softening and ratings}{Why the mass hangs lower after a fall}{7}{pp.~7, 10--20}
+
+\intro{After the IFT drops the mass settled 32 to 46\,cm below its
+original hanging position. If the slow spring always recovered to the
+same equilibrium under the same weight, that difference would vanish.}
+
+\subhead{One change on the first hard pull}
+For each piece of rope the model reduces the slow stiffness $K_r$ once,
+when tension first rises to twice the weight $W$ of the 80\,kg test
+mass. This gives a fixed threshold of about 1.57\,kN. In our example
+$K_r$ falls from $K_{r0}=45.663$\,kN to $K_{r1}=4.703$\,kN.
+
+The length and the slow strain $z$ stay continuous. So does $T$, since
+$K$ and $e$ have not changed. What changes immediately is the rate
+$\dot z$. The softer spring now takes up more extension under load.
+It stays softer on subsequent catches, even after $z$ has recovered.
+The model thus has two kinds of memory. The strain $z$ can fade with
+time. The change of spring stiffness persists throughout this fall.
+
+\subhead{Hanging a weight on the rope}
+At equilibrium the dashpot stops moving. Each spring carries the
+applied force $F$, so the strains add to give
+\[
+  \epsilon_F=\left(\frac{F}{K}\right)^{1/p}+\frac{F}{K_r},
+  \qquad L_F=L_0(1+\epsilon_F).
+\]
+\begin{plotgroup}
+\input{plots/equilibrium.tex}
+\legend{Before the first hard pull}{After softening}
+\end{plotgroup}
+\note{The dots show the same weight $W\simeq785$\,N.
+The strain rises from 7.48\% to 22.45\%. For 2.60\,m of rope that puts
+the mass about 39\,cm lower. The threshold is empirical. These short
+records cannot separate slow fibre recovery from knot tightening or
+establish how long the change lasts.}
+
+\subhead{Two elongations, two reference lengths}
+Write $L_5$ and $L_{80}$ for the equilibrium lengths under 5 and
+80\,kg before the drop. Let $L_{\rm max}$ be the length at the first
+bottom. The fitter interprets the static and dynamic ratings as
+\[
+ s=\frac{L_{80}-L_5}{L_5}=6.70\%,\qquad
+ d=\frac{L_{\rm max}-L_{80}}{L_{80}}=33.24\%.
+\]
+Here the three lengths are 2.619, 2.795 and 3.724\,m. The full travel
+from first engagement on page 1 is $3.724-2.600=1.124$\,m, or
+43.2\% of the unloaded length. The dynamic rating counts only the
+extra travel beyond the hanging position and divides by a longer rope.
+
+\topic{Energy and rebound}{Where the falling mass's energy goes}{8}{pp.~8--9, 14, 20--23}
+
+\intro{In the test rig an 80\,kg mass falls 4.60\,m before the rope
+engages. It is already travelling at 9.50\,m/s. Gravity keeps doing
+work during the catch.}
+
+\subhead{Why the force peaks before the bottom}
+Measure time from engagement and displacement $x$ downwards from
+that point. The idealised rig has one massless 2.60\,m rope, including
+a 30\,cm fixed leg behind a frictionless redirect. Then
+\[
+ m\ddot x=mg-T,\qquad \epsilon=x/L_0,\qquad
+ \dot e=\dot x/L_0-\dot z\quad\text{while taut}.
+\]
+Tension peaks when the fast spring stops stretching. At 159\,ms the
+slow element is taking up extension as fast as the mass supplies it.
+The mass continues down to 175\,ms, while tension is already falling.
+
+\begin{plotgroup}
+\pair{plots/catch-time.tex}{plots/catch-height.tex}
+\legend{Fitted shortening response}{Constant mobility, $b=0$}
+\end{plotgroup}
+\note{The dots mark peak force and the bottom. The right panel measures
+height above the first bottom. Setting $b$ to zero leaves the descent unchanged.
+It raises the first rebound from 1.31 to 3.41\,m above the bottom.
+The first force peak alone cannot distinguish these two cases.}
+
+\subhead{Back to the two points on page 1}
+While the rope pulls, its slow extension is $L_0z=x-L_0(T/K)^{1/p}$.
+At $x=80$\,cm this gives 4.5\,cm on descent and 64.4\,cm on rebound.
+That leaves the fast spring just 15.6\,cm of stretch on the return trip.
+This is why the mass feels so much less tension at the same position.
+
+\subhead{How much work comes back?}
+The area under the loading curve on page 1 is the work
+$\int T\,{\rm d}x$ done on the rope. Its 4.49\,kJ equals the kinetic
+energy at engagement plus $mg$ times the extra 1.124\,m of descent.
+The area under the return curve gives 1.02\,kJ back to the mass,
+enough to lift it by about 1.31\,m.
+
+The two springs can still store energy. Integrating their forces over
+their own extensions gives the stored energy $U$. Between changes of
+stiffness the remaining input power goes into the dashpot,
+\[
+ U=L_0\left(\frac{K e^{p+1}}{p+1}+\frac{K_r z^2}{2}\right),
+ \qquad T\dot x-\dot U=L_0(T-K_r z)\dot z
+ =L_0\eta_{\rm eff}\dot z^2\geq0 .
+\]
+Softening also removes $L_0(K_{r0}-K_{r1})z^2/2$ at the switch.
+At the first rebound apex the fast spring is slack, yet the slow
+spring still holds 0.15\,kJ. Of the work put into the rope, about
+23\% has come back, 3\% remains stored and 74\% has been dissipated.
+The gap between the curves includes both loss and stored energy.
+
+\topic{Comparison with the laboratory}{What three ratings can predict}{20}{pp.~14--24, 104--105}
+
+\intro{The third rating is the peak impact force, 8.10\,kN for specimen 2.
+What can two length ratios and a peak tell us about the whole fall?}
+
+The static rating constrains how the springs share extension. The fitter
+varies that share and the recovery time, repeating the drop to match
+impact force and dynamic elongation. These two take priority if the
+ratings conflict. For each row the other three ropes supply estimates
+of softening and shortening behaviour from their first two catches.
+The simulator normally uses all four specimens for these defaults.
+
+\begin{plotgroup}
+\small
+\tikzset{every picture/.append style={baseline=(current bounding box.center)}}
+\resizebox{.84\linewidth}{!}{%
+\begin{tabular}{@{}c@{\hspace{0.25cm}}c@{\hspace{0.3cm}}c@{}}
+IFT & Force (kN) vs.\ travel from engagement (m) & Height (m) vs.\ time from engagement (s)\\[4pt]
+\input{../plots/held-out-overlays.tex}
+\end{tabular}}
+\end{plotgroup}
+\note{Black is measured and blue is predicted. The left panels end at
+the first rebound apex. Height at right is relative to the test orifice.
+The camera timing follows from matching acceleration to the initial
+force pulse. Each trace starts at engagement.}
+
+\subhead{Where the predictions miss}
+The first rebound height is within 5\,cm for three ropes. All four
+second force peaks are too high by 0.18 to 0.47\,kN. In the first
+three records the late oscillations exceed the measured RMS amplitudes
+by 3 to 5\,cm. One recovery time leaves little freedom to tune settling
+independently of the first catch.
