@@ -43,7 +43,8 @@ The local API accepts the same resolved scenario JSON as `fall run`. A backgroun
 
 | Request | Result |
 |---|---|
-| `GET /api/v1` | Service name, API version and supported resolved scenario versions. |
+| `GET /api/v1` | Service name, API version, supported resolved scenario versions and the optional fitting endpoint. |
+| `POST /api/v1/fit` | Send a JSON object with `impactForceKN`, `dynamicPercent` and `staticPercent` (up to 1 KiB). Returns the same material, ratings, residuals and fit status as the browser fitter. |
 | `POST /api/v1/runs` | Send a resolved scenario with `Content-Type: application/json` (up to 16 MiB). Returns HTTP 202, the job URL and its status. Optional `?stopAt_s=0.13745` has the same meaning as `fall run --stop-at 0.13745`. An active solver returns HTTP 409 for a competing start. |
 | `GET /api/v1/runs/{id}` | Returns `state`, `frameCount` and `run` with the last accepted solver time, requested duration and outcome. Poll until the state is `finished` or `error`. |
 | `POST /api/v1/runs/{id}/stop` | Request a stop before the next solver step. Poll the same job until its capture is ready. Repeated stop requests preserve the result. |
@@ -80,7 +81,7 @@ Select the rope model first in **Rope properties**. The final step offers compat
 
 Switching models restores each model’s entries and engine choice during the current setup. SLS remembers both the manual elasticity and its estimate mode. Its manufacturer fields and the power-law fields have separate values. Rope weight and the two damping inputs are shared. **Reset** on the rope step restores the original rope fields for all models and clears the cached fit.
 
-The power-law fit runs in a browser worker both locally and over HTTP, including when the 3D fall will run on the local computer. Each rating edit cancels a pending search. The form reuses the last successful fit for the same three numbers. **Next** becomes available when the fitter returns a usable material. An error leaves the fields editable and offers a retry. The table shows predicted minus entered ratings in kN and percentage points. Values below half a displayed unit in the last decimal place show as approximately zero. Hover over a difference for its full value.
+New setups default to power law when a Rust fitter is available. The browser normally fits in a WebAssembly worker, even for native falls. A browser without worker or WebAssembly support can use a local service advertising `/api/v1/fit`. Editing the ratings terminates the worker or discards the pending service response. The form reuses the last successful fit for the same three numbers. **Next** becomes available when the fitter returns a usable material. An error leaves the fields editable and offers a retry. The table shows predicted minus entered ratings in kN and percentage points. Values below half a displayed unit in the last decimal place show as approximately zero. Hover over a difference for its full value.
 
 The message distinguishes a match on all three ratings, a match on both dynamic ratings with a static discrepancy, and the best approximate result found within the search budget. A separate message flags extrapolation beyond the four IFT ropes. The 3D run uses the full-precision coefficients and the E9 bending defaults of 0.0004 N·m² and 20 mm guide bearing length. A 3D fall can give different peaks and elongations from the 1D calibration. [Fitter and residuals](../../resources/wasm/ratings.mjs) · [Scenario fields](../../scenarios/README.md#fitted-power-law-material-in-version-4)
 

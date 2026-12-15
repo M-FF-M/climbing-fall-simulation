@@ -242,6 +242,7 @@ async function main() {
                 return;
             }
             assert.equal(direct.filePlayback,'passed');
+            if (!host.packaged && !replays) assert.equal(direct.powerDefault,true);
             if (fitted && !host.packaged && !replays) assert.equal(direct.fitVersion,'ift-two-catch-v2');
             console.log(replays ? 'Direct file launch played the Rust capture with animation and force graphs.' :
                 'Direct file launch completed '+direct.engine+' with '+direct.frames+' frames, animation and graphs.');

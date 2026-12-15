@@ -17,11 +17,13 @@ class RopeSetup {
     this.retry = form.querySelector('#fit-retry');
     this.model.querySelector('[value="power-law"]').disabled = !canFit;
     form.querySelector('#power-law-unavailable').hidden = canFit;
+    form.addEventListener('input', () => { this.edited = true; }, {once: true});
     this.model.addEventListener('input', () => {
       this.switchModel();
       onModelChange();
     });
     this.toggle.addEventListener('click', () => {
+      this.edited = true;
       if (!this.estimate) this.direct.sls = this.compliance.value;
       this.estimate = !this.estimate;
       this.refresh();
@@ -32,6 +34,13 @@ class RopeSetup {
       else if (this.active === 'sls' && this.estimate) this.updateEstimate();
     });
     this.reset();
+  }
+
+  /** Only the local service can supply a fit without a browser worker. */
+  enableNativeFit() {
+    this.nativeFit = true;
+    this.model.querySelector('[value="power-law"]').disabled = false;
+    this.form.querySelector('#power-law-unavailable').hidden = true;
   }
 
   /** File inputs become reset values for the active model only. A second
@@ -128,6 +137,8 @@ class RopeSetup {
 
   cancelFit() {
     clearTimeout(this.timer);
+    this.request?.abort();
+    this.request = null;
     this.worker?.terminate();
     this.worker = null;
     this.fit = null;
@@ -154,8 +165,25 @@ class RopeSetup {
     this.timer = setTimeout(() => this.startFit(ratings), 300);
   }
 
-  startFit(ratings) {
+  async startFit(ratings) {
+    // A native request may finish after a rating edit or model switch.
+    // Ignore both its success and its error once a new request owns the form.
+    let request;
     try {
+      if (this.nativeFit) {
+        request = new AbortController();
+        this.request = request;
+        const response = await fetch('/api/v1/fit', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify(ratings), signal: request.signal
+        });
+        const data = await response.json();
+        if (request !== this.request) return;
+        if (!response.ok) this.failFit(data.error || 'The local fitter is unavailable.');
+        else this.showFit({ratings, ...data});
+        this.request = null;
+        return;
+      }
       const worker = BrowserRust.fitWorker();
       this.worker = worker;
       worker.onerror = worker.onmessageerror = () => {
@@ -173,7 +201,7 @@ class RopeSetup {
       };
       worker.postMessage(ratings);
     } catch (error) {
-      this.failFit(error.message);
+      if (!request || request === this.request) this.failFit(error.message);
     }
   }
 

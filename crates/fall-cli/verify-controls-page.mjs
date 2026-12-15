@@ -77,10 +77,16 @@ async function checkRopeControls(engine) {
             expect(!next.disabled && get('power-law-result').hidden,'Switch left a pending fit on the linear form');
             form.reset();
             await delay(20);
-            expect(get('rope-model').value==='sls' && compliance.valueAsNumber===0.079 && !compliance.disabled &&
-                impact.disabled && !next.disabled,'Reset did not restore direct SLS mode');
+            // Archived packages restore SLS. A current form restores its fitted rope.
+            const powerDefault = get('rope-model').querySelector('[value="power-law"]').defaultSelected;
+            expect(get('rope-model').value===(powerDefault?'power-law':'sls') &&
+                compliance.disabled===powerDefault && impact.disabled!==powerDefault &&
+                impact.valueAsNumber===8.8,'Reset did not restore the default rope');
+            edit('rope-model','sls');
             fits = 0;
         }
+        expect(compliance.valueAsNumber===0.079 && !compliance.disabled && impact.disabled &&
+            !next.disabled,'Direct SLS mode was lost');
         edit('elasticity-constant',0.103);
         estimate.click();
         edit('impact-force',9.5);
@@ -139,6 +145,8 @@ async function checkRopeControls(engine) {
 }
 
 window.checkEngineRun = async function (engine,stop,fitted,immediate=false,withoutGround=false) {
+    // The cross-engine reference and the first controls exercise both use SLS.
+    edit('rope-model','sls');
     expect(document.getElementById('version-info').textContent==='(v'+GLOBALS.version+' from '+GLOBALS.versionDate+')',
         'Setup version or date differs from the application');
     // Both Rust hosts advance the same one-second fall. At 200 FPS a
@@ -353,13 +361,16 @@ if (window===top) window.addEventListener('load',async () => {
             await until(()=>layout?.setupPreview,'The setup screen did not initialize');
             const select = document.getElementById('simulation-engine');
             const choices = [...select.options].filter(o=>!o.disabled).map(o=>o.value);
-            expect(choices.join(',')==='javascript,wasm','Incorrect file host options: '+choices);
+            const power = document.getElementById('rope-model').value==='power-law';
+            expect(choices.join(',')===(power?'wasm':'javascript,wasm') && (!power || select.value==='wasm'),
+                'Incorrect default file host options: '+choices);
             expect(!document.querySelector('#rope-model [value="power-law"]').disabled,'Missing file fitter');
             const fitted = new URLSearchParams(location.search).has('fitted');
             const engine = immediateMode && !fitted ? 'javascript' : 'wasm';
             // Exercise the same ground switch with browser Rust and JavaScript.
             const full = await window.checkEngineRun(engine,undefined,fitted,immediateMode,!fitted);
-            report = {filePlayback:'passed',engine,frames:full.frames.length,fitVersion:full.fitVersion};
+            report = {filePlayback:'passed',engine,frames:full.frames.length,fitVersion:full.fitVersion,
+                powerDefault:power};
         } catch (e) { report = {error:e.stack}; }
     } else {
         try { report={checks:await check(location.search.includes('fitted')),fitVersions}; } catch (e) { report={error:e.stack}; }

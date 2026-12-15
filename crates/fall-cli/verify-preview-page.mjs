@@ -100,7 +100,8 @@ FallSimulationLayout.prototype.setupInitializationLayout = function (...args) {
         seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
         return seed / 4294967296;
     };
-    try { return initialize.apply(this,args); } finally { Math.random = original; }
+    // Pin the historical SLS fixture before creating the first preview.
+    try { return initialize.call(this, {...args[0], 'rope-model':'sls'}); } finally { Math.random = original; }
 };
 
 async function check() {

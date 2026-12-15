@@ -61,6 +61,16 @@ async function check(base, temp) {
     const info = await (await request('/api/v1')).json();
     assert.equal(info.service,'fall');
     assert.deepEqual(info.scenarioVersions,[1,2,3,4,5,6]);
+    // Older packaged servers supply only the spatial solver.
+    if (!packaged || info.fit) {
+        assert.equal(info.fit,'/api/v1/fit');
+        const ratings = {impactForceKN:8.8,dynamicPercent:32,staticPercent:9.3};
+        const fit = await (await request(info.fit,post(JSON.stringify(ratings)))).json();
+        assert.equal(fit.status,'Matched');
+        assert.equal(fit.material.exponent,1.4);
+        assert.ok(Math.abs(fit.predicted.staticPercent-9.3)<1e-4);
+        assert.equal((await request(info.fit,post('{}'))).status,400);
+    }
     assert.equal((await request('/Cargo.toml')).status,404);
     assert.equal((await request('/fall.exe')).status,404);
     assert.equal((await request('/api/v1/runs',post('{}'))).status,400);

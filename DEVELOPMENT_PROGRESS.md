@@ -906,3 +906,9 @@ Final checks included `cargo +stable fmt --all -- --check`, 293 passing workspac
 Reproduced the [Boa sample differences](measurements/drop_fit/exponents/README.md#how-rounding-affects-the-boa-replay) outside the UI. The first observed mismatch was a single floating-point increment in the spring power. A temporary build with common math routines gave identical output across 1,001 frames. Found no implementation bug during the time-limited investigation. Kept the production solver and comparison thresholds unchanged.
 
 Added the reference lengths for peak and dynamic elongation below **Key statistics**. Updated the UI and Rust version numbers and built the [Windows 2.2.0 ZIP](distribution/README.md#version-220). Verified the checksum, extracted files, service, CLI, legacy and current recordings, fitted runs and version display. One direct-file fit timed out during parallel Rust compilation. Repeating the same Edge check after compilation passed with the original timeout. Formatting, all 293 workspace tests and all five CLI tests passed.
+
+### 2026-12-15 · Default power-law rope and belaying study · 0 production core lines
+
+New setups select power law with browser Rust or a local service that can fit the ratings. The new `POST /api/v1/fit` fallback calls the same Rust fitter when the browser lacks WebAssembly or workers. Checked selection, switching, reset and the UIAA preset in headless Edge, including native-only fitting. With neither Rust host available, the form starts with JavaScript and SLS. The 2.2.0 ZIP is unchanged.
+
+[Climbers, belayers and soft catches](docs/physics/climbers-and-belaying.md) covers joint and contact mechanics, active movement, device and hand models, published measurements and validation with video and one force sensor. It includes a reproducible sampling comparison on an external 2,500 Hz force trace. The proposed physics is unimplemented.

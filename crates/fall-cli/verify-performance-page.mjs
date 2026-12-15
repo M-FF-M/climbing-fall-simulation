@@ -122,8 +122,8 @@ async function run() {
             edit('rope-model','power-law');
             await until(()=>!get('fit-ratings').hidden || !get('fit-retry').hidden,'Rating fit timed out');
             check(get('fit-ratings').textContent.includes('8.800 kN'), get('fit-status').textContent);
-            edit('rope-model','sls');
         }
+        if (id==='rope-setup') edit('rope-model','sls');
         document.querySelector('#'+id+' form').requestSubmit();
     }
     const option = name => get('simulation-engine').querySelector('[value="'+name+'"]');

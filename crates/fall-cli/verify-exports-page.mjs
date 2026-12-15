@@ -77,7 +77,7 @@ async function checkExport() {
     const get = id=>document.getElementById(id);
     await waitForExport(()=>exportLayout?.setupPreview,'No setup screen');
     const layout = exportLayout;
-    for (const [id,value] of [['simulation-duration',duration],['frame-rate',fps]]) {
+    for (const [id,value] of [['rope-model','sls'],['simulation-duration',duration],['frame-rate',fps]]) {
         get(id).value=value;
         get(id).dispatchEvent(new Event('input',{bubbles:true}));
     }

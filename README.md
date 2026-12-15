@@ -9,6 +9,7 @@ Simulate a climbing fall, replay the motion and inspect graphs of force, rope st
 - [How a climbing rope catches a fall](docs/physics/companion/rope-physics.pdf) is a 10-page introduction to the power-law rope model, friction, bending and slings. [LaTeX sources and build instructions](docs/physics/companion/README.md)
 - [Full physics handbook](docs/physics/physics.pdf) explains the equations, numerical methods and validation experiments behind the simulator.
 - [Rope model selection report](docs/physics/rope-models/rope-models.pdf) compares the candidate models against four IFT drop tests and examines what the three manufacturer ratings can predict.
+- [Climbers, belayers and soft catches](docs/physics/climbers-and-belaying.md) proposes ways to model body motion, wall impacts, hand forces and rope slip through a belay device.
 
 The [drop-test analysis](measurements/drop_fit/README.md) compares three rope models against four measured falls and includes force–elongation plots, fitted parameters and reproduction instructions.
 
@@ -20,7 +21,7 @@ The [JavaScript SLS reference captures](baselines/js-sls/README.md) include down
 
 Open `index.html` directly or use the hosted page. Both support JavaScript and **Rust in browser** (WebAssembly). For **Rust on this computer**, start [`fall serve`](crates/fall-cli/README.md#native-loopback-service) and open the address it prints.
 
-Select **Power law with recovery** under **Rope properties** to fit the rope from the manufacturer’s impact force, static elongation and dynamic elongation. The form shows the spring exponent, the 1D predictions and the signed rating errors. Choose either Rust engine for the 3D fall. The standard linear solid (SLS) keeps its approximate elasticity estimate. [Model controls and switching](crates/fall-cli/README.md#rope-models-and-manufacturer-ratings) · [Four-second Rust replays](captures/rust-default/README.md)
+New setups in this checkout default to **Power law with recovery** when Rust fitting is available. Under **Rope properties**, enter the manufacturer’s impact force and both elongations. The form shows the spring exponent, the 1D predictions and the signed rating errors. The browser Rust engine is preferred when available. JavaScript-only setups start with SLS. The standard linear solid (SLS) keeps its approximate elasticity estimate. [Model controls and switching](crates/fall-cli/README.md#rope-models-and-manufacturer-ratings) · [Four-second Rust replays](captures/rust-default/README.md)
 
 In version 2.2.0, the fitter in both the browser and the Windows package tries the original exponent of 1.25 first and keeps every complete match. If needed, it refits at other powers, prioritizing impact force and dynamic elongation. For example, 8.8 kN, 32% dynamic and 9.3% static match at 1.40. Different materials can match the same label and rebound differently. [Handbook, pp. 111–113](docs/physics/physics.pdf#page=111) · [Results and reproduction](measurements/drop_fit/exponents/README.md)
 
@@ -56,7 +57,7 @@ Clearing the checkbox restores the immediate start used by the original captures
 
 A setup saves the editable inputs, including individual draw coordinates, and gets fresh random position offsets when opened. To inspect the exact original motion and forces, save the `.fallcap` recording as well. Loading a recording goes straight to playback.
 
-If the selected engine is unavailable, the form identifies a compatible alternative for the same rope model. A power-law setup needs the browser fitter. The local HTML page includes it. [File contents and checks](crates/fall-cli/README.md#verify-setup-files)
+If the selected engine is unavailable, the form identifies a compatible alternative for the same rope model. The local HTML page includes the WebAssembly fitter. A newly built `fall serve` can also fit the rope if the browser lacks WebAssembly. The downloadable 2.2.0 preview still starts with SLS and requires WebAssembly for fitting. [File contents and checks](crates/fall-cli/README.md#verify-setup-files)
 
 ## Windows x64 preview
 

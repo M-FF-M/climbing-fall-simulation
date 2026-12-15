@@ -2,6 +2,7 @@
 //! The HTTP workers stay available to serve assets, report progress and
 //! accept Stop while a separate thread advances the Rust world.
 mod assets;
+mod fit;
 mod jobs;
 
 use assets::Site;
@@ -89,12 +90,16 @@ impl Service {
             }
             return Ok(json_response(
                 200,
-                json!({"service":"fall","version":1,"runs":"/api/v1/runs","scenarioVersions":[1,2,3,4,5,6]}),
+                json!({"service":"fall","version":1,"runs":"/api/v1/runs",
+                    "fit":"/api/v1/fit","scenarioVersions":[1,2,3,4,5,6]}),
             ));
         }
-        if path == "/api/v1/runs" {
+        if matches!(path, "/api/v1/runs" | "/api/v1/fit") {
             if req.method() != &Method::Post {
                 return Ok(method_required("POST"));
+            }
+            if path == "/api/v1/fit" {
+                return fit::ratings(&Self::json_body(req, 1024)?);
             }
             return self.start(req, query);
         }
@@ -145,6 +150,13 @@ impl Service {
                     .ok_or_else(|| (400, "expected stopAt_s in seconds".into()))?,
             )
         };
+        let bytes = Self::json_body(req, MAX_INPUT)?;
+        let job = self.jobs.start(&bytes, stop)?;
+        Ok(json_response(202, job.status())
+            .with_header(header("Location", &format!("{API}/runs/{}", job.id))))
+    }
+
+    fn json_body(req: &mut Request, limit: usize) -> Result<Vec<u8>, (u16, String)> {
         let mime = field(req, "Content-Type")
             .unwrap_or("")
             .split(';')
@@ -152,23 +164,21 @@ impl Service {
             .unwrap()
             .trim();
         if !mime.eq_ignore_ascii_case("application/json") {
-            return Err((415, "send the resolved scenario as application/json".into()));
+            return Err((415, "send the request as application/json".into()));
         }
-        let too_large = || (413, "resolved scenario exceeds 16 MiB".to_owned());
-        if req.body_length().is_some_and(|n| n > MAX_INPUT) {
+        let too_large = || (413, format!("request exceeds {limit} bytes"));
+        if req.body_length().is_some_and(|n| n > limit) {
             return Err(too_large());
         }
         let mut bytes = Vec::new();
         req.as_reader()
-            .take(MAX_INPUT as u64 + 1)
+            .take(limit as u64 + 1)
             .read_to_end(&mut bytes)
             .map_err(|e| (400, e.to_string()))?;
-        if bytes.len() > MAX_INPUT {
+        if bytes.len() > limit {
             return Err(too_large());
         }
-        let job = self.jobs.start(&bytes, stop)?;
-        Ok(json_response(202, job.status())
-            .with_header(header("Location", &format!("{API}/runs/{}", job.id))))
+        Ok(bytes)
     }
 }
 

@@ -8,6 +8,13 @@ class SimulationSetupWorkflow {
     this.layout = layout;
     layout.setupPreview = new FallSetupPreview();
     const {version, versionDate, ...formDefaults} = defaultSettings;
+    this.browserRust = BrowserRust.available;
+    // The HTML starts in direct SLS mode for JavaScript-only hosts. Change
+    // the reset value as well as the selection, preserving imported models.
+    if (this.browserRust && !formDefaults['rope-model']) {
+      formDefaults['rope-model'] = 'power-law';
+      formDefaults['simulation-engine'] ??= 'wasm';
+    }
     this.defaults = formDefaults;
     changeSetupDefaults(this.defaults);
     layout.setupMaskSettings = {version: GLOBALS.version, versionDate: GLOBALS.versionDate};
@@ -16,10 +23,9 @@ class SimulationSetupWorkflow {
     this.replayRequest = 0;
     this.engine = document.getElementById('simulation-engine');
     this.engineChoices = new Map();
-    this.browserRust = BrowserRust.available;
     this.rope = new RopeSetup(document.querySelector('#rope-setup form'), this.browserRust,
       () => this.updateEngines());
-    this.engineChoices.set(this.rope.active, this.engine.value);
+    if (this.defaults['simulation-engine']) this.engineChoices.set(this.rope.active, this.engine.value);
     this.engine.addEventListener('input', () => this.engineChoices.set(this.rope.active, this.engine.value));
     this.updateEngines();
     this.nativeReady = this.detectNativeEngine();
@@ -76,6 +82,17 @@ class SimulationSetupWorkflow {
       const api = reply.ok && await reply.json();
       if (api.service !== 'fall' || api.version !== 1 || api.runs !== '/api/v1/runs') return;
       this.nativeVersions = api.scenarioVersions ?? [1,2,3];
+      if (!this.browserRust && api.fit === '/api/v1/fit' && this.nativeVersions.includes(6)) {
+        this.rope.enableNativeFit();
+        // The probe can finish after the user edits or imports a setup.
+        // Never replace an active draft or a model already submitted.
+        if (!this.defaults['rope-model'] && !this.rope.edited &&
+            this.currentStep <= SETUP_MASK_STEPS.order.indexOf('rope-setup')) {
+          changeSetupDefaults({'rope-model': 'power-law'});
+          this.rope.reset();
+          this.drawPreview(this.currentStep);
+        }
+      }
       this.updateEngines();
       if (this.engine.isConnected && this.steps[this.currentStep].id === 'simulation-start') this.validateEngine();
     } catch {
@@ -115,6 +132,8 @@ class SimulationSetupWorkflow {
   /** Explain the options available for this model on the current page. */
   engineHint() {
     if (this.rope.active === 'linear') return 'The linear spring runs in JavaScript.';
+    if (this.rope.nativeFit && this.rope.active === 'power-law')
+      return 'The local Rust service fits the rope and runs the fall on this computer.';
     if (!this.browserRust) return 'Browser Rust needs WebAssembly, workers and the simulator’s worker files.';
     if (!this.engine.querySelector('option[value="native"]').disabled)
       return 'Rust in browser uses WebAssembly. Rust on this computer runs the local executable.';
@@ -340,8 +359,8 @@ class SimulationSetupWorkflow {
    */
   applySetup(settings) {
     const model = settings['rope-model'];
-    if (model === 'power-law' && !this.browserRust)
-      throw Error('This setup needs the power-law fitter. Check the browser’s WebAssembly support and the local worker files.');
+    if (model === 'power-law' && !this.browserRust && !this.rope.nativeFit)
+      throw Error('This setup needs the WebAssembly fitter or a local Rust service with fitting support.');
     const preview = new FallSetupPreview();
     const inputs = {...settings};
     if (settings['sls-estimate']) {
@@ -394,7 +413,8 @@ class SimulationSetupWorkflow {
     this.replayStatus.textContent = 'Loading…';
     try {
       const loaded = await readSimulationSource(source);
-      if (loaded.setup?.['simulation-engine'] === 'native') await this.nativeReady;
+      if (loaded.setup?.['simulation-engine'] === 'native' ||
+          (!this.browserRust && loaded.setup?.['rope-model'] === 'power-law')) await this.nativeReady;
       if (request !== this.replayRequest) return;
       if (loaded.setup) this.applySetup(loaded.setup);
       else this.layout.displaySavedResult(loaded, options);
