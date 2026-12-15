@@ -2,7 +2,10 @@
 //! The JavaScript reader in ../ratings.mjs owns the conversion from this
 //! wasm32 memory layout to named fields. Fitting is independent of an active drop.
 
-use fall_core::ratings::{CatalogueFitError, CatalogueFitStatus, RatingError, fit_single_rope};
+use fall_core::ratings::{
+    CatalogueFit, CatalogueFitError, CatalogueFitStatus, RatingError, SingleRopeRatings,
+    fit_single_rope,
+};
 use std::cell::Cell;
 use std::ptr;
 
@@ -57,7 +60,24 @@ pub extern "C" fn fall_fit_single_rope(
     dynamic_pct: f64,
     static_pct: f64,
 ) -> *const u8 {
-    let reply = match fit_single_rope(impact_kn, dynamic_pct, static_pct) {
+    store(fit_single_rope(impact_kn, dynamic_pct, static_pct))
+}
+
+/// Reproduce the original fixed-power comparison with the same three
+/// catalogue inputs, output layout and lifetime as fall_fit_single_rope.
+#[unsafe(no_mangle)]
+pub extern "C" fn fall_fit_single_rope_v1(
+    impact_kn: f64,
+    dynamic_pct: f64,
+    static_pct: f64,
+) -> *const u8 {
+    let ratings = SingleRopeRatings::from_catalogue(impact_kn, dynamic_pct, static_pct)
+        .map_err(CatalogueFitError::InvalidInput);
+    store(ratings.and_then(|target| target.fit_v1()))
+}
+
+fn store(result: Result<CatalogueFit, CatalogueFitError>) -> *const u8 {
+    let reply = match result {
         Ok(fit) => {
             let m = fit.material;
             let p = fit.prediction;

@@ -20,8 +20,8 @@ CENTRE = (0, 0, 0)
 
 
 def replay(ratings):
-    """Use exactly the three arguments a catalogue user supplies, with the pooled defaults."""
-    raw, = example("catalogue_fit", *ratings)
+    """Reproduce the original three-rating experiment with the fixed v1 policy."""
+    raw, = example("catalogue_fit", *ratings, "--v1")
     metadata = {k: raw[k] for k in ("status", "version", "outside_ift")}
     assert metadata == dict(status="Matched", version="ift-two-catch-v1", outside_ift="false")
     fit = {k: float(v) for k, v in raw.items() if k not in metadata}

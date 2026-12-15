@@ -86,7 +86,7 @@ def main():
     for peak, dynamic, static, status in [(8.35, 32, 8.5, "Matched"), (8.35, 32, 2, "DynamicMatch"),
                                           (9, 40, 6, "Approximate"), (4, 8, 6, "Approximate")]:
         target = Ratings(peak, dynamic/100, static/100)
-        raw, = example("catalogue_fit", peak, dynamic, static)
+        raw, = example("catalogue_fit", peak, dynamic, static, "--v1")
         assert raw["status"] == status and raw["version"] == defaults["version"]
         outside = any(not low <= v <= high for (low, high), v in zip(ranges, (peak, dynamic/100, static/100)))
         assert outside == (raw["outside_ift"] == "true")

@@ -22,6 +22,13 @@ pub(super) const MAX_SHARE: f64 = 0.995;
 pub(super) const MIN_TRIAL_STATIC: f64 = 0.001;
 pub(super) const MAX_TRIAL_STATIC: f64 = 0.40;
 
+/// Dynamic errors are expressed in units of 100 N and one percentage
+/// point. Use the same thresholds when stopping a solve and classifying
+/// the independent replay of the selected material.
+pub(super) fn dynamic_match([force, elongation]: [f64; 2]) -> bool {
+    force.abs() < 1e-5 && elongation.abs() < 1e-5
+}
+
 /// The first search coordinate is always the gauge share. Fixing one of
 /// the two other quantities determines which coordinate remains adjustable.
 #[derive(Clone, Copy)]

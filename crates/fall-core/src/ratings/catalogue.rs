@@ -1,6 +1,8 @@
 //! Native catalogue fitting interface for a dynamic single rope on the 80 kg rig.
 
 use super::closest_static::WIDEN_ABOVE;
+use super::correction::dynamic_match;
+use super::exponents::MAX_POWERS;
 use super::{CalibrationDefaults, PredictedRatings, RatingError, SingleRopeRatings, TrialMaterial};
 
 /// Agreement of the returned material's first-catch and recovered-gauge predictions.
@@ -52,7 +54,8 @@ pub struct CatalogueFit {
     pub prediction: PredictedRatings,
     pub residuals: RatingResiduals,
     pub status: CatalogueFitStatus,
-    /// Identifier of the empirical defaults used to build the material.
+    /// Identifier of the fitting policy or the explicitly supplied defaults.
+    /// A v2 policy result may still use the original 1.25 exponent.
     pub calibration_version: &'static str,
     /// True if any input lies outside its observed min–max range across the
     /// four IFT headers. This describes the data coverage independently of fit quality.
@@ -62,6 +65,8 @@ pub struct CatalogueFit {
 /// Fit from only the published impact force (kN), dynamic elongation (%) and
 /// static elongation (%). Use the pooled IFT calibration, a 50 µs integration
 /// step, 1 ms peak samples and up to 270 trial evaluations per inner search.
+/// Try the historical exponent first. A full match preserves all its
+/// coefficients. Otherwise at most three alternative powers are eligible.
 ///
 /// # Errors
 /// InvalidInput identifies the first inadmissible field. NumericallyInconclusive
@@ -78,17 +83,34 @@ pub fn fit_single_rope(
 }
 
 impl SingleRopeRatings {
-    /// Fit a validated rating triple using the pooled Phase C calibration.
+    /// Fit a validated rating triple using the pooled Phase C calibration
+    /// and the bounded Phase I selection of the instantaneous spring power.
     /// Catalogue and synthetic inputs follow the same search, including the
     /// priority given to the first-catch peak and bottom over the static gauge.
     ///
     /// # Errors
     /// Returns NumericallyInconclusive if the bounded search yields no usable replay.
     pub fn fit(&self) -> Result<CatalogueFit, CatalogueFitError> {
+        // Version the selection policy even when the first power matches.
+        // The training data and the softening and shortening rules are
+        // unchanged. The actual exponent travels with the returned material.
+        let defaults = CalibrationDefaults {
+            version: "ift-two-catch-v2",
+            ..CalibrationDefaults::IFT_TWO_CATCH_V1
+        };
+        self.fit_with_exponents(&defaults, 20, 270, MAX_POWERS)
+    }
+
+    /// Reproduce the fixed 1.25 calibration used in releases up to 2.1.0.
+    /// This keeps the original comparison experiments independently runnable.
+    ///
+    /// # Errors
+    /// Returns NumericallyInconclusive if no usable material can be replayed.
+    pub fn fit_v1(&self) -> Result<CatalogueFit, CatalogueFitError> {
         self.fit_with_defaults(&CalibrationDefaults::IFT_TWO_CATCH_V1, 20, 270)
     }
 
-    /// Use explicit defaults, mechanical substeps per ms and a per-solve
+    /// Hold the supplied exponent fixed. Use mechanical substeps per ms and a per-solve
     /// evaluation allowance, e.g. for a held-out specimen or grid refinement.
     ///
     /// # Errors
@@ -107,23 +129,14 @@ impl SingleRopeRatings {
             evaluations_per_solve,
             &mut fallback,
         );
-        let (trial, status) = match closest {
-            Some(fit) => {
-                let error = fit.selected.prediction.static_elongation - self.static_elongation();
-                let status = if error.abs() <= WIDEN_ABOVE {
-                    CatalogueFitStatus::Matched
-                } else {
-                    CatalogueFitStatus::DynamicMatch
-                };
-                (fit.selected, status)
-            }
-            None => (
-                fallback.ok_or(CatalogueFitError::NumericallyInconclusive)?,
-                CatalogueFitStatus::Approximate,
-            ),
-        };
-        // Rebuild using the selected trial gauge. In all three fit modes
-        // the cached prediction was replayed at exactly these coordinates.
+        let trial = closest
+            .map(|fit| fit.selected)
+            .or(fallback)
+            .ok_or(CatalogueFitError::NumericallyInconclusive)?;
+        // A partial fit may have moved the static gauge. Rebuild with that
+        // gauge and this trial's power, then verify the exact coefficients
+        // the caller will receive. Do this before comparing different powers
+        // so an unrepeatable trial cannot displace a usable material.
         let material = self
             .trial_material_at_static(
                 defaults,
@@ -132,11 +145,20 @@ impl SingleRopeRatings {
                 trial.trial_static_elongation,
             )
             .ok_or(CatalogueFitError::NumericallyInconclusive)?;
-        let prediction = trial.prediction;
+        let prediction = material
+            .predict_ratings(substeps_per_ms)
+            .ok_or(CatalogueFitError::NumericallyInconclusive)?;
         let residuals = RatingResiduals {
             impact_force_n: prediction.impact_force_n - self.impact_force_n(),
             dynamic_elongation: prediction.dynamic_elongation - self.dynamic_elongation(),
             static_elongation: prediction.static_elongation - self.static_elongation(),
+        };
+        let status = if !dynamic_match(self.dynamic_errors(&prediction)) {
+            CatalogueFitStatus::Approximate
+        } else if residuals.static_elongation.abs() <= WIDEN_ABOVE {
+            CatalogueFitStatus::Matched
+        } else {
+            CatalogueFitStatus::DynamicMatch
         };
         // Bounds are the individual extrema of the four IFT CSV header ratings.
         let inside = (7180.0..=8350.0).contains(&self.impact_force_n())

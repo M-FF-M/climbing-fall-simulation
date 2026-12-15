@@ -40,7 +40,7 @@ def main():
     # The native example checks a fresh rig replay against the solver's
     # cached prediction before printing the coefficients at full precision.
     command = ["cargo", "run", "--quiet", "--offline", "--locked", "--release", "-p", "fall-core",
-               "--example", "catalogue_fit", "--", *map(str, targets), "--synthetic"]
+               "--example", "catalogue_fit", "--", *map(str, targets), "--synthetic-v1"]
     result = subprocess.run(command, cwd=ROOT, check=True, stdout=subprocess.PIPE, text=True)
     fit, = csv.DictReader(result.stdout.splitlines())
     material = {k: float(fit[k]) for k in ("K_N", "p", "Kr0_N", "Kr1_N", "tau_s", "b_s")}

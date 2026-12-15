@@ -150,9 +150,9 @@ async function roundTrip(model,estimate,engine,count) {
         fieldById('change-elasticity-setup').click();
     const rated = model==='power-law' || estimate;
     if (rated) {
-        setField('impact-force',8.4);
-        setField('dynamic-elongation',34);
-        setField('static-elongation',6.3);
+        setField('impact-force',estimate ? 8.4 : 8.8);
+        setField('dynamic-elongation',estimate ? 34 : 32);
+        setField('static-elongation',estimate ? 6.3 : 9.3);
     } else setField('elasticity-constant',0.092);
     if (model==='power-law') await readyToFit();
     const compliance = fieldById('elasticity-constant').value;
@@ -217,6 +217,8 @@ async function roundTrip(model,estimate,engine,count) {
     if (fit) {
         const fresh = setupLayout.setupMaskSettings['rope-fit'];
         requireSetup(fresh!==fit && JSON.stringify(fresh.material)===JSON.stringify(fit.material),'Stale or changed fit');
+        if (fit.calibrationVersion==='ift-two-catch-v2')
+            requireSetup(fresh.material.exponent===1.40 && fresh.status==='Matched','Lost alternative power on import');
     }
     nextStep('physics-setup');
     requireSetup(JSON.stringify(await saveSetup())===JSON.stringify(before),'Round trip changed '+model);

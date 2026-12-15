@@ -17,14 +17,23 @@ function close(label, actual, expected, tolerance) {
     return difference;
 }
 
-function compare(inputs, status, outside) {
-    const [header, values] = nativeExample("catalogue_fit", ...inputs).trim().split(/\r?\n/);
+function compare(inputs, status, outside, power, v1 = false) {
+    const args = v1 ? [...inputs, "--v1"] : inputs;
+    const [header, values] = nativeExample("catalogue_fit", ...args).trim().split(/\r?\n/);
     const fields = header.split(",");
     const native = Object.fromEntries(values.split(",").map((value, i) => [fields[i], value]));
-    const fit = fitSingleRope(wasm, ...inputs);
+    // Both entry points write the same record. Copy it before any later fit.
+    const api = v1 ? {memory: wasm.memory, fall_fit_single_rope: wasm.fall_fit_single_rope_v1} : wasm;
+    const started = performance.now();
+    const fit = fitSingleRope(api, ...inputs);
+    const ms = Math.round(performance.now() - started);
     assert.equal(fit.status, status);
     assert.equal(fit.status, native.status);
     assert.equal(fit.calibrationVersion, native.version);
+    assert.equal(fit.calibrationVersion, v1 ? "ift-two-catch-v1" : "ift-two-catch-v2");
+    assert.equal(fit.material.exponent, power);
+    assert.equal(Number(native.p), power);
+    console.log("  Exponent", power, "Wasm wall time (ms)", ms);
     assert.equal(fit.outsideIftRatingRanges, outside);
     assert.equal(String(outside), native.outside_ift);
 
@@ -57,7 +66,9 @@ function compare(inputs, status, outside) {
     return fit;
 }
 
-const matched = compare([8.0, 32, 7.0], "Matched", false);
+const matched = compare([8.0, 32, 7.0], "Matched", false, 1.25);
+const control = compare([8.0, 32, 7.0], "Matched", false, 1.25, true);
+assert.deepEqual(matched.material, control.material);
 const original = structuredClone(matched);
 const m = matched.material;
 assert.equal(wasm.fall_drop_start(m.forceScaleN, m.exponent, m.initialStiffnessN,
@@ -68,8 +79,14 @@ function dropSample(steps) {
     return Array.from(new Uint8Array(wasm.memory.buffer, address, 5 * 8));
 }
 const activeSample = dropSample(1000);
-compare([9.0, 40, 6.0], "Approximate", true);
-compare([8.35, 32, 2.0], "DynamicMatch", true);
+compare([8.8, 32, 5.5], "Matched", true, 1.25);
+compare([8.8, 32, 9.3], "DynamicMatch", true, 1.25, true);
+compare([8.8, 32, 9.3], "Matched", true, 1.40);
+compare([8.85, 32.5, 9.35], "Matched", true, 1.50);
+for (const fixed of [true, false]) {
+    compare([9.0, 40, 6.0], "Approximate", true, fixed ? 1.25 : 1.50, fixed);
+    compare([8.35, 32, 2.0], "DynamicMatch", true, fixed ? 1.25 : 1.10, fixed);
+}
 
 // The native research capture can use this measured 43.74% elongation.
 // The browser's manufacturer entry point still accepts at most 40%.

@@ -18,10 +18,11 @@ const root = host.root;
 const replays = process.argv.includes('--replays');
 const exportsTest = process.argv.includes('--exports');
 const setups = process.argv.includes('--setups');
-const controls = setups || exportsTest || replays || process.argv.includes('--controls');
-const fitted = process.argv.includes('--fitted');
+const boa = process.argv.includes('--boa-5us') ? '5' : process.argv.includes('--boa') ? '10' : '';
+const controls = boa || setups || exportsTest || replays || process.argv.includes('--controls');
+const fitted = boa || process.argv.includes('--fitted');
 const immediate = process.argv.includes('--immediate');
-const args = host.args.filter(arg => !['--controls','--fitted','--replays','--exports','--setups','--immediate'].includes(arg));
+const args = host.args.filter(arg => !['--controls','--fitted','--boa','--boa-5us','--replays','--exports','--setups','--immediate'].includes(arg));
 const browser = args[0] ?? (process.platform === 'win32'
     ? path.join(process.env['ProgramFiles(x86)'], 'Microsoft/Edge/Application/msedge.exe') : 'chromium');
 const executable = host.packaged ? host.executable : path.resolve(args[1] ?? host.executable);
@@ -198,7 +199,7 @@ async function main() {
         const downloads = (exportsTest || setups) && downloadFolder(temp,'profile');
         edge = spawn(browser,['--headless','--disable-gpu','--disable-extensions','--disable-background-networking',...offline,
             '--no-first-run','--no-default-browser-check','--user-data-dir='+path.join(temp,'profile'),
-            base+'/?replyPort='+receiver.address().port+(fitted ? '&fitted' : '')+(immediate ? '&immediate' : '')],
+            base+'/?replyPort='+receiver.address().port+(fitted ? '&fitted' : '')+(immediate ? '&immediate' : '')+(boa ? '&boa='+boa : '')],
             {stdio:'ignore',windowsHide:true});
         // The preview suite also follows the slings through two catches
         // in each engine, with native and WebAssembly runs in sequence.
@@ -208,6 +209,8 @@ async function main() {
         if (downloads) await checkDownload(downloads,result);
         if (controls) {
             for (const line of result.checks) console.log(line);
+            if (fitted && !host.packaged && !setups && !exportsTest && !replays)
+                assert.deepEqual(result.fitVersions,['ift-two-catch-v2','ift-two-catch-v2']);
             // Start the test itself as a classic script. The application
             // loads its local worker bundle without a server.
             const file = path.join(site,'file-test.html');
@@ -221,6 +224,7 @@ async function main() {
             replyPath = '/result/'+randomUUID();
             const url = pathToFileURL(file);
             if (fitted) url.searchParams.set('fitted','');
+            if (boa) url.searchParams.set('boa',boa);
             if (immediate) url.searchParams.set('immediate','');
             url.searchParams.set('replyPort',receiver.address().port);
             url.searchParams.set('replyPath',replyPath);
@@ -238,6 +242,7 @@ async function main() {
                 return;
             }
             assert.equal(direct.filePlayback,'passed');
+            if (fitted && !host.packaged && !replays) assert.equal(direct.fitVersion,'ift-two-catch-v2');
             console.log(replays ? 'Direct file launch played the Rust capture with animation and force graphs.' :
                 'Direct file launch completed '+direct.engine+' with '+direct.frames+' frames, animation and graphs.');
             return;

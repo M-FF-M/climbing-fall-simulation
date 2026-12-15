@@ -4,7 +4,7 @@ use fall_core::ratings::{CalibrationDefaults, SingleRopeRatings, fit_single_rope
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    let usage = "catalogue_fit peak_kN dynamic_pct static_pct [--synthetic | --defaults p rho tau_seed_s b_slope b_intercept_s substeps_per_ms]";
+    let usage = "catalogue_fit peak_kN dynamic_pct static_pct [--v1 | --synthetic | --synthetic-v1 | (--defaults | --policy) p rho tau_seed_s b_slope b_intercept_s substeps_per_ms]";
     let [peak, dynamic, gauge, options @ ..] = args.as_slice() else {
         return Err(usage.into());
     };
@@ -13,12 +13,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // the host supplies training-only defaults and may refine the integration step.
     let (fit, substeps) = match options {
         [] => (fit_single_rope(peak, dynamic, gauge)?, 20),
-        [flag] if flag == "--synthetic" => {
-            let target = SingleRopeRatings::from_synthetic(peak, dynamic, gauge)
-                .map_err(|e| format!("invalid synthetic rating {e:?}"))?;
-            (target.fit()?, 20)
+        [flag] if matches!(flag.as_str(), "--v1" | "--synthetic" | "--synthetic-v1") => {
+            let target = if flag == "--v1" {
+                SingleRopeRatings::from_catalogue(peak, dynamic, gauge)
+            } else {
+                SingleRopeRatings::from_synthetic(peak, dynamic, gauge)
+            }
+            .map_err(|e| format!("invalid rating {e:?}"))?;
+            let fit = if flag == "--synthetic" {
+                target.fit()?
+            } else {
+                target.fit_v1()?
+            };
+            (fit, 20)
         }
-        [flag, p, rho, seed, slope, intercept, steps] if flag == "--defaults" => {
+        [flag, p, rho, seed, slope, intercept, steps]
+            if flag == "--defaults" || flag == "--policy" =>
+        {
             let defaults = CalibrationDefaults {
                 version: "supplied",
                 exponent: p.parse()?,
@@ -30,7 +41,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let target = SingleRopeRatings::from_catalogue(peak, dynamic, gauge)
                 .map_err(|e| format!("invalid catalogue rating {e:?}"))?;
             let steps = steps.parse()?;
-            (target.fit_with_defaults(&defaults, steps, 270)?, steps)
+            // Same calibration and grid for both comparisons. Only the
+            // eligibility of additional exponents changes.
+            let fit = if flag == "--policy" {
+                target.fit_with_exponents(&defaults, steps, 270, 4)?
+            } else {
+                target.fit_with_defaults(&defaults, steps, 270)?
+            };
+            (fit, steps)
         }
         _ => return Err(usage.into()),
     };

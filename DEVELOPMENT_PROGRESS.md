@@ -2,6 +2,8 @@
 
 Phase H is complete. The [updated Rust solver](scenarios/comparisons/split-refinement/README.md#verification-in-the-rust-core) and [handbook pp. 109–110](docs/physics/physics.pdf#page=109) cover the UIAA force drop. [How a climbing rope catches a fall](docs/physics/companion/rope-physics.pdf) introduces the power-law rope and route mechanics in ten pages. The [Windows x64 2.1.0 package](distribution/README.md#version-210) includes the solver correction. A clean Windows check, Linux and macOS packaging, and publication via GitHub Releases remain open.
 
+[Phase I](DEVELOPMENT_PLAN.md#phase-i-fit-alternative-power-law-exponents) is complete. The [exponent study](measurements/drop_fit/exponents/README.md) and [handbook, pp. 111–113](docs/physics/physics.pdf#page=111) cover the updated 1D fitter and fixed-power controls. Both the checkout and the [Windows 2.2.0 package](distribution/README.md#version-220) use `ift-two-catch-v2`. The [Boa comparison](measurements/drop_fit/exponents/README.md#how-rounding-affects-the-boa-replay) shows how last-bit rounding differences grow during the 3D fall.
+
 | Completed | Evidence |
 |---|---|
 | Analyzed the four IFT drop tests, aligned force and displacement, and compared rope laws and fitting from three manufacturer ratings. | [Measurement report](measurements/drop_fit/README.md) |
@@ -854,3 +856,53 @@ Two pdfLaTeX passes produced 10 pages with no final warnings or overflowing boxe
 Updated the UI version, all three Cargo manifests and both lockfiles. Ran `python -B distribution/build_windows.py`, refreshed both WebAssembly delivery modes and saved the [Windows ZIP](distribution/releases/2.1.0/fall-windows-x64.zip) and [checksum](distribution/releases/2.1.0/fall-windows-x64.zip.sha256) alongside the unmodified 2.0.0 release. Packaging the same executable twice produced the same 1,916,247 bytes. After a fresh link the only changes were 24 bytes of executable timestamps and debug information. Kept the archive tested in Edge and through the launcher. The [README](README.md#physics-reports) links the three physics reports and lists the two missing platforms.
 
 Formatting, 286 workspace tests and five CLI tests passed. The [package checks](distribution/README.md#version-210) covered the default fall, early stopping, direct file launch, both Rust engines, JavaScript, fitting, named saves, setup files, exports and replay. The packaged CLI and launcher produced identical 49-frame recordings for the original UIAA case through 1.205 s. At 40 FPS the nine spatial mean force samples from 1.0 to 1.2 s differed from the [H1b results](scenarios/comparisons/split-refinement/catch.csv) by less than 0.001 N. The worker check stayed within 0.07 N on both original cases.
+
+### 2026-12-14 · I1 reference cases · about 9 minutes · 0 production core lines · 0 test-only Rust lines
+
+[reference.py](measurements/drop_fit/exponents/reference.py) reproduces the four reported dynamic elongations to 0.01 percentage point from the measured pre-drop heights. The [fixed controls](measurements/drop_fit/exponents/fixed.csv) include three full matches, two dynamic matches, a finite approximation and an invalid dynamic rating. With the pooled 1.25 calibration the Boa reaches 7.62621% static at 15 s. The exact product declaration and the limits of interpreting it are recorded in [Phase I](DEVELOPMENT_PLAN.md#phase-i-fit-alternative-power-law-exponents).
+
+### 2026-12-14 · I2 exponent sweep · about 2 minutes · 0 production core lines · 0 test-only Rust lines
+
+[sweep.py](measurements/drop_fit/exponents/sweep.py) ran 144 independent native fits, with all 72 pairs agreeing on status at 50 and 25 µs. The maximum static change was 0.00075 percentage points. The 1.40 exponent fits six of eight rounding corners for the Boa, 1.50 all eight, and 1.25 none. The 2% static case prefers smaller powers. On four concurrent jobs the median 50 µs times ranged from 0.30 s (UI) to 2.34 s (approximation), including process launch. Carry 1.10, 1.40 and 1.50 forward alongside the control and two wider comparison powers.
+
+### 2026-12-14 · I3 held-out replay and selection · about 2 minutes · 0 production core lines · 0 test-only Rust lines
+
+[histories.py](measurements/drop_fit/exponents/histories.py) regenerated the other-three-rope priors, then scored 24 fits and 32 training-rule perturbations. At powers 1.10, 1.25, 1.40 and 1.50 the mean absolute first-apex errors were 8.53, 4.64, 8.36 and 12.61 cm. Halving the set fraction or disabling shortening worsened the rebound substantially. Keep both rules. Retain every full match at 1.25. For a low static prediction try 1.40 then 1.50, for a high one 1.10. In the absence of a dynamic match consider both directions. Compare partial results by static error after matching both fall ratings, then by scaled dynamic error otherwise. Keep the 0.01–15 s limits. A full fixed-1.25 Wasm search took 2.67 s for the Boa and 3.68 s for 9/40/6 on this machine. Check the additional cost before browser integration. The owner authorized I1–I9 together.
+
+### 2026-12-14 · I4 bounded search · about 2 minutes · 109 production core lines · 90 test-only Rust lines
+
+[fit_with_exponents](crates/fall-core/src/ratings/exponents.rs) accepts an explicit work limit up to four powers including the reference. Each fixed-power attempt keeps its own inner evaluation limit. Failed trials cannot erase a previous result. The public three-number entry still uses the fixed calibration at this checkpoint. `cargo test --release --locked --offline -p fall-core --test exponent_fit` passed five checks including zero and exhausted budgets, a failed first trial, identical full fits and a rounding corner requiring 1.50.
+
+### 2026-12-14 · I5 selection and independent replay · about 1 minute · 35 production core lines · 41 test-only Rust lines
+
+The [catalogue entry](crates/fall-core/src/ratings/catalogue.rs) now uses the bounded search. Classification and signed residuals come from a fresh replay of each fixed-power finalist. The solver and final replay share the 0.001 N and 0.00001 percentage point stopping checks. `cargo test --release --locked --offline -p fall-core --test exponent_fit --test catalogue_fit` passed 13 tests. This includes the original fixed-power SciPy comparison, the synthetic capture, missing replays, and a full 8.8/32/9.3 fit at 1.40.
+
+### 2026-12-14 · I6 production validation · about 2 minutes · 0 production core lines · 0 test-only Rust lines
+
+[validate.py](measurements/drop_fit/exponents/validate.py) checked 30 cases including the 25 µs repeats. All eight rounding corners matched. The held-out materials and synthetic reference retained their original coefficients. Halving the step changed first-apex errors by at most 0.025 cm. At 8.35/32/2 the remaining static error fell from +1.860 to +1.066 percentage points. At 9/40/6 the fall ratings improved at the expense of static accuracy. The initial search took 6.95 s native and 14.20 s in Node WebAssembly for that approximation. Add I6a to investigate the cost before deploying. The [example](crates/fall-core/examples/catalogue_fit.rs) now accepts historical and supplied policy inputs.
+
+### 2026-12-14 · I6a screen expensive misses · about 3 minutes · 55 production core lines · 19 test-only Rust lines
+
+[screen.py](measurements/drop_fit/exponents/screen.py) compared 48 fixed-power pairs at 500 and 50 µs. Their scaled dynamic norms changed by less than 0.016. Only after a finite approximation at 1.25, the search orders extra powers with the coarse solve. It skips a power only when its estimate exceeds the current full-grid error by more than 0.10. This empirical margin can miss a branch outside the test set. All 12 tested winners agreed with independent full searches. The same Node Wasm timing for 9/40/6 fell from 14.20 to 8.79 s. All 14 targeted Rust tests passed.
+
+### 2026-12-14 · I7 native and WebAssembly · about 3 minutes · 19 production core lines · 10 test-only Rust lines
+
+The public policy now reports `ift-two-catch-v2`. `fit_v1()`, `catalogue_fit --v1` and `fall_fit_single_rope_v1` preserve fixed-power comparisons, including the original synthetic and handbook scripts. `node crates/fall-wasm/check-fit.mjs` checked ten fits including both versions, all four selected powers and unchanged active drop state. Maximum relative coefficient difference was below 1.6 × 10⁻¹⁰. `node crates/fall-cli/build-worker.mjs` regenerated the served assets and the local-file bundle. Rebuilt the native release CLI locally. Windows package 2.1.0 remains as published. Browser timing is recorded in I8.
+
+### 2026-12-14 · I8 browser integration · about 9 minutes · 0 production core lines · 0 test-only Rust lines
+
+[Power-law controls](resources/user-interface/rope-setup.js) display the selected power and explain the fallback. In Edge, `node crates/fall-cli/verify-preview.cjs` with `--controls --fitted`, `--setups` and `--replays` verified switching, caching, rating errors, editable setup refits and existing recordings over HTTP and directly from disk. The 8/32/2 case carried 1.10 to both 3D engines and differed by less than 0.01 N in rope-end samples. The separate `--boa` diagnostic passed identical 1.40 coefficients to both hosts and preserved them in the recording. The difficult 9/40/6 fit took 8.61 s from edit to result in this Edge run.
+
+**Open 3D discrepancy.** In the new Boa diagnostic the host differences exceed the earlier fixture’s 10 N sample and 5 N averaged-load thresholds. At 70 nominal segments, 200 FPS, 10 µs steps and a 0.25 s hold, differences reached 38.80 N instantaneous and 14.43 N on a 50 ms average. Peak difference was 6.15 N and climber height differed by at most 0.95 mm. Neither immediate release nor 5 µs steps eliminated it. Keep the existing regression bounds and the 3D law unchanged. The [comparison notes](measurements/drop_fit/exponents/README.md#spatial-replay) separate this finding from the 1D fit. One replay check hit a temporary Edge profile cleanup race after the browser checks. A repeat completed successfully.
+
+### 2026-12-14 · I9 handbook and reproduction · about 12 minutes · 0 production core lines · 0 test-only Rust lines
+
+Added [three pages](docs/physics/physics.pdf#page=111) with the loaded gauge calculation, two full calibration examples, held-out errors, the decision rule and fallback. [exponent_choice.py](docs/physics/plots/exponent_choice.py) regenerated the four TikZ panels and both tables from the study and native drop replays. Two passes of `pdflatex -interaction=nonstopmode -halt-on-error physics.tex` produced 113 pages with no warnings or overfull boxes. Checked the rendered pages and preserved all previous page numbers. Updated [fitting instructions](README.md#fit-a-rope-from-its-three-manufacturer-ratings-in-webassembly), [UI notes](crates/fall-cli/README.md#rope-models-and-manufacturer-ratings) and the [study guide](measurements/drop_fit/exponents/README.md#reproduce).
+
+Final checks included `cargo +stable fmt --all -- --check`, 293 passing workspace tests and five passing CLI tests. The synthetic fit JSON and the full-precision values of all four historical catalogue controls and 27 rounding cases were reproduced with v1. The new sweep and held-out comparisons were rerun with the final binary. The largest production core addition was 109 lines in I4. All nine confirmed chunks and I6a finished in about 45 minutes. No package or Git commit was produced.
+
+### 2026-12-15 · Boa comparison and Windows 2.2.0 · 0 production core lines · 0 test-only Rust lines
+
+Reproduced the [Boa sample differences](measurements/drop_fit/exponents/README.md#how-rounding-affects-the-boa-replay) outside the UI. The first observed mismatch was a single floating-point increment in the spring power. A temporary build with common math routines gave identical output across 1,001 frames. Found no implementation bug during the time-limited investigation. Kept the production solver and comparison thresholds unchanged.
+
+Added the reference lengths for peak and dynamic elongation below **Key statistics**. Updated the UI and Rust version numbers and built the [Windows 2.2.0 ZIP](distribution/README.md#version-220). Verified the checksum, extracted files, service, CLI, legacy and current recordings, fitted runs and version display. One direct-file fit timed out during parallel Rust compilation. Repeating the same Edge check after compilation passed with the original timeout. Formatting, all 293 workspace tests and all five CLI tests passed.

@@ -1,6 +1,6 @@
 # Portable Windows x64 preview
 
-[Download version 2.1.0 for Windows x64](releases/2.1.0/fall-windows-x64.zip?raw=true) · [SHA-256 checksum](releases/2.1.0/fall-windows-x64.zip.sha256)
+[Download version 2.2.0 for Windows x64](releases/2.2.0/fall-windows-x64.zip?raw=true) · [SHA-256 checksum](releases/2.2.0/fall-windows-x64.zip.sha256)
 
 Extract **fall-windows-x64.zip** in full. Double-click **Start Fall.cmd**, keep the window open and open the printed address in a browser. Select **Rust on this computer** on the final setup screen. The default port stays at 8000 so the browser can find previous saves. The [included guide](windows/README.txt) covers another port, batch runs and opening a recording.
 
@@ -83,6 +83,14 @@ try {
 In the printed test directory, open `fall-windows-x64\Start Fall.cmd`. Open the address it prints and load `sample.fallcap` with **Load from file**. Verify that the animation and force graphs advance. Try a new native fall, then the browser Rust and JavaScript engines. Open `index.html` directly to check the power-law fit, Rust in browser, JavaScript and file playback without the service. Close the server and remove the temporary folder when finished.
 
 ## Verification status
+
+### Version 2.2.0
+
+The [2.2.0 preview](releases/2.2.0/) was built on 2026-12-15. It adds the [variable-exponent fitter](../measurements/drop_fit/exponents/README.md) and explains the two elongation percentages below **Key statistics**. The ZIP contains 1,924,141 bytes. Check it against the [SHA-256 checksum](releases/2.2.0/fall-windows-x64.zip.sha256).
+
+Verified the extracted files and the build's DLL imports. The service and CLI wrote identical recordings for a full fall and two early stops. The default fall reproduced the reference heights and climber-end force at all 4,001 frames.
+
+Headless Edge verified fitted falls, the menu notes and the displayed version through the local service and by opening the extracted HTML directly. Legacy and current recordings played back correctly, including a 638-frame native run. Testing on a clean Windows image remains open.
 
 ### Version 2.1.0
 

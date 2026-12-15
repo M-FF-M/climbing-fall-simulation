@@ -77,7 +77,7 @@ class RopeSetup {
     const descriptions = {
       linear: 'JavaScript only. The spring force is proportional to the strain. Enter the elasticity constant directly.',
       sls: 'JavaScript or Rust. The SLS model combines elastic stretch with delayed recovery. The stiffness split and relaxation time are fixed.',
-      'power-law': 'Rust only. The power-law fitter uses the three ratings below to estimate rope parameters in a 1D test with an 80 kg mass.'
+      'power-law': 'Rust only. The fitter simulates a 1D fall with an 80 kg mass. It starts with spring exponent p = 1.25 and tries other exponents if needed. Impact force and dynamic elongation take priority.'
     };
     this.form.querySelector('#rope-model-info').textContent = descriptions[this.active];
     this.form.querySelector('#sls-estimate-row').hidden = !sls;
@@ -149,7 +149,7 @@ class RopeSetup {
       this.showFit(this.cached);
       return;
     }
-    this.status.textContent = 'Fitting the power-law rope…';
+    this.status.textContent = 'Fitting the power-law rope… Trying several exponents can take a few seconds.';
     // Let a user finish typing a decimal before starting the bounded search.
     this.timer = setTimeout(() => this.startFit(ratings), 300);
   }
@@ -190,7 +190,12 @@ class RopeSetup {
       DynamicMatch: 'The power-law fit matches impact force and dynamic elongation. Static elongation differs.',
       Approximate: 'Approximate power-law fit. The search could not match both dynamic ratings within tolerance.'
     };
-    this.status.textContent = messages[fit.status] +
+    // Display the actual spring power. A successful alternative can give
+    // a different rebound even if the three ratings agree equally well.
+    const power = fit.material.exponent;
+    const choice = power === 1.25 ? ' The spring exponent is p = 1.25.' :
+      ' The fitter selected p = ' + power.toFixed(2) + ' after p = 1.25 missed at least one rating.';
+    this.status.textContent = messages[fit.status] + choice +
       (fit.outsideIftRatingRanges ? ' The fit extrapolates beyond the measured IFT rating ranges.' : '');
     const {predicted, residuals} = fit;
     const rows = [

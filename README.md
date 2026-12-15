@@ -2,7 +2,7 @@
 
 Simulate a climbing fall, replay the motion and inspect graphs of force, rope stretch, energy and position. The simulator is a work in progress.
 
-**[Run in your browser](https://m-ff-m.github.io/climbing-fall-simulation/)** · **[Download for Windows x64](distribution/releases/2.1.0/fall-windows-x64.zip?raw=true)** (v2.1.0, 1.83 MiB) · [Windows setup](#windows-x64-preview)
+**[Run in your browser](https://m-ff-m.github.io/climbing-fall-simulation/)** · **[Download for Windows x64](distribution/releases/2.2.0/fall-windows-x64.zip?raw=true)** (v2.2.0, 1.84 MiB) · [Windows setup](#windows-x64-preview)
 
 ## Physics reports
 
@@ -20,9 +20,11 @@ The [JavaScript SLS reference captures](baselines/js-sls/README.md) include down
 
 Open `index.html` directly or use the hosted page. Both support JavaScript and **Rust in browser** (WebAssembly). For **Rust on this computer**, start [`fall serve`](crates/fall-cli/README.md#native-loopback-service) and open the address it prints.
 
-Select **Power law with recovery** under **Rope properties** to fit the rope from the manufacturer’s impact force, static elongation and dynamic elongation. The form shows the 1D fit and rating errors. Choose either Rust engine for the 3D fall. The standard linear solid (SLS) keeps its approximate elasticity estimate. [Model controls and switching](crates/fall-cli/README.md#rope-models-and-manufacturer-ratings) · [Four-second Rust replays](captures/rust-default/README.md)
+Select **Power law with recovery** under **Rope properties** to fit the rope from the manufacturer’s impact force, static elongation and dynamic elongation. The form shows the spring exponent, the 1D predictions and the signed rating errors. Choose either Rust engine for the 3D fall. The standard linear solid (SLS) keeps its approximate elasticity estimate. [Model controls and switching](crates/fall-cli/README.md#rope-models-and-manufacturer-ratings) · [Four-second Rust replays](captures/rust-default/README.md)
 
-In version 2.1.0, both Rust engines can temporarily reduce the time step when a highly loaded rope segment splits beside a carabiner. This corrects a sudden force drop seen in some UIAA falls. [Force curves and explanation, handbook pp. 109–110](docs/physics/physics.pdf#page=109)
+In version 2.2.0, the fitter in both the browser and the Windows package tries the original exponent of 1.25 first and keeps every complete match. If needed, it refits at other powers, prioritizing impact force and dynamic elongation. For example, 8.8 kN, 32% dynamic and 9.3% static match at 1.40. Different materials can match the same label and rebound differently. [Handbook, pp. 111–113](docs/physics/physics.pdf#page=111) · [Results and reproduction](measurements/drop_fit/exponents/README.md)
+
+Since version 2.1.0, both Rust engines can temporarily reduce the time step when a highly loaded rope segment splits beside a carabiner. This corrects a sudden force drop seen in some UIAA falls. [Force curves and explanation, handbook pp. 109–110](docs/physics/physics.pdf#page=109)
 
 On the first setup screen, use **Load from file** to open a saved JSON replay or a compact `.fallcap` recording. Playback works with both formats even when you open `index.html` directly.
 
@@ -58,11 +60,11 @@ If the selected engine is unavailable, the form identifies a compatible alternat
 
 ## Windows x64 preview
 
-1. Download the [portable Windows x64 ZIP](distribution/releases/2.1.0/fall-windows-x64.zip?raw=true) and extract the entire folder. Version 2.1.0 is an unsigned preview. No installation is required.
+1. Download the [portable Windows x64 ZIP](distribution/releases/2.2.0/fall-windows-x64.zip?raw=true) and extract the entire folder. Version 2.2.0 is an unsigned preview. No installation is required.
 2. Double-click **Start Fall.cmd**, leave the window open and open the address it prints in your browser.
 3. Choose **Rust on this computer** on the final setup screen to run the native engine. Close the command window when you finish.
 
-You can also run the included `fall.exe` from PowerShell. [SHA-256 checksum](distribution/releases/2.1.0/fall-windows-x64.zip.sha256) · [Included guide](distribution/windows/README.txt) · [Build and test the package](distribution/README.md)
+You can also run the included `fall.exe` from PowerShell. [SHA-256 checksum](distribution/releases/2.2.0/fall-windows-x64.zip.sha256) · [Included guide](distribution/windows/README.txt) · [Build and test the package](distribution/README.md)
 
 ## Run a resolved fall locally
 
@@ -130,6 +132,12 @@ The script builds the native example and the standalone `fall_wasm.wasm` offline
 ### Fit a rope from its three manufacturer ratings in WebAssembly
 
 The headless JavaScript function `fitSingleRope(instance.exports, 8.0, 32, 7.0)` takes impact force in kN followed by dynamic and static elongation in percent. It returns the six material coefficients, reconstructed ratings, signed residuals, fit status, calibration version and a flag for ratings outside the four-rope IFT sample. Invalid input identifies the offending field. A search that produces no usable material returns `NumericallyInconclusive`. [JavaScript function](crates/fall-wasm/ratings.mjs) · [Rust adapter](crates/fall-wasm/src/ratings.rs)
+
+The current policy reports `ift-two-catch-v2`. The material’s `exponent` field identifies the selected power. `SingleRopeRatings::fit_v1()` in native Rust and `fall_fit_single_rope_v1` in WebAssembly retain the earlier policy. To compare the two from the command line, run the command below again with `--v1` appended.
+
+```sh
+cargo run --release --locked --offline -p fall-core --example catalogue_fit -- 8.8 32 9.3
+```
 
 To compare the fit with native Rust for all three successful result types, run this from the repository root.
 

@@ -10,6 +10,7 @@ mod closest_static;
 mod correction;
 mod defaults;
 mod exact_static;
+mod exponents;
 mod fixed_time;
 mod prediction;
 mod seed;

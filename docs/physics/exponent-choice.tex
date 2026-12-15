@@ -1,0 +1,169 @@
+% !TEX root = physics.tex
+\section*{When three ratings require a different spring exponent}
+\label{exponent-choice}
+Consider the \href{https://edelrid.com/eu-de/sport/seile/boa-9-8mm-mit-seilsack-liner}{EDELRID Boa 9.8\,mm with LINER}.
+The published single-rope ratings are 8.8\,kN impact force, 32\% dynamic
+elongation and 9.3\% static elongation. The fixed-power calculation from
+the first part of this handbook reproduces both fall ratings. Its closest
+static result is only 7.626\%. What constrains the fit?
+
+\textbf{Keep the reference lengths separate.}
+Write $H$ for depth below the orifice, positive downwards, and include
+the fixed $a=0.300$\,m of active rope on the other side. With $H_0$ the
+depth under the hanging 80\,kg mass before the drop and $H_{\max}$ its
+maximum depth during the first catch, the two fractional ratings are
+\[
+  d=\frac{H_{\max}-H_0}{H_0+a},
+  \qquad s=\frac{L_{80}-L_5}{L_5}.
+\]
+The static test uses lengths on a separate gauge under 5 and 80\,kg.
+In the drop test, the loaded reference includes both sides of the
+orifice. The IFT files give $H_0$ directly. For example, the first
+drop yields $(3582-2581)/(2581+300)=0.34745$ to five decimal places.
+The four reconstructed percentages are 34.74, 33.24, 32.03 and 27.09.
+
+For a new rope, estimate the pre-drop depth by equilibrium on the initial
+branch, with $L=2.60$\,m unloaded and $W=(80\,\mathrm{kg})g$. This gives
+\[
+  H_0=L\left[1+(W/K)^{1/p}+W/K_{r0}\right]-a .
+\]
+This neglects any remaining creep during the hold. It also explains why
+equal $s$ need not imply equal $H_0$. The 5\,kg reference itself depends
+on how the two springs share the extension.
+
+\textbf{How the power changes the stiffness.}
+A tension increase by a factor $r$ multiplies the instantaneous elastic
+strain $(T/K)^{1/p}$ by $r^{1/p}$. Increasing $p$ reduces that ratio.
+The rope can stretch more under a hanging weight relative to its
+extension at high tension. Refit $K$, $K_{r0}$ and the recovery time
+$\tau$ for every power. The slow spring still softens at $2W$ and the
+shortening rule still uses the fitted $\tau$.
+
+\begin{center}\small
+\begin{tabular}{r r r r r r}
+$p$ & $K$ (kN) & $K_{r0}$ (kN) & $\tau$ (s) & Static (\%) & Error (pp)\\ \hline
+\input{plots/power-choice-ratings.tex}
+\end{tabular}
+\end{center}
+All four rows reproduce the two fall ratings. The first two reach the
+15\,s search limit. Slowing the retarded strain during the catch lets us
+increase the equilibrium elongation while keeping the dynamic extension
+fixed. At $p=1.25$ this adjustment runs out of room. The 15\,s cap
+limits extrapolation beyond the fitted ropes. It does not establish a
+physical upper bound. The last two rows illustrate the ambiguity left by
+three ratings.
+
+{\small The \href{https://avs.edelrid.com/images/attribut/71079_71245-06_Boa___9-8_mm_from_2012_EU-Conf.pdf}{product declaration}, field 6.1,
+cites EN 892:2012+A1:2016. The IFT data agree with the amended convention.
+The 2012 text used a fixed 2.80\,m divisor. A product declaration alone
+does not identify the test record behind a rounded label.}
+
+\clearpage
+\section*{Two materials that match the same label}
+The two full fits give almost the same first force pulse. The difference
+becomes clearer at the rebound apex and during the next catch. Here
+height is measured upwards, so the plotted coordinate is $-H$.
+
+\begin{center}
+\resizebox{0.485\linewidth}{!}{\input{plots/power-choice-first.tex}}\hfill
+\resizebox{0.485\linewidth}{!}{\input{plots/power-choice-motion.tex}}\par
+\medskip
+\resizebox{0.485\linewidth}{!}{\input{plots/power-choice-apex.tex}}\hfill
+\resizebox{0.485\linewidth}{!}{\input{plots/power-choice-second.tex}}\par
+\medskip
+{\small\textcolor{sectionblue}{\rule[.5ex]{1.6em}{1pt}} $p=1.40$
+\qquad\textcolor{tumOrange}{\tikz\draw[dashed,thick](0,0)--(.55,0);} $p=1.50$}
+\end{center}
+{\small Predictions for the same 80\,kg mass on one uniform 2.60\,m
+rope. Time starts at engagement. The top row shows the first catch and
+the subsequent motion. The lower row enlarges the first rebound apex
+and the second force peak. Both runs use 50\,$\mu$s steps, 1\,ms
+samples and unfiltered axial force. There is no measured Boa trace.}
+
+\textbf{Why the curves separate.}
+At $p=1.40$ the initial 80\,kg depth is 2.578\,m. At $p=1.50$ it is
+2.584\,m. Equal dynamic ratings thus put the first bottom at 3.498
+and 3.507\,m respectively. After softening, the retarded stiffnesses
+are 4.49 and 4.60\,kN. While the rope shortens under tension the
+mobility factor $1+b|\dot\epsilon|$ also differs, with $b=43.99$
+and $20.42$\,s. Consequently a longer recovery time alone need not
+imply slower recovery throughout a dynamic rebound.
+
+The first apex differs by 1.8\,cm and the next peak by 0.097\,kN.
+The RMS height about each trajectory's own mean between 2 and 3.5\,s
+is 7.15 and 6.90\,cm. Those differences are predictions that could be
+tested with a measured second catch.
+
+\textbf{Precision of the label.}
+As a sensitivity check, vary the printed numbers by $\pm0.05$\,kN,
+$\pm0.5$ dynamic and $\pm0.05$ static percentage points. At the eight
+corners, $p=1.40$ matches six triples and $p=1.50$ matches all eight.
+The same choices result at 25\,$\mu$s. These intervals assume rounding
+to the displayed precision. They are illustrative, since the supplier's
+rounding policy and batch variation are unknown.
+
+\clearpage
+\section*{How the fitter chooses a power}
+\textbf{Why keep 1.25 as the first choice?}
+Leave out one IFT specimen at a time. Derive the softening fraction,
+starting time and shortening rule from two-catch fits to the other three
+specimens, all trained at $p=1.25$. Fit each candidate to the excluded
+rope's three ratings and only then compare its trajectory with the
+withheld samples. All four powers below match all four rating triples.
+
+\begin{center}\small
+\begin{tabular}{r r r r r r}
+& First pulse & First apex & Second peak & Rest height & Tail RMS\\
+$p$ & RMS (kN) & (cm) & (kN) & (cm) & (cm)\\ \hline
+\input{plots/power-choice-scores.tex}
+\end{tabular}
+\end{center}
+{\small Equal-weight means over the four specimens. The first column
+averages each pulse's RMS force error. The remaining columns give mean
+absolute errors, including the error in the RMS motion about the local
+mean from 2 to 3.5\,s. Both traces use the same camera times for that
+last comparison.}
+
+The lower power improves the first force pulse but loses rebound accuracy.
+The higher powers improve the second peak and residual motion at the
+expense of the first pulse and apex. Halving the assumed set fraction
+or turning off enhanced recovery on shortening gave mean apex errors
+above 68\,cm at every power in the table. These tests support retaining
+both rules. They give little evidence for choosing a unique exponent
+outside the four measured ropes.
+
+\textbf{Decision for a new rope.}
+\texttt{ift-two-catch-v2} first runs the original solver with $p=1.25$.
+A full match ends the search. With both fall ratings matched, a low
+static prediction prompts $1.40$, then $1.50$ if necessary. A high
+one prompts $1.10$. This direction follows the observed shift of the
+attainable static range. The first full match wins. Otherwise keep
+the smallest absolute static error among dynamic matches.
+
+If the starting fit misses the dynamic pair, consider all three alternatives.
+Rank approximations by
+\[
+  E=\sqrt{(\Delta P/100\,\mathrm{N})^2+(\Delta d/0.01)^2},
+\]
+with $\Delta d$ a fraction. A quick 500\,$\mu$s estimate can skip an
+alternative if it exceeds the best verified $E$ by more than 0.10.
+Across 48 comparisons the largest change from 50 to 500\,$\mu$s
+was below 0.016. This margin is empirical. The search makes no
+guarantee of a global optimum. With no usable replay at any tried
+power it reports an inconclusive fit.
+
+\textbf{What a partial match means.}
+For 8.35\,kN, 32\% dynamic and 2\% static, the best tested power is
+1.10. The two fall ratings match, while static elongation moves from
+3.860\% to 3.066\%. For 9\,kN, 40\% and 6\%, even the dynamic pair
+remains out of reach in this search. At $p=1.50$ the predictions are
+8.840\,kN, 35.926\% and 7.884\%. Here the better dynamic fit costs
+static accuracy. The warning about inputs outside the IFT ranges applies
+independently of these numerical errors.
+
+{\small The public fitter verifies each finalist at 50\,$\mu$s.
+\path{crates/fall-core/src/ratings/exponents.rs} chooses powers and
+\path{catalogue.rs} replays the material. See
+\path{measurements/drop_fit/exponents/} for the data, limitations and
+commands. \path{docs/physics/plots/exponent_choice.py} draws the four
+panels on the preceding page.}

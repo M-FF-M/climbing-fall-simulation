@@ -84,6 +84,8 @@ The power-law fit runs in a browser worker both locally and over HTTP, including
 
 The message distinguishes a match on all three ratings, a match on both dynamic ratings with a static discrepancy, and the best approximate result found within the search budget. A separate message flags extrapolation beyond the four IFT ropes. The 3D run uses the full-precision coefficients and the E9 bending defaults of 0.0004 N·m² and 20 mm guide bearing length. A 3D fall can give different peaks and elongations from the 1D calibration. [Fitter and residuals](../../resources/wasm/ratings.mjs) · [Scenario fields](../../scenarios/README.md#fitted-power-law-material-in-version-4)
 
+The power-law controls show the selected exponent. `ift-two-catch-v2` preserves complete matches at 1.25, then tries a short list of alternative powers when needed. A difficult search can take several seconds. The 1D fit assumes dynamic extension relative to the rope under the hanging mass and static elongation relative to the 5 kg gauge. A saved setup contains the ratings and refits on import. A resolved recording retains its exact material, including the exponent. [How powers are compared](../../measurements/drop_fit/exponents/README.md)
+
 ## Using the engine selector
 
 Choose **Simulation engine** in the final setup step. JavaScript is the initial choice for linear and SLS ropes and works from a local HTML file. **Rust in browser** is the initial choice for a power-law rope and works both from the local HTML file and over HTTP. **Rust on this computer** becomes available when the page detects a compatible native API at its own loopback address. Start `fall serve` from the repository root and open its printed URL to use the native solver.
@@ -101,6 +103,8 @@ node crates/fall-cli/verify-preview.cjs --controls --immediate
 The second check switches models, exercises the SLS estimate, verifies cache reuse and tests an edited rating. It also checks worker failure, retry, reset and the extrapolation message. Both Rust hosts receive the same fitted scenario and display the completed animation and force graphs. The third check repeats the historical SLS run with the preparation disabled. The direct-file cases exercise the power-law fit and both browser engines. The SLS checks also remove the ground in each engine, verify that the wall remains and check the untethered belayer’s height after 100 ms.
 
 For the prepared SLS fixture, the largest difference between the two hosts was 17.28 N at a single 5 ms sample time. The 50 ms average of the climber's net load differed by at most 1.33 N and the climber-end peak by 6.26 N. The test checks the raw difference against 1% of the catch for this case and retains the original 10 N sample bound for the immediate and fitted cases. It separately checks the peak (10 N), averaged load (5 N), initial rope positions (10 nm) and climber height (5 mm). These are regression checks for these inputs.
+
+`node crates/fall-cli/verify-preview.cjs --controls --fitted` checks the lower-power case, including cache reuse, native and Wasm playback and recorded coefficients. `--boa` runs an additional comparison at 10 µs, `--boa --immediate` skips the pre-release hold and `--boa-5us` halves the step. The Boa comparison reports whether individual samples meet the older fixture’s bounds separately from checks on input, peak, height and replay. The observed sample differences exceed those bounds. [Measured differences and settings](../../measurements/drop_fit/exponents/README.md#spatial-replay)
 
 ## Verify setup files
 

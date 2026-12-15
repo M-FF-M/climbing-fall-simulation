@@ -11,6 +11,9 @@ async function until(test,message) {
 }
 
 let layout;
+let fitDurationMs;
+const boa = new URLSearchParams(location.search).get('boa');
+const fitVersions = [];
 const initialize = FallSimulationLayout.prototype.setupInitializationLayout;
 FallSimulationLayout.prototype.setupInitializationLayout = function (...args) {
     layout = this;
@@ -61,10 +64,12 @@ async function checkRopeControls(engine) {
             get('fit-retry').click();
             await until(ready,'Retry did not complete');
             expect(fits===2 && get('fit-ratings').textContent.includes('8.800 kN'),'Unexpected default fit');
+            const started = performance.now();
             edit('impact-force',9);
             edit('dynamic-elongation',40);
             edit('static-elongation',6);
             await until(ready,'Approximate fit did not finish');
+            fitDurationMs = Math.round(performance.now()-started);
             expect(fitStatus().includes('Approximate') && fitStatus().includes('extrapolates'),'Approximation warning missing');
             edit('impact-force',8.9);
             await until(()=>fits===4,'No new search to cancel');
@@ -118,6 +123,17 @@ async function checkRopeControls(engine) {
             'Predictions or signed static residual did not refresh');
         edit('rope-weight',0.062);
         expect(fits===2 && ready(),'Unrelated edit invalidated fit');
+        // Keep the 2% static regression case and optionally run the
+        // higher-power manufacturer example through both spatial solvers.
+        if (boa) {
+            edit('impact-force',8.8);
+            edit('static-elongation',9.3);
+            await until(ready,'Alternative power did not finish');
+        }
+        const status = fitStatus();
+        edit('rope-model','linear');
+        edit('rope-model','power-law');
+        expect(fits===(boa?3:2) && ready() && fitStatus()===status,'Alternative fit cache lost on switch');
         await until(()=>enabled(engine),'Missing compatible engine');
     } finally {window.Worker = OriginalWorker;}
 }
@@ -129,6 +145,9 @@ window.checkEngineRun = async function (engine,stop,fitted,immediate=false,witho
     // complete native run crosses the 128-frame gzip group boundary.
     edit('simulation-duration',1);
     edit('frame-rate',200);
+    // The supplementary manufacturer comparison accepts 10 or 5 µs.
+    // The form stores the physics step in milliseconds.
+    if (boa) edit('physics-step-size',Number(boa)/1000);
     if (immediate) document.getElementById('settle-rope').click();
     for (const id of SETUP_MASK_STEPS.order.slice(0,-1)) {
         if (id==='basic-setup' && withoutGround) document.getElementById('ground-present').click();
@@ -141,7 +160,14 @@ window.checkEngineRun = async function (engine,stop,fitted,immediate=false,witho
     const form = document.querySelector('#simulation-start form');
     if (fitted) {
         const saved = layout.setupMaskSettings['rope-fit'];
-        expect(saved.ratings.staticPercent===2 && !('elasticity-constant' in layout.setupMaskSettings),'Wrong submitted fields');
+        expect(saved.ratings.staticPercent===(boa?9.3:2) && !('elasticity-constant' in layout.setupMaskSettings),'Wrong submitted fields');
+        if (saved.calibrationVersion==='ift-two-catch-v2') {
+            const status = document.getElementById('fit-status').textContent;
+            const power = boa ? 1.40 : 1.10;
+            expect(saved.material.exponent===power && saved.status===(boa?'Matched':'DynamicMatch') &&
+                status.includes('p = '+power.toFixed(2)) && status.includes('p = 1.25') &&
+                status.includes('extrapolates'),'Missing alternative fit or warning');
+        }
         const scenario = layout.setupPreview.spatialScenario();
         expect(scenario.version===(immediate?4:6) && scenario.rope.material.model==='fitted-power-law','Wrong material type');
         for (const [field,key] of Object.entries({K_N:'forceScaleN',p:'exponent',Kr0_N:'initialStiffnessN',
@@ -232,14 +258,15 @@ window.checkEngineRun = async function (engine,stop,fitted,immediate=false,witho
             expect(material[key]===original[key],'Recording changed material field '+key);
     } else expect(manifest.rerun.feature===(immediate ? 'javascript-fall-v1' : 'javascript-fall-v2') &&
         manifest.rerun.input.release.settleSeconds===hold,'Missing JavaScript setup');
-    return {geometry,frames,solverTime:layout.simulationDuration};
+    return {geometry,frames,solverTime:layout.simulationDuration,fitDurationMs,
+        fitVersion:layout.setupMaskSettings?.['rope-fit']?.calibrationVersion};
 };
 
 const immediateMode = location.search.includes('immediate');
 async function visit(engine,stop,fitted=false,withoutGround=false) {
     const page = document.createElement('iframe');
     page.style.cssText = 'position:fixed;inset:0;width:1200px;height:760px;';
-    page.src = location.pathname+'?embedded';
+    page.src = location.pathname+'?embedded'+(boa?'&boa='+boa:'');
     const loaded = new Promise(resolve=>page.onload=resolve);
     document.body.append(page);
     try {
@@ -280,12 +307,26 @@ async function check(fitted) {
             // limit the actual catch peak and 50 ms load differences.
             const catchN = full.frames.at(-1).bodies.find(b=>b.name==='rope').runningMaxima.climberStretching;
             const rawBound = immediateMode || fitted ? 10 : 0.01 * catchN;
-            expect(height<0.005 && release<1e-8 && force<rawBound && peak<10 && filtered<5,
-                'Host trajectories diverged '+JSON.stringify({height,force,at,peak,filtered,release,catchN}));
+            const details = JSON.stringify({height,force,at,peak,filtered,release,catchN});
+            expect(height<0.005 && release<1e-8 && peak<10 && Number.isFinite(force+filtered),
+                'Host trajectories diverged '+details);
+            const samplesAgree = force<rawBound && filtered<5;
+            if (boa) {
+                // This new sensitivity experiment starts from the same
+                // resolved input on both hosts. Report discrepancies against
+                // the older fixture's limits separately from the checks on
+                // transfer, peak load and height. See the exponent study.
+                checks.push('Boa at '+boa+' µs, sample comparison against the 10 N and 5 N limits '+
+                    (samplesAgree ? 'passed.' : 'FAILED. '+details));
+            } else {
+                expect(samplesAgree,'Host force samples diverged '+details);
+            }
             checks.push(`Rust differences in release geometry ${release} m, height ${height} m, rope-end sample ${force} N at ${at} s, peak ${peak} N and averaged body load ${filtered} N.`);
         } else reference = full;
         if (fitted) {
-            checks.push(`${engine}: ${full.frames.length} frames from the edited power-law fit. Verified model controls, cache and coefficients.`);
+            fitVersions.push(full.fitVersion);
+            checks.push(`${engine}: ${full.frames.length} frames from ${full.fitVersion}, p = ${JSON.parse(full.geometry).rope.material.p}. Verified model controls, cache and coefficients.`);
+            if (full.fitDurationMs) checks.push(`Rating edit to approximate result took ${full.fitDurationMs} ms.`);
             continue;
         }
         for (const stop of engine==='wasm' ? ['live','release'] : ['live']) {
@@ -318,10 +359,10 @@ if (window===top) window.addEventListener('load',async () => {
             const engine = immediateMode && !fitted ? 'javascript' : 'wasm';
             // Exercise the same ground switch with browser Rust and JavaScript.
             const full = await window.checkEngineRun(engine,undefined,fitted,immediateMode,!fitted);
-            report = {filePlayback:'passed',engine,frames:full.frames.length};
+            report = {filePlayback:'passed',engine,frames:full.frames.length,fitVersion:full.fitVersion};
         } catch (e) { report = {error:e.stack}; }
     } else {
-        try { report={checks:await check(location.search.includes('fitted'))}; } catch (e) { report={error:e.stack}; }
+        try { report={checks:await check(location.search.includes('fitted')),fitVersions}; } catch (e) { report={error:e.stack}; }
     }
     const params=new URL(location.href).searchParams;
     await fetch('http://127.0.0.1:'+params.get('replyPort')+(params.get('replyPath') ?? '/result'),

@@ -1,6 +1,6 @@
 //! Iterate the two dynamic rating corrections and retain the best evaluated trial.
 
-use super::correction::Fixed;
+use super::correction::{Fixed, dynamic_match};
 use super::{CalibrationDefaults, INITIAL_MAX_TIME_S, RatingCorrection, SingleRopeRatings};
 
 /// Why the fit stopped with its reported trial.
@@ -97,7 +97,7 @@ impl SingleRopeRatings {
                 let norm = force.hypot(elongation);
                 // Appendix D accepts the dynamic pair at 0.001 N and
                 // 0.00001 percentage points on this replay grid.
-                matched = force.abs().max(elongation.abs()) < 1e-5;
+                matched = dynamic_match([force, elongation]);
                 if matched || norm < best_norm {
                     best = Some(trial);
                     best_norm = norm;

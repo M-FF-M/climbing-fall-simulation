@@ -200,13 +200,11 @@ run closely in height while showing a larger worst discrepancy in window
 peaks than 0.625\,$\mu$s. Keeping the original replay clock also permits
 a direct visual comparison of the two spatial meshes.
 
-\paragraph{Reproduction.}
-\path{examples/default_replay.rs} advances the resolved fall.
-\path{World::step_sampled} in \path{world/step.rs} exposes intermediate
-force evaluations for the window calculation. The reversal and tabletop
-experiments use \path{examples/ordinary_merges.rs} and
-\path{examples/tabletop.rs}. From the repository root, run
-\texttt{python -B} \path{captures/rust-default/validate_mesh.py} to
-rebuild the native traces, and \texttt{python -B}
-\path{docs/physics/plots/remesh_validation.py} to regenerate the handbook
-plots and tables from the published archive.
+\paragraph{Reproduction.}{\raggedright
+In \path{examples/}, \path{default_replay.rs} runs the resolved fall,
+\path{ordinary_merges.rs} the reversal and \path{tabletop.rs} the push.
+\path{World::step_sampled} in \path{world/step.rs} supplies intermediate
+forces. Run \texttt{python -B} from the root with
+\path{captures/rust-default/validate_mesh.py} for native traces or
+\path{docs/physics/plots/remesh_validation.py} for plots and tables
+from the archive.\par}

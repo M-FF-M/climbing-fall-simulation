@@ -501,7 +501,8 @@
             <tr class="additional-input-info rope-manufacturer-info">
               <td colspan="2" class="small-info">
                 <svg class="icon info-icon" aria-hidden="true"><use href="#icon-info"/></svg>
-                Maximum elongation reported for the first test fall.
+                Maximum elongation reported for the first test fall. The power-law fitter uses the
+                rope length under the hanging 80 kg mass before the drop as its reference.
               </td>
             </tr>
             <tr id="power-law-result" hidden>
@@ -743,8 +744,16 @@
             <td id="peak-speed-belayer-running"></td>
           </tr>
         </table>
-        Please note: the approximate fall factor above will be incorrect if the system contains a large amount of slack at the beginning
-        of the simulation, or if the climber is not positioned straight above the last quick draw.
+        <p>
+          The approximate <strong>fall factor</strong> can be inaccurate if there is a lot of slack at the start
+          or if the climber is not directly above the last quickdraw.
+        </p>
+        <p>
+          <strong>Peak rope elongation</strong> and <strong>UIAA dynamic elongation</strong> use different reference lengths.
+          The peak here measures the greatest stretch of the entire simulated rope relative to its unloaded length.
+          The UIAA rating measures the additional stretch during the first standard fall relative to the rope&rsquo;s
+          length with the test mass hanging at rest (80 kg for a single rope).
+        </p>
       </div>
       
       <div class="menu-section">
