@@ -158,8 +158,11 @@ The UI uses [Google Material Symbols](resources/material-symbols/README.md) unde
 
 ## To-Do List
 
+- add some pre-defined scenarios (gym fall, light & heavy belayer, traversing route, multipitch fall)
+- work through the recommendations of the [Climbers, belayers and soft catches](docs/physics/climbers-and-belaying.md) report
+- complete UI redesign: it should still be possible to configure all the options that can be configured in the current UI, and the simulation playback should still provide all the information (including force, position, energy, speed, force-elongation graphs) that is currently provided. Main improvements: rotatable 3D view; instead of displaying the changing simulation rope segments, show segments which have equidistant unloaded spacing (or use some texture which lets you recognize how stretched the rope is); the setup should allow placing e.g. draws by clicking on their desired position and the general setup should be much simpler; hide advanced settings unless the user wants to use them (if the user doesn't change these settings, use the best defaults according to our current understanding and experimental evaluation). Keep the old design available at a different path at first, remove only when the new design has been thoroughly tested.
+- highlight key moments and calculate key forces (wall / ground impact, maximal force)
 - build and test a portable Linux x64 package
 - build and test a portable macOS package for Apple Silicon
 - add some pre-calculated simulations
-- highlight key moments and calculate key forces (wall / ground impact, maximal force)
 - decrease the axis legend text size if it covers too much of the available space
